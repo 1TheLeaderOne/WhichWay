@@ -173,22 +173,12 @@ skill({
 			const card = trigger.card;
 			const cards = trigger.cards;
 			await player.draw();
-			const { cards: cardsx } = await player
+			const choose = player
 				.chooseToDiscard({
 					prompt: `【开来】:请弃置一张牌，若你弃置的牌的花色[是/不是]${whichWayUtil.colorize(`#b${get.translation(get.suit(card))}#`)}，你[使用/改为使用]弃置的牌。`,
 					forced: true,
 					filterCard(card, player, event) {
 						const cards = get.event().cards as Card[];
-						for (let cardx of player.getCards("h")) {
-							if (cards.includes(cardx)) {
-								cardx.addPromptSJZX("已使用此牌", "kailaimrfz_prompt");
-								continue;
-							}
-							const { name, suit, nature, storage, number } = cardx;
-							if (!player.hasUseTarget({ name, suit, nature, storage, number })) {
-								cardx.addPromptSJZX(whichWayUtil.colorize("#r无合法目标#"), "kailaimrfz_prompt");
-							}
-						}
 						return !cards.includes(card);
 					},
 					ai(card) {
@@ -203,9 +193,18 @@ skill({
 					chooseonly: true,
 				})
 				.set("cardx", card)
-				.set("cards", cards)
-				.forResult();
-			player.removePromptSJZX("kailaimrfz_prompt");
+				.set("cards", cards);
+			//牌面提示由框架按候选牌实时跟随（替代 filterCard 里的副作用），选择结束自动收尾
+			whichWayTips.bindSelectionPrompt({
+				id: "kailaimrfz_prompt",
+				event: choose,
+				cardText(cardx) {
+					if (cards.includes(cardx)) return "已使用此牌";
+					const { name, suit, nature, storage, number } = cardx;
+					return player.hasUseTarget({ name, suit, nature, storage, number }) ? null : whichWayUtil.colorize("#r无合法目标#");
+				},
+			});
+			const { cards: cardsx } = await choose.forResult();
 			if (!cardsx) return;
 			const cardx = cardsx[0];
 

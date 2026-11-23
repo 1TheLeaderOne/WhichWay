@@ -1,6 +1,8 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 import { whichWayFile } from "../../file.js";
+import { handRule } from "../../tips/rules.ts";
+import { whichWayTips } from "../../tips/index.ts";
 
 /**
  * 钼铅
@@ -14,6 +16,22 @@ import { whichWayFile } from "../../file.js";
  */
 
 const SHI_TAG = "cangshimrfz"; //「石」牌的 gaintag，用于 addToExpansion 后识别
+
+/**
+ * 手牌提示：与「石」同花色的牌不计入手牌上限。
+ *
+ * 只依赖「当前手牌 + 武将牌上的石」，由框架按手牌差集重算；
+ * 石被移走 / 新增（`cangshimrfzAfter`、`wulfen_lanshimrfzAfter`）时由子技能手动刷新。
+ */
+handRule({
+	id: "cangshimrfz_tips",
+	playerFilter: player => player.hasSkill("cangshimrfz"),
+	filter(card, player) {
+		const suits = player.getExpansions(SHI_TAG).map(shi => get.suit(shi));
+		return suits.includes(get.suit(card, player));
+	},
+	text: () => "不计入手牌上限",
+});
 
 /** 取「石」的所有类别（去重） */
 function shiTypes(player: Player): string[] {
@@ -63,8 +81,6 @@ skill({
 		onremove(player, type) {
 			const exps = player.getExpansions(SHI_TAG);
 			if (exps.length > 0) player.loseToDiscardpile({ cards: exps });
-
-			player.removePromptSJZX("cangshimrfz_tips");
 		},
 		async cost(event, trigger, player) {
 			event.result = await player
@@ -136,21 +152,12 @@ skill({
 			tips: {
 				charlotte: true,
 				silent: true,
+				//摸牌 / 失去牌由手牌观察器自动重算；这两个触发不改变手牌，手动刷新
 				trigger: {
-					player: ["gainAfter", "loseAfter", "loseAsyncAfter", "cangshimrfzAfter", "wulfen_lanshimrfzAfter"],
+					player: ["cangshimrfzAfter", "wulfen_lanshimrfzAfter"],
 				},
 				async content(event, trigger, player) {
-					const id = "cangshimrfz_tips",
-						suits = player
-							.getExpansions(SHI_TAG)
-							.slice()
-							.map(i => get.suit(i), false);
-					player.removePromptSJZX(id);
-					for (let card of player.getCards("h")) {
-						if (suits.includes(get.suit(card, player))) {
-							card.addPromptSJZX("不计入手牌上限", id);
-						}
-					}
+					whichWayTips.refreshHand(player);
 				},
 			},
 		},

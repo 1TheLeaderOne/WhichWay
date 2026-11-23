@@ -29,23 +29,25 @@ skill({
 			return (sourceDamage.length > 0 || damage.length > 0) && event.player !== player;
 		},
 		async cost(event, trigger, player) {
-			event.result = await player
+			const info = lib.skill.pingyimrfz.getCharacter();
+			const choose = player
 				.chooseTarget()
 				.set("prompt", get.prompt("pingyimrfz"))
 				.set("prompt2", get.prompt2("pingyimrfz").replace(/###([^#]+)###/g, ""))
-				.set("filterTarget", (card, player, target) => {
-					let { sourceDamage, damage, all } = get.event().info;
-					//技能提示
-					for (let char of game.players) {
-						let prompt: string[] = [];
-						if (sourceDamage.includes(char)) prompt.push("使用【杀】");
-						if (damage.includes(char)) prompt.push("使用【桃】");
-						if (prompt.length > 0) whichWayTips.addPrompt(char, prompt.length > 1 ? prompt.map(text => `<span class = "promptTextSJZX">${text}</span>`).join("<br>") : prompt[0], "pingyimrfz", "uncheckBegin");
-					}
-					return all.includes(target);
-				})
-				.set("info", lib.skill.pingyimrfz.getCharacter())
-				.forResult();
+				.set("filterTarget", (card, player, target) => get.event().info.all.includes(target))
+				.set("info", info);
+			//技能提示：由框架按「候选目标 → 角色」实时跟随，选择结束自动收尾（替代原来 filterTarget 里的副作用）
+			whichWayTips.bindSelectionPrompt({
+				id: "pingyimrfz",
+				event: choose,
+				targetText(target) {
+					const lines: string[] = [];
+					if (info.sourceDamage.includes(target)) lines.push("使用【杀】");
+					if (info.damage.includes(target)) lines.push("使用【桃】");
+					return lines.length ? lines.join("<br>") : null;
+				},
+			});
+			event.result = await choose.forResult();
 		},
 		async content(event, trigger, player) {
 			let { sourceDamage, damage, all } = lib.skill.pingyimrfz.getCharacter();

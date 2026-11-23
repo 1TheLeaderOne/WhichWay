@@ -74,11 +74,7 @@ skill({
 			return player.countCards("h") > 0 && player.hasUseTarget({ name: "sha", nature: "stab" }, false, false);
 		},
 		filterTarget(card, player, target) {
-			const judge = () => player.canUse({ name: "sha", nature: "stab" }, target, false, false) && target !== player;
-
-			if (judge()) whichWayTips.addPrompt(target, `摸${get.distance(player, target)}张牌`, "tifengmrfz_lieshimrfz", "uncheckBegin");
-			else whichWayTips.addPrompt(target, `不是合法目标`, "tifengmrfz_lieshimrfz", "uncheckBegin");
-			return !!judge();
+			return target !== player && player.canUse({ name: "sha", nature: "stab" }, target, false, false);
 		},
 		selectCard: () => {
 			let player = get.player();
@@ -121,6 +117,19 @@ skill({
 				},
 			},
 		},
+	},
+});
+
+/**
+ * 【裂矢】候选目标提示：常驻会话，按 `event.skill` 匹配每次 `chooseToUse`。
+ * 选择结束（确认 / 取消 / 超时）自动收尾，下一次发动会重新匹配。
+ */
+whichWayTips.bindSelectionPrompt({
+	id: "tifengmrfz_lieshimrfz",
+	match: event => event.name === "chooseToUse" && event.skill === "tifengmrfz_lieshimrfz",
+	targetText(target, { player }) {
+		const ok = target !== player && player.canUse({ name: "sha", nature: "stab" }, target, false, false);
+		return ok ? `摸${get.distance(player, target)}张牌` : "不是合法目标";
 	},
 });
 

@@ -1,6 +1,8 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 import { whichWayUtil } from "../../utill.js";
+import { handRule } from "../../tips/rules.ts";
+import { whichWayTips } from "../../tips/index.ts";
 
 /**
  * 晓歌 3血
@@ -17,6 +19,19 @@ character(NAME, {
 	sex: "female",
 	pack: "epicSJZX",
 	designer: ["培嵩"],
+});
+
+/**
+ * 手牌提示：出牌阶段内，未被【浮光】记录花色的手牌。
+ *
+ * `fuguangmrfz_phase` 是 `gain_tips` 在 `phaseUseBegin` 挂上的临时技能，`phaseUseEnd` 自动移除；
+ * 移除时 `hand.ts` 的 `removeSkillCheck` 钩子会重算并清掉提示。
+ */
+handRule({
+	id: "fuguangmrfz_prompt",
+	playerFilter: player => player.hasSkill("fuguangmrfz_phase"),
+	filter: (card, player) => !getStoragefuguang_suits(player).includes(get.suit(card)!),
+	text: () => "浮光·未记录",
 });
 
 characterTitle(NAME, whichWayUtil.colorize("#r不发声者#"));
@@ -133,27 +148,24 @@ skill({
 			player.addTempSkill("fuguangmrfz_clear_damaged", { global: "roundStart" });
 			trigger.cancel();
 		},
-        group:["fuguangmrfz_gain_tips","fuguangmrfz_clear_tips"],
+        group:["fuguangmrfz_gain_tips"],
 		subSkill: {
+            //占位技能：`gain_tips` 在出牌阶段 addTempSkill 它，规则用它判断「是否处于出牌阶段」
+            phase:{
+                charlotte:true,
+                silent:true,
+            },
             gain_tips:{
                 charlotte:true,
                 silent:true,
                 trigger:{
-                    player:["phaseUseBegin","useCardAfter","gainAfter","wanquanmrfzAfter"]
+                    player:["phaseUseBegin","wanquanmrfzAfter"]
                 },
                 lastDo:true,
                 async content(event,trigger,player){
-                    refreshTips(player);
-                },
-            },
-            clear_tips:{
-                charlotte:true,
-                silent:true,
-                trigger:{
-                    player:"phaseUseEnd"
-                },
-                async content(event,trigger,player){
-                    player.removePromptSJZX("fuguangmrfz_prompt");
+                    //出牌阶段挂上临时技能，规则只在这段时间生效；phaseUseEnd 自动移除并触发重算
+                    player.addTempSkill("fuguangmrfz_phase",{player:"phaseUseEnd"});
+                    whichWayTips.refreshHand(player);
                 },
             },
 			clear_damaged: {
@@ -246,16 +258,6 @@ skill({
 		},
 	},
 });
-
-function refreshTips(player:Player):void {
-    player.removePromptSJZX("fuguangmrfz_prompt");
-    const cards = player.getCards("h");
-    for(let card of cards){
-        if(!getStoragefuguang_suits(player).includes(get.suit(card)!)){
-            card.addPromptSJZX("浮光·未记录","fuguangmrfz_prompt");
-        }
-    }
-}
 
 function getStorageGuanhuo(player: Player): Player[] {
 	if (!Array.isArray(player.storage["guanhuomrfz"])) player.storage["guanhuomrfz"] = [];

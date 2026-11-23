@@ -2,6 +2,8 @@ import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 import { gameUtils } from "../../nonameEx/custom/gameUtils.ts";
 import { whichwayAI } from "../../ai/index.ts";
+import { handRule } from "../../tips/rules.ts";
+import { whichWayTips } from "../../tips/index.ts";
 
 character("char_252_bibeak", { pack: "epicSJZX", sex: "female", group: "samimrfz", hp: 3, skills: ["shehunmrfz", "yirenmrfz"], llm: "DeepSeek-4.1-Flash" });
 
@@ -29,6 +31,22 @@ function getYirenMax(player, trigger) {
 	let num = player.getCardUsable("sha");
 	return Math.min(5, num);
 }
+
+/**
+ * 手牌提示：本回合【杀】的剩余使用次数。
+ *
+ * 由框架按手牌差集重算；`yirenmrfz_tips` 是 `add` 子技能在出牌阶段挂上的临时技能，
+ * 技能移除时 `hand.ts` 的 `removeSkillCheck` 钩子会重算并清掉提示。
+ */
+handRule({
+	id: "yirenmrfz_tips",
+	playerFilter: player => player.hasSkill("yirenmrfz_tips"),
+	filter: card => get.name(card) === "sha",
+	text: (card, player) => {
+		const count = player.getCardUsable("sha");
+		return `使用次数:${count === Infinity ? "∞" : count}`;
+	},
+});
 
 skill({
 	yirenmrfz: {
@@ -128,43 +146,19 @@ skill({
 					player:"phaseUseBegin"
 				},
 				async content(event,trigger,player){
-					const id = "yirenmrfz_tips";
-					player.removePromptSJZX(id);
-					let count:number | string = player.getCardUsable("sha");
-					count = count === Infinity ? "∞" : count;
-					for(const card of player.getCards("hs")){
-						if(get.name(card) === "sha"){
-							card.addPromptSJZX(`使用次数:${count}`,id);
-						}
-					}
-					player.addTempSkill(id,{player:"phaseUseEnd"});
+					//挂上临时技能后，规则会自动接管【杀】的提示（addSkillCheck → refreshHand）
+					player.addTempSkill("yirenmrfz_tips",{player:"phaseUseEnd"});
 				},
 			},
 			tips:{
 				silent:true,
 				charlotte:true,
-				onremove(player, type) {
-					player.removePromptSJZX("yirenmrfz_tips");
-				},
+				//用牌 / 摸牌会改变手牌（由手牌观察器自动重算）；这两个触发不改变手牌，手动刷新
 				trigger:{
-					player:["useCardAfter","yirenmrfzAfter","shehunmrfzAfter","gainAfter"]
-				},
-				filter(event, player, name, target) {
-					if(event.name !== "useCard") return true;
-					const count = player.storage.yirenmrfz_tips;
-					return count !== player.getCardUsable("sha");
+					player:["yirenmrfzAfter","shehunmrfzAfter"]
 				},
 				async content(event,trigger,player){
-					const id = "yirenmrfz_tips";
-					player.removePromptSJZX(id);
-					let count:number | string = player.getCardUsable("sha");
-					count = count === Infinity ? "∞" : count;
-					for(const card of player.getCards("hs")){
-						if(get.name(card) === "sha"){
-							card.addPromptSJZX(`使用次数:${count}`,id);
-						}
-					}
-					player.storage[id] = player.getCardUsable("sha");
+					whichWayTips.refreshHand(player);
 				},
 			},
 		},
