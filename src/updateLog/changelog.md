@@ -1,5 +1,36 @@
 # 瑰丽理想 WhichWay 更新日志
 
+## 2026-11-18
+
+### 新增：`scripts/tools/update-dynamic-skins.mjs`（从 Ark-Models 补齐动态皮肤 Spine 资源）
+
+- **问题**：动态皮肤是 Spine 三件套（`.atlas` + 可能多页的 `.png` + `.skel/.json`），
+  `update-portraits` / `update-skins` 那两套只管道具立绘与静态皮肤，完全不管它；缺一页纹理或骨骼
+  就是整张动皮打不开，而 `dynamicSkin/illust` 里 700MB 资源只能靠手翻。
+- **改动**：新增 `scripts/tools/update-dynamic-skins.mjs`（也登记进 `scripts/index.bat` 的菜单）：
+  - 缺口以 `src/skin/dynamicConfig.js` 的模型为准（当前 99 个；只算条目自己的 `name`——
+    动作层 `gongji/chuchang/teshu` 里的 `name` 运行期并不会被加载），判据是
+    「`.atlas` + 骨骼 + atlas 里声明的每一页纹理」都在磁盘上；
+  - 远端是 [isHarryh/Ark-Models](https://github.com/isHarryh/Ark-Models) 的 `models_illust/`，
+    索引用仓库根 `models_data.json` 的 `DynIllust` 条目（裁完缓存 7 天，`--refresh-index` 强制重取）；
+  - atlas / skel 用配置里的 `name` 落盘；**纹理页只去掉 `#`、前缀保持远端原样**，下载的 atlas
+    一并按这套页名改写。不能按 `name` 改页名前缀：年 的经典形象 atlas 叫 `dyn_illust_char_2014_nian2`，
+    首帧却是 `..._nian.png`，改前缀会把首尾两帧改成同一个名字；页缺失时按「改名后同名 → 页序」两级对齐远端页；
+  - 只补不覆盖；`json: true` 的模型（本仓库只有 `.skel`，改名冒充会加载失败）与 `sp_` 异格 /
+    自制改名素材只报告、不动文件；退出码只在**下载/校验失败**时非 0，上述预期内的缺口不报错；
+    本地 atlas 存在但一页都解析不出（被截断/改坏）单独提示、不覆盖；
+  - 代理/超时/重试复用 `lib/arknight-remote.mjs`；raw 被墙时可
+    `--github-raw "https://ghproxy.harryh.cn/?q={url}"`（查询式镜像）或 `--proxy`。
+- **顺带发现**：望（`char_2027_wang/经典形象`）的配置与文件对不上——文件还在旧目录
+  `wangmrfz/经典形象/`（`dyn_illust_char_2027_wang.*`，同名），脚本会专门提示这一点；
+  要么跑脚本补一份，要么把旧目录改名过去。
+- **验证**：`--dry-run` 对着真实目录（99 个模型 → 98 齐全 / 1 缺口，即上面那条）；在临时目录实跑
+  `char_1013_chen2/万重山`（多页 + `#` 改名）与 `char_2027_wang`：落盘的 atlas 与仓库里现有那份
+  **文本逐行相同**（只差 CRLF/LF），`.skel` 字节相同；删掉单页 / 单骨骼后重跑只补那一个文件，
+  重复跑幂等；年 的经典形象删掉第 2 页后重跑，补回来的 PNG **与远端第 2 页 sha256 一致**（不是第 1 页）；
+  `json: true` 与 `sp_` 异格按预期只报告不写文件且退出码为 0；`--offline` 确认一个请求都不发。
+  **未验证**：实机进游戏看动皮。
+
 ## 2026-11-11
 
 ### 新增：`register()` 语法糖支持可选 `dieLine`（阵亡台词）
