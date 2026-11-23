@@ -2,7 +2,7 @@
 	<div ref="wrapper" class="promptSJZX-Wrapper" :style="ready ? null : { visibility: 'hidden' }">
 		<div
 			v-for="prompt in prompts"
-			:key="prompt.id"
+			:key="(prompt.owner || 'legacy') + ':' + prompt.id"
 			class="promptSJZX"
 			:class="prompt.type === 'character' ? 'promptCharacterSJZX' : 'promptCardSJZX'"
 		>
@@ -43,7 +43,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 const props = defineProps({
 	/**
 	 * 提示列表：同一宿主元素上的多条提示会在容器里依次排列（各占一行）
-	 * @type {Array<{ id: string, text: string, type: "card" | "character" }>}
+	 * `owner` 参与 v-for 的 key（不同来源允许复用同一个 id）
+	 * @type {Array<{ id: string, text: string, type: "card" | "character", owner?: string, keepOnLeave?: boolean }>}
 	 */
 	prompts: { type: Array, default: () => [] },
 });
