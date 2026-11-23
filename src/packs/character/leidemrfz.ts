@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { register } from "../hooks.ts";
+import { whichWayTips } from "../../tips/index.ts";
 
 /* ================================== 刈仇 ================================== */
 
@@ -21,11 +22,11 @@ const yichouList = (player: Player): string[] => {
 const yichouAdd = (player: Player, source: Player): void => {
 	if (!source || source === player) return;
 	const list = yichouList(player);
-	if (!list.includes(source.playerid)) list.push(source.playerid);
+	if (!list.includes(source.playerid!)) list.push(source.playerid!);
 };
 
 /** 玩家是否记恨 target */
-const yichouHas = (player: Player, target: Player): boolean => yichouList(player).includes(target.playerid);
+const yichouHas = (player: Player, target: Player): boolean => yichouList(player).includes(target.playerid!);
 
 /**
  * 牌是否带【刈斩】的“无次数距离限制”标记。
@@ -95,6 +96,18 @@ register("leidemrfz", {
 				logTarget: "player",
 				group: ["yichoumrfz_target", "yichoumrfz_hurt"],
 				trigger: { source: "damageBegin3" },
+				onremove(player, type) {
+					delete player.storage.yichoumrfz;
+				},
+				mark:true,
+				intro:{
+					content(storage, player, skill) {
+						const ids:string[] = yichouList(player);
+						if(ids.length<1) return `·没有复仇对象`;
+						const players = game.filterPlayer(char=>ids.includes(char.playerid!));
+						return `·复仇对象：${get.translation(players)}`
+					},
+				},
 				init(player) {
 					if (!Array.isArray(player.storage.yichoumrfz)) player.storage.yichoumrfz = [];
 				},
@@ -187,10 +200,13 @@ register("leidemrfz", {
 							// 从牌堆获得一张【杀】，打上“无次数距离限制”的标签
 							const sha = get.cardPile2("sha");
 							if (sha) {
-								const { cards } = await player.gain({ cards: [sha], animate: "gain2", gaintag: ["yiqunmrfz_sha"] }).forResult();
-                                if(cards){
-                                    cards.forEach(i=>i.addPromptSJZX("无距离次数限制","yiqunmrfz_sha_tag"));
-                                }
+								//`gain` 的 content 不写 `event.result`，`forResult()` 恒为 undefined ——
+								//直接解构 `{ cards }` 必抛 "Cannot destructure property 'cards' of ..."。
+								//这里直接 await 事件，再用实际手牌判断是否真的拿到了这张【杀】。
+								await player.gain({ cards: [sha], animate: "gain2", gaintag: ["yiqunmrfz_sha"] });
+								if (player.getCards("h").includes(sha)) {
+									sha.addPromptSJZX("无距离次数限制", "yiqunmrfz_sha_tag");
+								}
 							}
 							await player.changeHujia(1);
 						});
@@ -271,4 +287,50 @@ register("leidemrfz", {
 	title: "刈敌红刃",
 	intro: "雷德，乌萨斯族感染者，新整合运动干部，使一柄长刀，操火焰类源石技艺。他并非出身于某支军队或某个机构，而是从战场上长出来的名字：早年在切尔诺伯格 59 区废墟与龙门外环一线，他以「复仇者」之名与罗德岛反复交手，被唤作「红刀」；这个称呼后来跟着他，从敌方图鉴走进故事集，从「红刀哥」变成一个具体的人。塔露拉落败被收押后，他随九进入新整合运动。为筹备营救塔露拉所需的载具，他潜入维多利亚卡拉顿城，伪装成当地感染者，将一台发动机运回驻地；在那里结识了菲林少女苏茜，并在贝希曼伯爵的势力逼迫她时站了出来——她叫他「雷德先生」。他也曾随九向坎诺特洽购电控系统，因看不惯锈锤打劫哥伦比亚车队的行径险些动手，直到与前整合运动的老同伴相认才收刀。第十二章他回到维多利亚接应同胞，吸纳了大批本地感染者加入新整合运动；深池的成员告诉他，深池不打算与整合运动为敌。此后他在乌萨斯落脚，与苏茜合开了一间杂货铺。在营地，他曾对那位流亡的乌萨斯皇子费奥多尔拔刀，最终没有落下；把刀收回去的时候，他也把自己的仇恨交了出去，甚至要求九与塔露拉处置他。《时间啊，向前！》的尾声，他为掩护工人与平民撤离独自断后，力战而亡，遗体仍立在原地，由塔露拉收殓。同一场撤退里，霍里精神崩溃，雷尔金战死，卡佳下落不明。",
 	dieLine:"我还能再战！",
+});
+
+/**
+ * 【刈仇】选目标提示。
+ *
+ * 拥有【刈仇】的角色使用伤害牌选目标时，给每个**合法目标**显示命中后的额外伤害：
+ * - 目标在仇恨名单（`yichouHas`）→ +1；
+ * - 你已损失体力 ≥2 → 再 +1（合计 +2）；
+ * - 其余 → +0。
+ *
+ * 数值与技能 `content`（`trigger.num += 1` / `player.getDamagedHp() >= 2`）完全同口径。
+ * 常驻 `match` 会话：只匹配「拥有刈仇的角色发起的 chooseToUse」，每次选择结束自动收尾。
+ */
+whichWayTips.bindSelectionPrompt({
+	id: "yichoumrfz_damage",
+	match: event => event.name === "chooseToUse" && !!event.player?.hasSkill?.("yichoumrfz"),
+	/**
+	 * 用 `plan` 而不是 `targetText`：
+	 * - `targetText` 依赖 `selection.ts` 的 `targetPhaseActive` 门控（要有 selectable 类），
+	 *   且 `get.card()` 依赖 `_status.event` / `ui.selected.cards`，在 `checkEnd` 里不够稳；
+	 * - 这里优先用 `ctx.selected[0]`（本次已选牌快照），技能转化牌才退回 `get.card()`；
+	 * - 合法目标用 `player.canUse(card, target)` 兜底，不依赖 selectable 类的写入时机。
+	 */
+	plan(ctx) {
+		const player = ctx.player;
+		//技能 viewAs（event.skill 存在）时，get.card() 才是转化后的牌；普通出牌优先用已选牌，
+		//再退回 event.card / get.card()（get.card 依赖 _status.event + ui.selected.cards，checkEnd 里不保证）
+		const card = ctx.event.skill ? get.card() : (ctx.selected[0] ?? (ctx.event as any).card ?? get.card());
+		if (!card || !get.is.damageCard(card)) return [];
+		//还没选够牌：目标阶段尚未开始
+		const [min] = get.select(ctx.event.selectCard);
+		if (ctx.selected.length < min) return [];
+		const entries:any = [];
+		for (const target of (game.players ?? []).concat(game.dead ?? [])) {
+			if (target === player || !target.isIn()) continue;
+			const el = target as unknown as HTMLElement;
+			const marked = el.classList?.contains("selectable") || el.classList?.contains("selected");
+			if (!marked && !player.canUse(card, target)) continue;
+			const bonus = (yichouHas(player, target) ? 1 : 0) + (player.getDamagedHp() >= 2 ? 1 : 0);
+			entries.push({
+				player: target,
+				items: [{ id: "yichoumrfz_damage", text: `造成的伤害+${bonus}`, type: "character" }],
+			});
+		}
+		return entries;
+	},
 });
