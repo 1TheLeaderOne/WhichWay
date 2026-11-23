@@ -46,6 +46,7 @@ const CATALOG = {
 	"find-skinvoice.mjs": { group: "游戏数据", summary: "同 find-skinvoice.bat（它是实现体，可脱离 bat 直接用 node 跑）" },
 	"update-portraits.mjs": { group: "立绘 / 图片", summary: "从 torappu 补齐缺失干员立绘（只新增，不覆盖；GitHub 走不稳可加 --proxy）" },
 	"update-skins.mjs": { group: "立绘 / 图片", summary: "从 torappu 补齐缺失干员皮肤（含 _sp 异格；只新增，不覆盖）" },
+	"update-dynamic-skins.mjs": { group: "立绘 / 图片", summary: "从 Ark-Models 补齐缺失的动态皮肤 Spine 资源（atlas + 多页 png + skel；只新增，不覆盖）" },
 	"split-illustration.mjs": { group: "立绘 / 图片", summary: "按 skin_table 把 illustration/source 分离到 character/skin（默认剪切！）" },
 	"compress-skin.mjs": { group: "立绘 / 图片", summary: "缩放 + 256 色量化压缩图片（默认写镜像目录，--inplace 才就地替换）" },
 	"rename-to-arkid.mjs": { group: "一次性迁移", summary: "干员id → 明日方舟uid 批量改名（默认只检查，--apply 才落盘）" },
