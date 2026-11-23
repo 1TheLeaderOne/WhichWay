@@ -19,10 +19,11 @@ export class CardExt extends lib.element.Card {
 	 * 不会再出现"没有 `.promptSJZX-Wrapper` 祖先导致样式匹配不上"的问题）。
 	 * @param {string} str 提示内容（按 HTML 渲染）
 	 * @param {string} [id] 提示 id，缺省用内容本身
+	 * @param {boolean} [keepOnLeave=false] 离开手牌区后是否保留（默认自动清除）
 	 * @returns {this}
 	 */
-	addPromptSJZX(str,id){
-		addPromptTo(this, { id: id || str, text: str, type: "card" });
+	addPromptSJZX(str, id, keepOnLeave = false) {
+		addPromptTo(this, { id: id || str, text: str, type: "card", keepOnLeave });
 		return this;
 	}
 
