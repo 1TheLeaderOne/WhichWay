@@ -99,13 +99,13 @@ register("leidemrfz", {
 				onremove(player, type) {
 					delete player.storage.yichoumrfz;
 				},
-				mark:true,
-				intro:{
+				mark: true,
+				intro: {
 					content(storage, player, skill) {
-						const ids:string[] = yichouList(player);
-						if(ids.length<1) return `·没有复仇对象`;
-						const players = game.filterPlayer(char=>ids.includes(char.playerid!));
-						return `·复仇对象：${get.translation(players)}`
+						const ids: string[] = yichouList(player);
+						if (ids.length < 1) return `·没有复仇对象`;
+						const players = game.filterPlayer(char => ids.includes(char.playerid!));
+						return `·复仇对象：${get.translation(players)}`;
 					},
 				},
 				init(player) {
@@ -152,7 +152,7 @@ register("leidemrfz", {
 					},
 				},
 			},
-			line:["三成。又是三成。你们的‘上头’，到底要把人逼到哪一步才算够？","这一刀，斩的不是人。是那条从‘上头’伸下来、从来没断过的绳子。"]
+			line: ["三成。又是三成。你们的‘上头’，到底要把人逼到哪一步才算够？", "这一刀，斩的不是人。是那条从‘上头’伸下来、从来没断过的绳子。"],
 		},
 		/* -------------------------------- 刈斩 -------------------------------- */
 		yiqunmrfz: {
@@ -212,7 +212,7 @@ register("leidemrfz", {
 						});
 				},
 			},
-			line:["我恨的不是哪一个征税官，哪一道命令。我恨的是那个‘为什么’。为什么总是三成，为什么总有人可以被‘上头’带走。","仇恨烧起来容易。难的是烧完之后，还知道该往哪里走。"]
+			line: ["我恨的不是哪一个征税官，哪一道命令。我恨的是那个‘为什么’。为什么总是三成，为什么总有人可以被‘上头’带走。", "仇恨烧起来容易。难的是烧完之后，还知道该往哪里走。"],
 		},
 		/* -------------------------------- 刈力 -------------------------------- */
 		yilimrfz: {
@@ -227,6 +227,12 @@ register("leidemrfz", {
 				init(player, skill) {
 					// 本局开始时（或技能被重新获得时）按当前轮次的历史决定
 					yiliSync(player, skill, false);
+					game.broadcastAll((name,skill)=>{
+						["kaikang", "zhanjue"].forEach(skillx=>{
+							lib.skill[skillx].audioname2 ??= {};
+							lib.skill[skillx].audioname2[name] = skill;
+						})
+					},player.name,skill)
 				},
 				onremove(player, skill) {
 					// 移除【刈力】时一并移除它授予的技能
@@ -259,7 +265,7 @@ register("leidemrfz", {
 					},
 				},
 			},
-			line:["这里，有我一人足以！","无名小卒，还想越过我？"]
+			line: ["这里，有我一人足以！", "无名小卒，还想越过我？"],
 		},
 	},
 	// 辅助技能：【刈斩】获得的【杀】不计入使用次数、无视距离
@@ -286,7 +292,7 @@ register("leidemrfz", {
 	},
 	title: "刈敌红刃",
 	intro: "雷德，乌萨斯族感染者，新整合运动干部，使一柄长刀，操火焰类源石技艺。他并非出身于某支军队或某个机构，而是从战场上长出来的名字：早年在切尔诺伯格 59 区废墟与龙门外环一线，他以「复仇者」之名与罗德岛反复交手，被唤作「红刀」；这个称呼后来跟着他，从敌方图鉴走进故事集，从「红刀哥」变成一个具体的人。塔露拉落败被收押后，他随九进入新整合运动。为筹备营救塔露拉所需的载具，他潜入维多利亚卡拉顿城，伪装成当地感染者，将一台发动机运回驻地；在那里结识了菲林少女苏茜，并在贝希曼伯爵的势力逼迫她时站了出来——她叫他「雷德先生」。他也曾随九向坎诺特洽购电控系统，因看不惯锈锤打劫哥伦比亚车队的行径险些动手，直到与前整合运动的老同伴相认才收刀。第十二章他回到维多利亚接应同胞，吸纳了大批本地感染者加入新整合运动；深池的成员告诉他，深池不打算与整合运动为敌。此后他在乌萨斯落脚，与苏茜合开了一间杂货铺。在营地，他曾对那位流亡的乌萨斯皇子费奥多尔拔刀，最终没有落下；把刀收回去的时候，他也把自己的仇恨交了出去，甚至要求九与塔露拉处置他。《时间啊，向前！》的尾声，他为掩护工人与平民撤离独自断后，力战而亡，遗体仍立在原地，由塔露拉收殓。同一场撤退里，霍里精神崩溃，雷尔金战死，卡佳下落不明。",
-	dieLine:"我还能再战！",
+	dieLine: "我还能再战！",
 });
 
 /**
@@ -319,17 +325,24 @@ whichWayTips.bindSelectionPrompt({
 		//还没选够牌：目标阶段尚未开始
 		const [min] = get.select(ctx.event.selectCard);
 		if (ctx.selected.length < min) return [];
-		const entries:any = [];
+		const entries: any = [];
 		for (const target of (game.players ?? []).concat(game.dead ?? [])) {
 			if (target === player || !target.isIn()) continue;
 			const el = target as unknown as HTMLElement;
 			const marked = el.classList?.contains("selectable") || el.classList?.contains("selected");
 			if (!marked && !player.canUse(card, target)) continue;
-			const bonus = (yichouHas(player, target) ? 1 : 0) + (player.getDamagedHp() >= 2 ? 1 : 0);
-			entries.push({
-				player: target,
-				items: [{ id: "yichoumrfz_damage", text: `造成的伤害+${bonus}`, type: "character" }],
-			});
+			if (yichouHas(player, target)) {
+				const bonus = (yichouHas(player, target) ? 1 : 0) + (player.getDamagedHp() >= 2 ? 1 : 0);
+				entries.push({
+					player: target,
+					items: [{ id: "yichoumrfz_damage", text: `造成的伤害+${bonus}`, type: "character" }],
+				});
+			} else {
+				entries.push({
+					player: target,
+					items: [{ id: "yichoumrfz_damage", text: `无效果`, type: "character" }],
+				});
+			}
 		}
 		return entries;
 	},
