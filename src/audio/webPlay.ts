@@ -111,7 +111,10 @@ export class whichWayWebPlay {
 		const audio = new Audio(url);
 		//与引擎自己的 game.playAudio 保持同一换算（volumn_audio 取值范围 0~8）
 		audio.volume = lib.config.volumn_audio / 8;
-		audio.play();
+		audio.play().catch(() => {
+			//自动结算（logSkill 触发）没有用户手势，浏览器会按自动播放策略以 NotAllowedError 拒绝；
+			//在线配音只是可选表现，吞掉 rejection 避免控制台刷 Uncaught（玩家手动点试听不受影响）
+		});
 		this._playing = audio;
 
 		if (!whichWayUtil.config("noTipUseWeb")) {
