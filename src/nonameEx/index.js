@@ -3,7 +3,7 @@ import { ContentExt } from "./library/element/content.js";
 import { PlayerExt } from "./library/element/player.js";
 import { CardExt } from "./library/element/card.js";
 import { GameExt } from "./game/index.js";
-import { GetExt } from "./get/index.js";
+import { GetExt } from "./get/index.ts";
 import { GameEventExt } from "./library/element/gameEvent.js";
 import { onBeforeContent } from "../hooks/index.js";
 import { skillCustomFunc } from "./custom/skill.ts";
@@ -11,6 +11,7 @@ import { ArrayExt } from "./jsExt/ArrayExt.js";
 import { HTMLDivElementExt } from "./jsExt/HTMLDivElementExt.js";
 import { weinaData } from "./custom/weina.js";
 import { gameUtils } from "./custom/gameUtils.ts";
+import { junlingUtils } from "./custom/junling.ts";
 // import { Player } from "@/library/element/index.js";
 // import { Card } from "@/library/element/index.js";
 
@@ -23,7 +24,8 @@ const nonameEx = window.whichWay.nonameEx;
  */
 nonameEx["customFuc"] = {
 	skill: skillCustomFunc,
-	gameUtils
+	gameUtils,
+	junling: junlingUtils,
 };
 
 /**
