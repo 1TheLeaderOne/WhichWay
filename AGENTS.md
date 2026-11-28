@@ -219,6 +219,11 @@ line({ "#lushimrfz1": "……", "#lushimrfz2": "……" }, false);      // 批�
   - **派生技能（`derivation`）也有自己的一套**：每个衍生条目在 `d.id` 上有独立的 `audioEntries` / `showLines`，试听与台词都绑 `d.id`（**不能借用父技能的 `item.id`**），台词渲染在该 `derivationItem` **内部**（`.derivationLineBox`）。
   - **区块顺序**：父技能台词区（`.lineBox`）→ 衍生技能区 → 衍生卡牌区。台词区跟着技能名走，必须排在衍生区**之前**（衍生区可能很长，压在下面要滚很久）。
   - 样式注意：父技能的 `.lineBtn` 用的是 `.skillWrapper > .headWrapper > .lineBtn` 直接子选择器，**套不到衍生条目里**，所以衍生条目的开关要单独写 `.derivationItem > .headWrapper > .lineBtnSmall`（含 `:hover` 与 `.lineBtnOpened`）。
+  - **衍生区展示方式**（设置项 `whichWayCharacterCardDerivationDisplay`：`onConfig` 注册在 `src/characterCard/index.ts`，读取在 `src/characterCard/derivationDisplay.ts`）：
+    - `inline`（默认）：点「衍生技能 / 衍生卡牌」标题在技能条目下方折叠 / 展开（原行为）；
+    - `window`：点标题把**同一份** `.derivationBody` 用 `position: fixed` 定位到「标题文字的左边」，可拖拽（标题栏是手柄）、可关闭（×），坐标夹在视口内。
+    - 浮窗**不另造 DOM、也不挂到 `body`**：复用内嵌那份节点，所以试听 / 台词 / 自动发动 / 牌面全都照常；组件卸载（关武将卡 = `close()`、切面板 = `SkillPanel` 卸载）时窗口随组件一起销毁，`onBeforeUnmount` 再复位开关与拖拽监听。
+    - 改窗口宽度要**同时**改 `DERIVATION_WINDOW_WIDTH` 与 CSS 的 `.derivationBody.derivationWindow { width }`（脚本用它算「贴标题左边」的位置）。
   - **派生技能不走额外的音频初始化**：`derivation` 里可能是**无名杀自带技能或其他扩展的技能**（如 `char_1012_skadi2` 的 `derivation: ["duwu"]` 是黩武），也可能只是展示用途、根本不发音。所以：
     - 本扩展的派生技 → 它的 `audio` 会随 [`initAllAudio` 的技能清单] 正常初始化；
     - 本体 / 其他扩展的派生技 → 直接走引擎自带的 `get.Audio.skill(...)`，**不做任何兜底**；

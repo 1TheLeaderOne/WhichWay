@@ -5,7 +5,7 @@ export const upDataContentCurrent = {
 	 */
 	md: `
 ### 更新概要
-- **新增干员**:国度、安多恩、雷德、精术髓、精律则、科西切、奥尔佳
+- **新增干员**:国度、安多恩、雷德、精术髓、精律则、科西切、奥尔佳、塔露拉、行铃、冻河
 - **新增动皮**: （剧情）可露希尔 
 - **新增皮肤**: 皮肤和动态皮肤更新至\`卫戍协议：规程\`版本
 - **技能 / 武将调整**: 斯卡蒂、风笛、缪尔赛思、斗士塔露拉、钼铅、德克萨斯、W、伊芙利特、星熊、闪灵、因陀罗、天火、艾雅法拉、赫拉格、霜叶、塞雷娅、白金、莫斯提马、陨星、阿、梅尔、凯尔希、山、柏喙、Lancet-2、安洁莉娜、棘刺、泥岩、惊蛰、菲亚梅塔、老鲤、铃兰、迷迭香、瑕光、卡涅利安、水月、ASH、缄默德克萨斯、百炼嘉维尔
@@ -22,12 +22,16 @@ export const upDataContentCurrent = {
 - **修复**：溯光星源【溯理】需要被删的描述没有正确被渲染成红色的 bug 
 - **修复**：重复为武将添加动态皮肤的 bug
 - **修复**：切换动态皮肤后状态不会正确刷新的 bug
+- **修复**：在线配音自动播放被浏览器策略拦截时，控制台出现未捕获 \`NotAllowedError\` 报错的问题
 
 - **新增**：驶舰之向武将卡台词功能
+- **新增**：军令体系（军令一~六），可在身份、斗地主等模式使用，供扩展干员调用
+- **新增**：行铃【驼术】手牌提示——使用/打出牌后，下一张可触发【驼术】的牌会显示「可触发驼术」
 
 - **优化**：对扩展内所有武将进行了重构，删除了非剧情干员的所有本地配音，自本版本开始，不再提供本地配音，需要的请自行下载
 - **优化**：为扩展内所有武将新增了称号
 - **优化**: 新增整合运动势力的logo
+- **优化**：奥尔佳【邦旋】对手选牌的 AI 不再读取我方未展示的手牌，改为按公开信息估算收益
 `,
 
 	/**
@@ -36,7 +40,7 @@ export const upDataContentCurrent = {
 	 */
 	player: {
 		/** 本版新增的干员 */
-		add: ["char_4246_dminon","anduoenmrfz","leidemrfz","char_509_acast","lvzemrfz","kexiqiemrfz","char_4245_alga"],
+		add: ["char_4246_dminon","anduoenmrfz","leidemrfz","char_509_acast","lvzemrfz","kexiqiemrfz","char_4245_alga","char_4247_oxi","char_4170_hdbell","char_4244_tocka"],
 		/** 本版调整过技能 / 数据的干员 */
 		adjust: ["char_263_skadi","char_222_bpipe","char_249_mlyss","doushitalulamrfz","char_4171_wulfen","char_102_texas","char_113_cqbw","char_134_ifrit","char_136_hsguma","char_147_shining","char_155_tiger","char_166_skfire","char_180_amgoat","char_188_helage","char_193_frostl","char_202_demkni","char_204_platnm","char_213_mostma","char_219_meteo","char_225_haak","char_242_otter","char_003_kalts","char_264_f12yin","char_252_bibeak","char_285_medic2","char_291_aglina","char_293_thorns","char_311_mudrok","char_306_leizi","char_300_phenxi","char_322_lmlee","char_358_lisa","char_391_rosmon","char_423_blemsh","char_426_billro","char_437_mizuki","char_456_ash","char_1028_texas2","char_1026_gvial2"],
 	},

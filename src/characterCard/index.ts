@@ -6,6 +6,7 @@ import { whichWaySkin } from "../skin/index.ts";
 import { onConfig, onContent, onSetDev } from "../hooks/index.js";
 import { whichWayAPIOverride } from "../override/index.js";
 import { BACKGROUND_SOURCE_CONFIG_NAME, backgroundSourceItems } from "./backgroundSource.ts";
+import { DERIVATION_DISPLAY_CONFIG_NAME } from "./derivationDisplay.ts";
 
 /** 武将卡样式开关：关闭 / 仅驶舰之向角色 / 所有角色 */
 export type CharacterCardStyleMode = "off" | "whichWay" | "all";
@@ -22,7 +23,7 @@ const STYLE_CONFIG_NAME = "enableWhichWayCharacterCardStyle";
  *
  * 本类只负责三件事：
  * 1. 劫持 `ui.click.charactercard`（按样式开关决定是否接管）；
- * 2. 注册样式开关与「武将卡背景来源」配置项；
+ * 2. 注册样式开关、「武将卡背景来源」与「衍生技能/卡牌展示方式」配置项；
  * 3. 创建 / 关闭武将卡（挂载与卸载 Vue 应用）。
  */
 class WhichWayCharacterCard {
@@ -81,6 +82,24 @@ class WhichWayCharacterCard {
 					intro: "武将卡「背景」面板扫描哪些目录（精选：仅 dynamicSkin/background，省性能；全部：再加上 image/background 与 image/ui/background）",
 					init: "featured",
 					item: backgroundSourceItems,
+				},
+			},
+		});
+
+		//技能面板里衍生技能 / 衍生卡牌的展示方式：内嵌（原样）或标题左侧的浮动窗口
+		onConfig({
+			name: "whichWayCharacterCardDerivationDisplayConfig_add",
+			priority: 768,
+			obj: {
+				name: DERIVATION_DISPLAY_CONFIG_NAME,
+				options: {
+					name: "衍生技能/卡牌展示方式",
+					intro: "武将卡「技能」面板里衍生技能 / 衍生卡牌的展示方式：内嵌 = 点标题在技能条目下方折叠 / 展开；浮窗 = 点标题在标题文字的左边弹出可拖拽、可关闭的窗口（改完重新打开武将卡生效）",
+					init: "inline",
+					item: {
+						inline: "内嵌展开",
+						window: "浮窗展示",
+					},
 				},
 			},
 		});

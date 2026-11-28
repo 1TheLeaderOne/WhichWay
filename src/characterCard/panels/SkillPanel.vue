@@ -36,16 +36,27 @@
 				</div>
 			</div>
 
-			<!-- 衍生技能：挂在所属技能条目内部，不再另起一个顶层条目 -->
+			<!-- 衍生技能：挂在所属技能条目内部，不再另起一个顶层条目。
+			     展示方式由设置项切换（见 ../derivationDisplay.ts）：内嵌 = 点标题折叠 / 展开下方列表；
+			     浮窗 = 点标题把同一段内容定位到「标题文字的左边」的浮动窗口里。 -->
 			<div v-if="item.derivations.length" class="derivationBox">
-				<div
-					class="derivationTitle"
-					:class="{ derivationTitleFolded: item.foldDerivations }"
-					@click="item.foldDerivations = !item.foldDerivations"
-				>
+				<div class="derivationTitle" :class="{ derivationTitleFolded: isDerivationCollapsed(item, 'skill') }" @click="onDerivationTitleClick(item, 'skill', $event)">
 					衍生技能
 				</div>
-				<div v-show="!item.foldDerivations" class="derivationBody">
+				<!-- 内嵌与浮窗共用这一段 DOM（浮窗只是把它换成 position: fixed），
+				     所以试听 / 台词 / 自动发动不用再写第二份。
+				     v-show 而不是 v-if：卡牌按钮是引擎命令式塞进挂载点的，v-if 会连牌面一起销毁。 -->
+				<div
+					v-show="!isDerivationCollapsed(item, 'skill')"
+					class="derivationBody"
+					:class="{ derivationWindow: displayMode === 'window' }"
+					:style="derivationWindowStyle(item, 'skill')"
+					@pointerdown="bringDerivationWindowToFront(item, 'skill')"
+				>
+					<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'skill')">
+						<span class="derivationWindowTitle">{{ item.label }} · 衍生技能</span>
+						<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'skill')">×</span>
+					</div>
 					<div v-for="d in item.derivations" :key="d.id" class="derivationItem">
 						<div class="headWrapper">
 							<div class="dskillname">{{ d.label }}</div>
@@ -82,13 +93,24 @@
 				</div>
 			</div>
 
-			<!-- 衍生卡牌：装备技（lib.skill[x].equipSkill）有对应的装备牌，用引擎的卡牌按钮画出牌面 -->
+			<!-- 衍生卡牌：装备技（lib.skill[x].equipSkill）有对应的装备牌，用引擎的卡牌按钮画出牌面。
+			     展示方式与衍生技能共用同一个设置（内嵌 / 浮窗），浮窗里同样画牌面。 -->
 			<div v-if="item.cards.length" class="derivationBox derivationCardBox">
-				<div class="derivationTitle" :class="{ derivationTitleFolded: item.foldCards }" @click="item.foldCards = !item.foldCards">
+				<div class="derivationTitle" :class="{ derivationTitleFolded: isDerivationCollapsed(item, 'card') }" @click="onDerivationTitleClick(item, 'card', $event)">
 					衍生卡牌
 				</div>
 				<!--折叠用 v-show 而不是 v-if：牌面是引擎命令式塞进挂载点的，v-if 会把挂载点连同牌面一起销毁 -->
-				<div v-show="!item.foldCards" class="derivationBody">
+				<div
+					v-show="!isDerivationCollapsed(item, 'card')"
+					class="derivationBody"
+					:class="{ derivationWindow: displayMode === 'window', derivationWindowCard: displayMode === 'window' }"
+					:style="derivationWindowStyle(item, 'card')"
+					@pointerdown="bringDerivationWindowToFront(item, 'card')"
+				>
+					<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'card')">
+						<span class="derivationWindowTitle">{{ item.label }} · 衍生卡牌</span>
+						<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'card')">×</span>
+					</div>
 					<div v-for="c in item.cards" :key="c.id" class="derivationCardItem">
 						<div class="derivationCards buttons" :ref="el => setCardHost(item.id + '|' + c.id, el)"></div>
 						<div class="cardText">
@@ -133,15 +155,27 @@ const getSkillToCard = () => {
  * 这类改为用 `ui.create.buttonPresets.card`（经 `ui.create.buttons`）画成真正的卡牌、放进标注「衍生卡牌」的独立 DOM。
  * 技能名可拖动排序（`Sortable`，与原实现一致：只改视觉顺序，不落盘）；
  * 「自动发动」写入的是引擎的 `lib.config.autoskilllist`（与其它界面同一份数据）。
+ *
+ * 衍生技能 / 衍生卡牌的展示方式由设置项切换（`whichWayCharacterCardDerivationDisplay`，见 `../derivationDisplay.ts`）：
+ * - 内嵌（默认）：点标题折叠 / 展开在技能条目内部；
+ * - 浮窗：点标题在**标题文字的左边**弹出可拖拽、可关闭的窗口，内容与原内嵌内容共用同一段 DOM
+ *   （窗口只是把承载它的 `.derivationBody` 换成 `position: fixed`），所以试听 / 台词 / 自动发动 / 牌面都在。
  */
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 //lib 在上面那个 script 里（反查表要用），同一个 SFC 的两个 script 共用一份模块作用域
 import { game, ui, get } from "noname";
 import { whichWayAudio } from "../../audio/index.ts";
 import { whichWaySkin } from "../../skin/index.ts";
+import { getDerivationDisplayMode } from "../derivationDisplay.ts";
 import Sortable from "../../../lib/Sortable/Sortable.js";
 
 const props = defineProps({ name: { type: String, required: true } });
+
+/**
+ * 衍生区展示方式：`inline` 内嵌 / `window` 浮窗。
+ * 只在面板创建时读一次 —— 设置页改完重新打开武将卡即可生效。
+ */
+const displayMode = getDerivationDisplayMode();
 
 const listEl = ref(null);
 let sortable = null;
@@ -163,6 +197,30 @@ const setCardHost = (key, el) => {
 	if (el) cardHosts.set(key, el);
 	else cardHosts.delete(key);
 };
+
+/**
+ * 衍生浮窗：设置里选「浮窗展示」时，点「衍生技能 / 衍生卡牌」标题弹在标题左侧的窗口。
+ *
+ * 窗口没有另挂到 body 上，而是**复用内嵌那一份 `.derivationBody`**，靠 `position: fixed` 定位：
+ * 两种展示共用同一段 DOM 与同一套样式，试听 / 台词 / 自动发动 / 牌面都不需要写第二份；
+ * 组件卸载（关武将卡 / 切面板）时窗口随组件的 DOM 一起销毁，不会留下孤儿节点。
+ */
+const DERIVATION_WINDOW_WIDTH = 380;
+/** 窗口右边缘相对标题左边缘的间距 */
+const DERIVATION_WINDOW_GAP = 12;
+/** 浮窗离视口边缘的最小距离 */
+const DERIVATION_WINDOW_MARGIN = 8;
+/** 拖动时至少留在视口里的量：横向 120px，纵向留出标题栏高度 */
+const DERIVATION_WINDOW_MIN_VISIBLE = 120;
+const DERIVATION_WINDOW_TITLE_KEEP = 48;
+/** 浮窗基础层级：必须压过武将卡里的立绘 / 动皮（它们的 z-index 都不超过 3） */
+const DERIVATION_WINDOW_Z_BASE = 100;
+let derivationWindowZ = 0;
+/** 正在进行的拖拽的收尾函数；卸载时用它拆掉挂在 window 上的监听 */
+let stopWindowDrag = null;
+
+/** 每个「衍生技能 / 衍生卡牌」区各一份浮窗状态：是否打开、fixed 坐标、层叠顺序 */
+const createDerivationWindowState = () => ({ open: false, left: 0, top: 0, z: 0 });
 
 /** 自动发动状态：在 autoskilllist 里表示“不自动发动” */
 const frequentOf = skill => {
@@ -241,9 +299,14 @@ const buildItems = () => {
 			audioEntries: audioEntriesOf(skill),
 			//台词界面默认收起，由 head 上的台词按钮开合
 			showLines: false,
-			//衍生区默认展开，点标题折叠
+			//衍生区默认展开，点标题折叠（内嵌展示用）
 			foldDerivations: false,
 			foldCards: false,
+			//浮窗展示用：衍生技能 / 衍生卡牌各一个窗口状态
+			windows: {
+				skill: createDerivationWindowState(),
+				card: createDerivationWindowState(),
+			},
 		};
 		const derivation = lib.skill[skill]?.derivation;
 		const list = Array.isArray(derivation) ? derivation : derivation ? [derivation] : [];
@@ -288,6 +351,118 @@ const renderCards = () => {
 		}
 	}
 };
+
+/**
+ * 衍生区此刻是否收起（标题前的 + / − 也跟着它走）：
+ * 内嵌看折叠状态，浮窗看窗口有没有打开 —— 两种模式里「+」都表示「点一下就能看到内容」。
+ */
+function isDerivationCollapsed(item, kind) {
+	if (displayMode === "window") return !item.windows[kind].open;
+	return kind === "skill" ? item.foldDerivations : item.foldCards;
+}
+
+/** 点「衍生技能 / 衍生卡牌」标题：内嵌模式折叠 / 展开，浮窗模式开关标题左侧的窗口 */
+function onDerivationTitleClick(item, kind, event) {
+	if (displayMode === "window") {
+		toggleDerivationWindow(item, kind, event.currentTarget);
+		return;
+	}
+	if (kind === "skill") item.foldDerivations = !item.foldDerivations;
+	else item.foldCards = !item.foldCards;
+}
+
+/**
+ * 开 / 关一个衍生浮窗。
+ *
+ * 位置按「标题文字的左边」算：窗口的**右边缘**贴在标题左边缘左侧 `DERIVATION_WINDOW_GAP` 处，
+ * 纵向与标题对齐；算出的坐标再夹回视口内 —— 标题贴边时不会把窗口甩到屏幕外。
+ */
+function toggleDerivationWindow(item, kind, titleEl) {
+	const state = item.windows[kind];
+	if (state.open) {
+		state.open = false;
+		return;
+	}
+	const rect = titleEl?.getBoundingClientRect?.();
+	if (rect) {
+		state.left = Math.max(DERIVATION_WINDOW_MARGIN, Math.min(rect.left - DERIVATION_WINDOW_WIDTH - DERIVATION_WINDOW_GAP, window.innerWidth - DERIVATION_WINDOW_WIDTH - DERIVATION_WINDOW_MARGIN));
+		state.top = Math.max(DERIVATION_WINDOW_MARGIN, Math.min(rect.top, window.innerHeight - DERIVATION_WINDOW_TITLE_KEEP));
+	}
+	state.open = true;
+	bringDerivationWindowToFront(item, kind);
+}
+
+function closeDerivationWindow(item, kind) {
+	item.windows[kind].open = false;
+}
+
+/** 点在哪扇窗上就把它提到最上层：多扇窗叠在一起时不会「点了还压在下面」 */
+function bringDerivationWindowToFront(item, kind) {
+	const state = item.windows[kind];
+	if (!state.open) return;
+	state.z = DERIVATION_WINDOW_Z_BASE + ++derivationWindowZ;
+}
+
+/** 浮窗的定位样式；内嵌展示下返回 null，沿用 `.derivationBody` 的内嵌布局 */
+function derivationWindowStyle(item, kind) {
+	if (displayMode !== "window") return null;
+	const state = item.windows[kind];
+	return { left: `${state.left}px`, top: `${state.top}px`, zIndex: String(state.z) };
+}
+
+/**
+ * 从标题栏开始拖动浮窗。
+ *
+ * 用 pointer 事件（鼠标 / 触屏 / 触控笔一套逻辑），监听挂在 window 上：
+ * 指针拖出窗口、甚至拖出武将卡都还能继续跟手，松手（pointerup / pointercancel）立即拆卸。
+ */
+function startWindowDrag(event, item, kind) {
+	if (event.button !== 0) return;
+	const state = item.windows[kind];
+	if (!state.open) return;
+	//关闭按钮在标题栏里：点它不应该变成一次拖拽
+	if (event.target?.closest?.(".derivationWindowClose")) return;
+	event.preventDefault();
+	event.stopPropagation();
+	bringDerivationWindowToFront(item, kind);
+	const startX = event.clientX;
+	const startY = event.clientY;
+	const originLeft = state.left;
+	const originTop = state.top;
+	const onMove = moveEvent => {
+		//横向允许拖出左边缘一部分（宽窗口在小屏上也能读），但必须留一截在视口里
+		state.left = Math.max(DERIVATION_WINDOW_MIN_VISIBLE - DERIVATION_WINDOW_WIDTH, Math.min(originLeft + (moveEvent.clientX - startX), window.innerWidth - DERIVATION_WINDOW_MIN_VISIBLE));
+		state.top = Math.max(0, Math.min(originTop + (moveEvent.clientY - startY), window.innerHeight - DERIVATION_WINDOW_TITLE_KEEP));
+	};
+	const onEnd = () => {
+		window.removeEventListener("pointermove", onMove);
+		window.removeEventListener("pointerup", onEnd);
+		window.removeEventListener("pointercancel", onEnd);
+		if (stopWindowDrag === onEnd) stopWindowDrag = null;
+	};
+	//上一次拖拽没等到 pointerup（面板被关掉等）就先把旧监听拆干净
+	stopWindowDrag?.();
+	stopWindowDrag = onEnd;
+	window.addEventListener("pointermove", onMove);
+	window.addEventListener("pointerup", onEnd);
+	window.addEventListener("pointercancel", onEnd);
+}
+
+/**
+ * 收起全部浮窗（关武将卡 / 切面板时调用）。
+ *
+ * 浮窗是 SkillPanel 自己的 DOM（`position: fixed`，没有挂到 body 上），组件卸载时 Vue 会连带销毁；
+ * 这里复位开关、拆掉拖拽监听，是为了不把「上一张卡的窗口位置」带进下一次打开。
+ */
+function closeAllDerivationWindows() {
+	stopWindowDrag?.();
+	stopWindowDrag = null;
+	for (const item of skillItems.value) {
+		if (!item.windows) continue;
+		item.windows.skill.open = false;
+		item.windows.card.open = false;
+	}
+}
 
 function toggleLines(item) {
 	item.showLines = !item.showLines;
@@ -361,6 +536,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+	//关武将卡 / 切面板都会卸载本面板：先把浮窗与拖拽监听收干净
+	closeAllDerivationWindows();
 	sortable?.destroy?.();
 	sortable = null;
 	cardHosts.clear();
@@ -627,6 +804,103 @@ onBeforeUnmount(() => {
 	margin-bottom: 5px;
 	font-size: 18px;
 	font-family: SJZX_youyuan;
+}
+
+/* ---------- 衍生浮窗（设置「衍生技能/卡牌展示方式」选「浮窗展示」时） ---------- */
+/* 与内嵌共用同一段 DOM：浮窗只是把承载它的 .derivationBody 从内嵌布局换成 fixed 定位，
+   所以条目内部的样式（试听 / 台词 / 自动发动 / 牌面）完全不用再写一份。
+   坐标与层级由 :style 写入，宽度、滚动与外观都交给这里。
+   ⚠️ width 必须与脚本里的 DERIVATION_WINDOW_WIDTH 保持一致（脚本靠它算「贴标题左边」的位置）。 */
+.derivationBody.derivationWindow {
+	position: fixed;
+	display: flex;
+	flex-direction: column;
+	width: 380px;
+	max-height: 70vh;
+	padding: 0 10px 8px;
+	box-sizing: border-box;
+	background-color: rgba(18, 18, 18, 0.94);
+	border: 1px solid rgba(206, 191, 40, 0.7);
+	border-left: 3px solid rgba(206, 191, 40, 0.9);
+	border-radius: 6px;
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+	overflow-x: hidden;
+	overflow-y: auto;
+	/* 引擎给所有 div 写了 transition: all .5s：不关掉的话拖动会整块「追」着指针滑 */
+	transition: none;
+}
+
+/* 衍生卡牌窗口换成蓝色描边，与内嵌的「衍生卡牌」区配色一致 */
+.derivationBody.derivationWindow.derivationWindowCard {
+	border-color: rgba(0, 151, 218, 0.7);
+	border-left-color: rgba(0, 151, 218, 0.9);
+}
+
+/* 纵向 flex 容器里条目不能被压缩（压缩会把描述文字挤扁），超高交给滚动条 */
+.derivationBody.derivationWindow > .derivationItem,
+.derivationBody.derivationWindow > .derivationCardItem {
+	flex: none;
+}
+
+/* 标题栏同时是拖拽手柄；sticky 让它跟随滚动留在窗口顶部 */
+.derivationWindowBar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex: none;
+	margin-bottom: 4px;
+	padding: 6px 0;
+	background-color: rgba(18, 18, 18, 0.98);
+	border-bottom: 1px solid rgba(206, 191, 40, 0.4);
+	cursor: move;
+	user-select: none;
+	touch-action: none;
+	transition: none;
+}
+
+.derivationWindowCard > .derivationWindowBar {
+	border-bottom-color: rgba(0, 151, 218, 0.45);
+}
+
+.derivationWindowTitle {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 17px;
+	line-height: 22px;
+	font-family: SJZX_youyuan;
+	color: #cebf28;
+}
+
+.derivationWindowCard > .derivationWindowBar > .derivationWindowTitle {
+	color: #6fd0ff;
+}
+
+.derivationWindowClose {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	font-size: 20px;
+	line-height: 20px;
+	text-align: center;
+	color: #f0f0f0;
+	background-color: rgba(0, 0, 0, 0.4);
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	border-radius: 4px;
+	cursor: pointer;
+	opacity: 0.8;
+	transition: none;
+}
+
+.derivationWindowClose:hover {
+	opacity: 1;
+	background-color: rgba(255, 255, 255, 0.16);
 }
 
 /* ---------- 技能台词 ---------- */
