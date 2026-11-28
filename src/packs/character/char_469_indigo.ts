@@ -1,6 +1,9 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
+/** 〖迷踪〗的 cardname 重入保护：filterCard 会再次触发 cardname，未加锁会无限递归 */
+let mizongCardnameChecking = false;
+
 character("char_469_indigo", { pack: "rareSJZX", sex: "female", group: "yimrfz", hp: 3, skills: ["fumumrfz", "rouguangmrfz", "mizongmrfz"] });
 
 skill({
@@ -176,47 +179,57 @@ skill({
 				inpile: [],
 				mod: {
 					cardname(card, player, name) {
-						const storage = player.storage.mizongmrfz_eff;
-						const event = get.event();
+						//filterCard 内部会走 lib.filter.cardEnabled → checkMod(..., "cardEnabled")；
+						//若场上存在在 cardEnabled 里读牌名的技能，就会再次进入本函数，
+						//形成 cardname → filterCard → cardEnabled → cardname 的无限递归。
+						//重入时只用于可行性判断，直接返回原始牌名即可。
+						if (mizongCardnameChecking) return card.name;
+						mizongCardnameChecking = true;
+						try {
+							const storage = player.storage.mizongmrfz_eff;
+							const event = get.event();
 
-						if (event.name === "_wuxie") {
-							if (card.name !== "wuxie" && storage === false) return "wuxie";
-							if (card.name === "wuxie" && storage === true) {
-								return lib.skill.mizongmrfz_eff.inpile.filter(i => i.name !== "wuxie").randomGet();
+							if (event.name === "_wuxie") {
+								if (card.name !== "wuxie" && storage === false) return "wuxie";
+								if (card.name === "wuxie" && storage === true) {
+									return lib.skill.mizongmrfz_eff.inpile.filter(i => i.name !== "wuxie").randomGet();
+								}
 							}
-						}
 
-						if (!["chooseToUse", "chooseToRespond"].includes(event.name)) return;
+							if (!["chooseToUse", "chooseToRespond"].includes(event.name)) return;
 
-						const canUse: any[] = [];
-						const notUse: any[] = [];
-						lib.skill.mizongmrfz_eff.inpile.forEach(i => {
-							const autoViewCard = get.autoViewAs({ name: i });
-							if (event.filterCard(autoViewCard, player, event)) {
-								canUse.push(i);
-							} else {
-								notUse.push(i);
+							const canUse: any[] = [];
+							const notUse: any[] = [];
+							lib.skill.mizongmrfz_eff.inpile.forEach(i => {
+								const autoViewCard = get.autoViewAs({ name: i });
+								if (event.filterCard(autoViewCard, player, event)) {
+									canUse.push(i);
+								} else {
+									notUse.push(i);
+								}
+							});
+
+							const cardClone = game.createCard(card.name, card.suit, card.number, card.nature);
+							Object.assign(cardClone, {
+								_cardid: card.cardid,
+								storage: card.storage,
+								gaintag: card.gaintag,
+							});
+
+							const cardData = player.storage.mizongmrfz_cardData[card.cardid!];
+
+							if ((!cardData || event.filterCard({ name: cardData }, player, event)) && storage === true && event.filterCard(cardClone, player, event)) {
+								player.storage.mizongmrfz_cardData[card.cardid!] = notUse.randomGet();
 							}
-						});
 
-						const cardClone = game.createCard(card.name, card.suit, card.number, card.nature);
-						Object.assign(cardClone, {
-							_cardid: card.cardid,
-							storage: card.storage,
-							gaintag: card.gaintag,
-						});
+							if ((!cardData || !event.filterCard({ name: cardData }, player, event)) && storage === false && !event.filterCard(cardClone, player, event)) {
+								player.storage.mizongmrfz_cardData[card.cardid!] = canUse.randomGet();
+							}
 
-						const cardData = player.storage.mizongmrfz_cardData[card.cardid!];
-
-						if ((!cardData || event.filterCard({ name: cardData }, player, event)) && storage === true && event.filterCard(cardClone, player, event)) {
-							player.storage.mizongmrfz_cardData[card.cardid!] = notUse.randomGet();
+							return player.storage.mizongmrfz_cardData[card.cardid!];
+						} finally {
+							mizongCardnameChecking = false;
 						}
-
-						if ((!cardData || !event.filterCard({ name: cardData }, player, event)) && storage === false && !event.filterCard(cardClone, player, event)) {
-							player.storage.mizongmrfz_cardData[card.cardid!] = canUse.randomGet();
-						}
-
-						return player.storage.mizongmrfz_cardData[card.cardid!];
 					},
 				},
 			},
