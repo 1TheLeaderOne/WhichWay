@@ -12,10 +12,10 @@ import { register } from "../hooks.ts";
  * 〖淑仪〗的 X 取的是**放有牌**的区域数，所以必须在失去手牌之后计算：手牌被打空时
  * 手牌区不再计入，X 会随之变小（这是牌面「你有牌区域的数量」的字面含义）。
  */
-const cardAreaCount = (player: Player): number => ["h", "e", "j"].filter(position => player.countCards(position) > 0).length;
+const cardAreaCount = (player: Player): number => Math.max(1,["h", "e", "j"].filter(position => player.countCards(position) > 0).length);
 
 /** 一组牌的点数之和（A=1，J/Q/K=11/12/13；没有点数的牌按 0 计） */
-const sumNumber = (cards: Card[]): number => cards.reduce((total, card) => total + (get.number(card) || 0), 0);
+const sumNumber = (cards: Card[]): number => cards.reduce((total, card) => total + (get.cardNumber(card) || 0), 0);
 
 /* ================================== 武将 ================================== */
 
@@ -35,7 +35,7 @@ register("char_4245_alga", {
 	skillInfo: {
 		shuyimrfz: {
 			skillName: "淑仪",
-			info: "锁定技，当你失去手牌时，若你的手牌数少于X，你将手牌数补至X张牌。（X=你有牌区域的数量）",
+			info: "锁定技，当你失去手牌时，若你的手牌数少于X，你将手牌数补至X张牌。（X=你有牌区域的数量，X至少为1）",
 			skill: {
 				audio: ["编入队伍","行动出发"],
 				locked: true,
@@ -72,9 +72,11 @@ register("char_4245_alga", {
 				},
 				selectTarget: 1,
 				prompt: "【邦旋】：请选择展示牌的角色和你即将展示的牌",
-				check() {
-					//亮出的牌越多点数和越高；即使输给对手，你展示的牌也不会被用掉，所以AI全亮
-					return 1;
+				check(card) {
+					//AI：最多亮 2 张、点数和到 13 就收手；输掉时双方展示的牌都会被当过河拆桥用掉，全亮会亏
+					const selected = ui.selected.cards;
+					if (selected.length >= 2 || sumNumber(selected) >= 13) return 0;
+					return (get.cardNumber(card) || 0) * 3 - get.value(card);
 				},
 				lose: false,
 				delay: false,
@@ -82,9 +84,36 @@ register("char_4245_alga", {
 					const { targets, cards: own } = event;
 					const target = targets[0];
 
-					//其展示至少一张手牌：点数和能压过你时亮到够用，压不过就只亮一张少亏
-					const need = sumNumber(own);
-					const canReach = sumNumber(target.getCards("h")) >= need;
+					//其展示至少一张手牌。
+					//⚠️ AI 只能用合法情报：自己的手牌（精确）、对方的手牌数（公开）、
+					//以及对方手牌中“已知情”的牌（明置 / 展示过 / 被查看，统一用 card.isKnownBy 判断）。
+					//对方刚选好、尚未展示的牌（own）不能读——那等于透视。
+					const knownOppCards = player.getCards("h", card => card.isKnownBy(target));
+					const unknownOppCount = Math.max(0, player.countCards("h") - knownOppCards.length);
+					//先验：对方通常亮 1~2 张；已知牌优先按“会被亮出”计，未知牌按平均 6.5 点估
+					const knownReveal = knownOppCards.slice(0, 2);
+					const estimatedOppSum = sumNumber(knownReveal) + Math.min(unknownOppCount, Math.max(0, 2 - knownReveal.length)) * 6.5;
+					//收益推算：赢下时能把双方展示牌当过河拆桥（弃对方一张、并让对方摸不到【远交近攻】的三张），
+					//输掉时对方通常会选【远交近攻】（摸三张）。这份“赢/输差”记为 winBonus；
+					//亮出的牌在结算中会被用掉，所以每张都要按 get.value 计成本（输时若走兵临城下则未必亏，故权重折到 0.6）。
+					const winBonus = 14;
+					const winRate = (sum: number) => 1 / (1 + Math.exp(-(sum - estimatedOppSum) / 5));
+					const scoreOf = (card: Card) => (get.cardNumber(card) || 0)- get.value(card) * 0.8;
+					//把手牌按“点数高、价值低”排序，枚举亮 1~4 张时的期望收益，取最高的张数
+					const sortedHand = target.getCards("h").slice().sort((a, b) => scoreOf(b) - scoreOf(a));
+					let bestCount = 1;
+					let bestExpected = -Infinity;
+					let sum = 0;
+					let cost = 0;
+					for (let i = 0; i < Math.min(sortedHand.length, 4); i++) {
+						sum += (get.cardNumber(sortedHand[i]) || 0);
+						cost += get.value(sortedHand[i]);
+						const expected = winRate(sum) * winBonus - cost * 0.6;
+						if (expected > bestExpected) {
+							bestExpected = expected;
+							bestCount = i + 1;
+						}
+					}
 					const result = await target
 						.chooseCard({
 							position: "h",
@@ -92,12 +121,11 @@ register("char_4245_alga", {
 							selectCard: [1, Infinity],
 							prompt: "邦旋：选择至少一张手牌展示",
 							ai(card) {
-								if (!canReach) return ui.selected.cards.length ? 0 : 1;
-								if (sumNumber(ui.selected.cards) >= need) return 0;
-								return get.number(card) * 9 - get.value(card);
+								if (ui.selected.cards.length >= bestCount) return 0;
+								return 100 + scoreOf(card);
 							},
 						})
-						.forResult();
+							.forResult();
 					const theirCards = (result.bool && result.cards) || [];
 
 					player.logSkill("bangxuanmrfz", target);
@@ -123,9 +151,9 @@ register("char_4245_alga", {
 					//反之你选择一项；背水为额外选项，依次执行选项一与选项二后弃置无法使用的手牌
 					const controls = ["选项一", "选项二", "背水"];
 					const choiceList = [
-						`将其展示的${get.cnNumber(theirCards.length)}张牌当无势力限制的【远交近攻】使用`,
-						`将你展示的${get.cnNumber(own.length)}张牌置于牌堆顶，并视为使用一张【兵临城下】`,
-						"背水：依次执行选项一与选项二，然后弃置你手牌中当前无法使用的牌",
+						`选项一:将其展示的${get.cnNumber(theirCards.length)}张牌当无势力限制的【远交近攻】使用`,
+						`选项二:将你展示的${get.cnNumber(own.length)}张牌置于牌堆顶，并视为使用一张【兵临城下】`,
+						"背水：先弃置你手牌中当前无法使用的牌，然后按你选择的顺序执行选项一与选项二",
 					];
 					const unusable = player.getCards("h", card => !player.hasUseTarget(card));
 					const { control } = await player
@@ -138,6 +166,7 @@ register("char_4245_alga", {
 								if (own.length <= 2 && unusable.length <= 1) return 2;
 								return 0;
 							})(),
+							displayIndex:false,
 						})
 						.forResult();
 
@@ -155,8 +184,10 @@ register("char_4245_alga", {
 					};
 					const useBinglin = async () => {
 						//置于牌堆顶：lose 的 insert_card 路径（content.ts 的 lose content）会先把 cards 反转，
-						//再逐张插到牌堆最上方，两者相抵，直接按原顺序传入才是「第一张展示牌在最上面」
-						if (own.length) await player.lose({ cards: own.slice(), position: ui.cardPile, insert_card: true });
+						//再逐张插到牌堆最上方，两者相抵，直接按原顺序传入才是「第一张展示牌在最上面」；
+						//背水会先弃置无法使用的牌，其中可能包含已展示的牌，这里只处理仍在手牌里的
+						const toTop = own.filterInD("h");
+						if (toTop.length) await player.lose({ cards: toTop.slice(), position: ui.cardPile, insert_card: true });
 						await player
 							.chooseUseTarget({
 								card: get.autoViewAs({ name: "binglinchengxiax" }),
@@ -171,10 +202,23 @@ register("char_4245_alga", {
 					} else if (control === "选项二") {
 						await useBinglin();
 					} else {
-						await useYuanjiao();
-						await useBinglin();
-						const discardList = unusable.filterInD("h");
+						//背水：先执行背水效果（弃置当前无法使用的手牌），再按玩家选择的顺序执行选项一与选项二
+						const discardList = player.getCards("h", card => !player.hasUseTarget(card));
 						if (discardList.length) await player.discard({ cards: discardList });
+						const order = await player
+							.chooseControl({
+								controls: ["先执行选项一", "先执行选项二"],
+								prompt: "背水：选择两项的执行顺序",
+								choice: 0,
+							})
+							.forResult();
+						if (order.control === "先执行选项二") {
+							await useBinglin();
+							await useYuanjiao();
+						} else {
+							await useYuanjiao();
+							await useBinglin();
+						}
 					}
 				},
 				ai: {
