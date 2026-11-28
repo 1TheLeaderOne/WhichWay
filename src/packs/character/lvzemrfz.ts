@@ -17,8 +17,9 @@ const qianjiDuplicates = (cards: Card[]): [string, Card[]][] => {
 	const map = new Map<string, Card[]>();
 	for (const card of cards) {
 		const name = get.name(card);
+		if(!name) continue;
 		if (!map.has(name)) map.set(name, []);
-		map.get(name).push(card);
+		(map.get(name) || []).push(card);
 	}
 	return [...map.entries()].filter(([, list]) => list.length > 1);
 };
