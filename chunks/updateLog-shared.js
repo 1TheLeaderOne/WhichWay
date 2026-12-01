@@ -1,22 +1,42 @@
-import { computed as P, onMounted as J, nextTick as W, onBeforeUnmount as K, watch as X, openBlock as b, createElementBlock as v, createElementVNode as y, toDisplayString as L, unref as A, Fragment as O, renderList as tt, createCommentVNode as et, createApp as ot } from "vue";
-import { whichWayFile as st } from "./file.js";
-import { onContent as nt, onSetDev as rt } from "./hooks.js";
-import { ui as it } from "noname";
-import { w as T } from "./arknight-arkidMigration-shared.js";
-import { _ as ct } from "./_plugin-vue_export-helper.js";
-const at = {
+import { computed as P, onMounted as J, nextTick as W, onBeforeUnmount as K, watch as X, openBlock as w, createElementBlock as v, createElementVNode as g, toDisplayString as k, unref as A, Fragment as z, renderList as tt, createCommentVNode as et, createApp as ot } from "vue";
+import { whichWayFile as nt } from "./file.js";
+import { onContent as st, onSetDev as rt } from "./hooks.js";
+import { ui as ct } from "noname";
+import { w as I } from "./arknight-arkidMigration-shared.js";
+import { _ as at } from "./_plugin-vue_export-helper.js";
+const it = {
   /**
    * 公告正文（Markdown）。空字符串表示这一版没有文字内容，只显示 `player` / `cards`。
    * @type {string}
    */
   md: `
 ### 更新概要
+- **新增干员**:国度、安多恩、雷德、精术髓、精律则、科西切、奥尔佳、塔露拉、行铃、冻河、灰喉、镜匠
 - **新增动皮**: （剧情）可露希尔 
-- **技能 / 武将调整**: 斯卡蒂、风笛、缪尔赛思
-- **修复**：开启驶舰之向时，本体武将选择的动皮重开游戏后变回原皮的 bug
-- **修复**：千幻聆音里驶舰之向动皮对应的静皮显示两张（png / jpg 同名）的 bug
-- **修复**：干员原画、皮肤在部分场景下显示为空白（立绘/皮肤路径未解析）的 bug
+- **新增皮肤**: 皮肤和动态皮肤更新至\`卫戍协议：规程\`版本
+- **技能 / 武将调整**: 斯卡蒂、风笛、缪尔赛思、斗士塔露拉、钼铅、德克萨斯、W、伊芙利特、星熊、闪灵、因陀罗、天火、艾雅法拉、赫拉格、霜叶、塞雷娅、白金、莫斯提马、陨星、阿、梅尔、凯尔希、山、柏喙、Lancet-2、安洁莉娜、棘刺、泥岩、惊蛰、菲亚梅塔、老鲤、铃兰、迷迭香、瑕光、卡涅利安、水月、ASH、缄默德克萨斯、百炼嘉维尔、芙兰卡
+
+- **修复**：与千幻聆音和十周年UI的兼容性问题
 - **修复**：海蒂【暗信】在特殊情况报错的 bug
+- **修复**：岳羽由加莉分包不正确的 bug
+- **修复**：霜叶仍然使用了\`StepContent\`的 bug
+- **修复**：深靛仍然使用了\`StepContent\`的 bug
+- **修复**：弑君者仍然使用了\`StepContent\`的 bug 
+- **修复**：予愿安洁莉娜【飞笺】友方角色也会选择弃牌而不是摸牌的 bug
+- **修复**：\`Player.reUnseen\`仍然使用了\`StepContent\`的 bug
+- **修复**：晓歌使用【万全】之后不会刷新卡牌提示的 bug
+- **修复**：溯光星源【溯理】需要被删的描述没有正确被渲染成红色的 bug 
+- **修复**：重复为武将添加动态皮肤的 bug
+- **修复**：切换动态皮肤后状态不会正确刷新的 bug
+- **修复**：在线配音自动播放被浏览器策略拦截时，控制台出现未捕获 \`NotAllowedError\` 报错的问题
+- **修复**：修复薇薇安娜的\`zhuhuomrfz_reget\`缺少\`charlotte\`标签的 bug
+
+- **新增**：驶舰之向武将卡台词功能
+- **新增**：军令体系（军令一~六），可在身份、斗地主等模式使用，供扩展干员调用
+
+- **优化**：对扩展内所有武将进行了重构，删除了非剧情干员的所有本地配音，自本版本开始，不再提供本地配音，需要的请自行下载
+- **优化**：为扩展内所有武将新增了称号
+- **优化**: 新增整合运动势力的logo
 `,
   /**
    * 干员按钮组（干员 id），分「新增」与「调整」两组渲染，按钮可双击查看信息卡
@@ -24,9 +44,9 @@ const at = {
    */
   player: {
     /** 本版新增的干员 */
-    add: [],
+    add: ["char_4246_dminon", "anduoenmrfz", "leidemrfz", "char_509_acast", "lvzemrfz", "kexiqiemrfz", "char_4245_alga", "char_4247_oxi", "char_4170_hdbell", "char_4244_tocka", "char_367_swllow", "char_4169_caledo"],
     /** 本版调整过技能 / 数据的干员 */
-    adjust: ["char_263_skadi", "char_222_bpipe", "char_249_mlyss"]
+    adjust: ["char_263_skadi", "char_222_bpipe", "char_249_mlyss", "doushitalulamrfz", "char_4171_wulfen", "char_102_texas", "char_113_cqbw", "char_134_ifrit", "char_136_hsguma", "char_147_shining", "char_155_tiger", "char_166_skfire", "char_180_amgoat", "char_188_helage", "char_193_frostl", "char_202_demkni", "char_204_platnm", "char_213_mostma", "char_219_meteo", "char_225_haak", "char_242_otter", "char_003_kalts", "char_264_f12yin", "char_252_bibeak", "char_285_medic2", "char_291_aglina", "char_293_thorns", "char_311_mudrok", "char_306_leizi", "char_300_phenxi", "char_322_lmlee", "char_358_lisa", "char_391_rosmon", "char_423_blemsh", "char_426_billro", "char_437_mizuki", "char_456_ash", "char_1028_texas2", "char_1026_gvial2", "char_106_franka"]
   },
   /**
    * 卡牌按钮组（牌名 / 牌 id），同样分「新增」与「调整」
@@ -53,45 +73,45 @@ const at = {
   change: "adjust",
   modify: "adjust",
   调整: "adjust"
-}, N = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, D = /^\s*(#{1,6})\s+(.*)$/, M = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/, j = /^\s*>\s?/, I = /^\s*```/, q = /^\s*:::\s*([^\s:]+)(?:\s+([^\s:]+))?\s*$/, H = /^\s*:::\s*$/, pt = /^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/;
-function V(l, e, s) {
+}, N = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, O = /^\s*(#{1,6})\s+(.*)$/, D = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/, x = /^\s*>\s?/, S = /^\s*```/, q = /^\s*:::\s*([^\s:]+)(?:\s+([^\s:]+))?\s*$/, V = /^\s*:::\s*$/, ht = /^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/;
+function M(l, e, n) {
   const t = e === "player" ? l?.player : l?.cards;
-  if (Array.isArray(t)) return s === "add" ? t.slice() : [];
-  const o = t?.[s];
+  if (Array.isArray(t)) return n === "add" ? t.slice() : [];
+  const o = t?.[n];
   return Array.isArray(o) ? o.slice() : [];
 }
-function k(l) {
+function L(l) {
   const e = [];
-  let s = String(l ?? "").replace(/`([^`\n]+)`/g, (t, o) => `\0${e.push(o) - 1}\0`);
-  return s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>").replace(/__([^_\n]+)__/g, "<strong>$1</strong>").replace(/~~([^~\n]+)~~/g, "<del>$1</del>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>").replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (t, o, c) => `<a class="md-a" href="${/^\s*(?:javascript|data|vbscript):/i.test(c) ? "#" : c}" target="_blank" rel="noreferrer noopener">${o}</a>`), s.replace(/\u0000(\d+)\u0000/g, (t, o) => `<code class="md-code">${e[Number(o)]}</code>`);
+  let n = String(l ?? "").replace(/`([^`\n]+)`/g, (t, o) => `\0${e.push(o) - 1}\0`);
+  return n = n.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>").replace(/__([^_\n]+)__/g, "<strong>$1</strong>").replace(/~~([^~\n]+)~~/g, "<del>$1</del>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>").replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (t, o, a) => `<a class="md-a" href="${/^\s*(?:javascript|data|vbscript):/i.test(a) ? "#" : a}" target="_blank" rel="noreferrer noopener">${o}</a>`), n.replace(/\u0000(\d+)\u0000/g, (t, o) => `<code class="md-code">${e[Number(o)]}</code>`);
 }
-function ht(l) {
+function pt(l) {
   const e = [];
-  let s = "";
+  let n = "";
   for (const t of l) {
     const o = Math.max(0, Math.floor(t.indent / 2));
     for (; e.length && e[e.length - 1].level > o; ) {
-      const c = e.pop();
-      s += c.ordered ? "</ol>" : "</ul>";
+      const a = e.pop();
+      n += a.ordered ? "</ol>" : "</ul>";
     }
     if (!e.length || e[e.length - 1].level < o)
-      e.push({ ordered: t.ordered, level: o }), s += t.ordered ? '<ol class="md-ol">' : '<ul class="md-ul">';
+      e.push({ ordered: t.ordered, level: o }), n += t.ordered ? '<ol class="md-ol">' : '<ul class="md-ul">';
     else if (e[e.length - 1].ordered !== t.ordered) {
-      const c = e.pop();
-      s += c.ordered ? "</ol>" : "</ul>", e.push({ ordered: t.ordered, level: o }), s += t.ordered ? '<ol class="md-ol">' : '<ul class="md-ul">';
+      const a = e.pop();
+      n += a.ordered ? "</ol>" : "</ul>", e.push({ ordered: t.ordered, level: o }), n += t.ordered ? '<ol class="md-ol">' : '<ul class="md-ul">';
     }
-    s += `<li>${k(t.text)}</li>`;
+    n += `<li>${L(t.text)}</li>`;
   }
   for (; e.length; ) {
     const t = e.pop();
-    s += t.ordered ? "</ol>" : "</ul>";
+    n += t.ordered ? "</ol>" : "</ul>";
   }
-  return s;
+  return n;
 }
-function B(l) {
+function H(l) {
   const e = String(l ?? "").replace(/\r\n?/g, `
 `).split(`
-`), s = [];
+`), n = [];
   let t = 0;
   for (; t < e.length; ) {
     const o = e[t];
@@ -99,118 +119,118 @@ function B(l) {
       t++;
       continue;
     }
-    if (I.test(o)) {
-      const n = [];
-      for (t++; t < e.length && !I.test(e[t]); )
-        n.push(e[t++]);
-      t++, s.push(`<pre class="md-pre"><code>${n.join(`
+    if (S.test(o)) {
+      const s = [];
+      for (t++; t < e.length && !S.test(e[t]); )
+        s.push(e[t++]);
+      t++, n.push(`<pre class="md-pre"><code>${s.join(`
 `)}</code></pre>`);
       continue;
     }
-    if (M.test(o)) {
-      s.push('<hr class="md-hr">'), t++;
+    if (D.test(o)) {
+      n.push('<hr class="md-hr">'), t++;
       continue;
     }
-    const c = o.match(D);
-    if (c) {
-      const n = c[1].length;
-      s.push(`<h${n} class="md-h md-h${n}">${k(c[2].trim())}</h${n}>`), t++;
+    const a = o.match(O);
+    if (a) {
+      const s = a[1].length;
+      n.push(`<h${s} class="md-h md-h${s}">${L(a[2].trim())}</h${s}>`), t++;
       continue;
     }
-    if (j.test(o)) {
-      const n = [];
-      for (; t < e.length && j.test(e[t]); )
-        n.push(e[t++].replace(j, ""));
-      s.push(`<blockquote class="md-quote">${B(n.join(`
+    if (x.test(o)) {
+      const s = [];
+      for (; t < e.length && x.test(e[t]); )
+        s.push(e[t++].replace(x, ""));
+      n.push(`<blockquote class="md-quote">${H(s.join(`
 `))}</blockquote>`);
       continue;
     }
-    if (o.includes("|") && t + 1 < e.length && pt.test(e[t + 1])) {
-      const n = (u) => u.trim().replace(/^\||\|$/g, "").split("|").map((w) => k(w.trim())), r = n(o);
+    if (o.includes("|") && t + 1 < e.length && ht.test(e[t + 1])) {
+      const s = (u) => u.trim().replace(/^\||\|$/g, "").split("|").map((b) => L(b.trim())), r = s(o);
       t += 2;
-      const p = [];
+      const h = [];
       for (; t < e.length && e[t].includes("|") && e[t].trim(); )
-        p.push(n(e[t++]));
-      const h = r.map((u) => `<th>${u}</th>`).join(""), g = p.map((u) => `<tr>${u.map((w) => `<td>${w}</td>`).join("")}</tr>`).join("");
-      s.push(`<table class="md-table"><thead><tr>${h}</tr></thead><tbody>${g}</tbody></table>`);
+        h.push(s(e[t++]));
+      const p = r.map((u) => `<th>${u}</th>`).join(""), f = h.map((u) => `<tr>${u.map((b) => `<td>${b}</td>`).join("")}</tr>`).join("");
+      n.push(`<table class="md-table"><thead><tr>${p}</tr></thead><tbody>${f}</tbody></table>`);
       continue;
     }
     if (o.match(N)) {
-      const n = [];
+      const s = [];
       for (; t < e.length; ) {
         const r = e[t].match(N);
         if (r) {
-          n.push({
+          s.push({
             indent: r[1].replace(/\t/g, "  ").length,
             ordered: /\d/.test(r[2]),
             text: r[3]
           }), t++;
           continue;
         }
-        if (n.length && e[t].trim() && /^\s{2,}\S/.test(e[t])) {
-          n[n.length - 1].text += ` ${e[t].trim()}`, t++;
+        if (s.length && e[t].trim() && /^\s{2,}\S/.test(e[t])) {
+          s[s.length - 1].text += ` ${e[t].trim()}`, t++;
           continue;
         }
         break;
       }
-      s.push(ht(n));
+      n.push(pt(s));
       continue;
     }
-    const _ = [];
+    const y = [];
     for (; t < e.length; ) {
-      const n = e[t];
-      if (!n.trim() || I.test(n) || M.test(n) || D.test(n) || j.test(n) || N.test(n) || q.test(n) || H.test(n))
+      const s = e[t];
+      if (!s.trim() || S.test(s) || D.test(s) || O.test(s) || x.test(s) || N.test(s) || q.test(s) || V.test(s))
         break;
-      _.push(n.trim()), t++;
+      y.push(s.trim()), t++;
     }
-    _.length && s.push(`<p class="md-p">${k(_.join(`
+    y.length && n.push(`<p class="md-p">${L(y.join(`
 `)).replace(/\n/g, "<br>")}</p>`);
   }
-  return s.join(`
+  return n.join(`
 `);
 }
-function F(l, e = {}) {
-  let s = l;
-  typeof s != "string" && (s = Array.isArray(e?.intro) ? e.intro.map((r) => `- ${r}`).join(`
+function B(l, e = {}) {
+  let n = l;
+  typeof n != "string" && (n = Array.isArray(e?.intro) ? e.intro.map((r) => `- ${r}`).join(`
 
 `) : "");
-  const t = s.replace(/\r\n?/g, `
+  const t = n.replace(/\r\n?/g, `
 `).split(`
 `), o = [];
-  let c = [];
+  let a = [];
   const d = () => {
-    c.some((r) => r.trim()) && o.push({ type: "html", html: B(c.join(`
-`)) }), c = [];
-  }, _ = ["player", "card"], n = ["add", "adjust"];
+    a.some((r) => r.trim()) && o.push({ type: "html", html: H(a.join(`
+`)) }), a = [];
+  }, y = ["player", "card"], s = ["add", "adjust"];
   for (let r = 0; r < t.length; r++) {
-    const p = t[r].match(q), h = p ? lt[p[1].toLowerCase()] : void 0, g = h && p[2] ? dt[p[2].toLowerCase()] : h ? "add" : void 0;
-    if (!h || !g) {
-      c.push(t[r]);
+    const h = t[r].match(q), p = h ? lt[h[1].toLowerCase()] : void 0, f = p && h[2] ? dt[h[2].toLowerCase()] : p ? "add" : void 0;
+    if (!p || !f) {
+      a.push(t[r]);
       continue;
     }
     const u = [];
-    for (r++; r < t.length && !H.test(t[r]); )
+    for (r++; r < t.length && !V.test(t[r]); )
       t[r].trim() && u.push(t[r].trim()), r++;
     d();
-    const w = V(e, h, g);
-    o.push({ type: h, group: g, items: u.length ? u : w });
+    const b = M(e, p, f);
+    o.push({ type: p, group: f, items: u.length ? u : b });
   }
   d();
-  for (const r of _)
-    for (const p of n) {
-      if (o.some((g) => g.type === r && g.group === p)) continue;
-      const h = V(e, r, p);
-      h.length && o.push({ type: r, group: p, items: h });
+  for (const r of y)
+    for (const h of s) {
+      if (o.some((f) => f.type === r && f.group === h)) continue;
+      const p = M(e, r, h);
+      p.length && o.push({ type: r, group: h, items: p });
     }
   return o;
 }
 function ut(l = {}) {
-  return F(l?.md, l).some((s) => s.type === "html" ? !!s.html.trim() : s.items.length > 0);
+  return B(l?.md, l).some((n) => n.type === "html" ? !!n.html.trim() : n.items.length > 0);
 }
-const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { class: "notice-content" }, yt = { class: "update-section" }, _t = ["innerHTML"], wt = {
+const _t = { class: "update-notice" }, mt = { class: "notice-header" }, ft = { class: "notice-content" }, gt = { class: "update-section" }, yt = ["innerHTML"], bt = {
   key: 1,
   class: "update-section"
-}, bt = {
+}, wt = {
   key: 2,
   class: "update-section"
 }, vt = {
@@ -232,23 +252,23 @@ const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { c
   },
   emits: ["close"],
   setup(l, { emit: e }) {
-    let s = T.ext, t = T.noname.over;
-    const o = l, c = e, d = P(() => F(o.info?.md, o.info)), _ = P(() => ut(o.info)), n = (i) => {
-      const m = i.type === "player", a = i.group !== "adjust";
-      return m ? a ? "👥 新增干员" : "🔧 调整干员" : a ? "🃏 新增卡片" : "🔧 调整卡牌";
-    }, r = /* @__PURE__ */ new Map(), p = (i, m) => {
-      i ? r.set(m, i) : r.delete(m);
-    }, h = {
+    let n = I.ext, t = I.noname.over;
+    const o = l, a = e, d = P(() => B(o.info?.md, o.info)), y = P(() => ut(o.info)), s = (c) => {
+      const _ = c.type === "player", i = c.group !== "adjust";
+      return _ ? i ? "👥 新增干员" : "🔧 调整干员" : i ? "🃏 新增卡片" : "🔧 调整卡牌";
+    }, r = /* @__PURE__ */ new Map(), h = (c, _) => {
+      c ? r.set(_, c) : r.delete(_);
+    }, p = {
       player: { width: 80, height: 100 },
       card: { width: 100, height: 140 }
-    }, g = () => it?.create?.buttonPresets ?? window?.ui?.create?.buttonPresets, u = (i, m) => {
-      !i || !i.style || m.forEach((a) => {
-        const f = a.indexOf(":");
-        f < 0 || i.style.setProperty(a.slice(0, f), a.slice(f + 1), "important");
+    }, f = () => ct?.create?.buttonPresets ?? window?.ui?.create?.buttonPresets, u = (c, _) => {
+      !c || !c.style || _.forEach((i) => {
+        const m = i.indexOf(":");
+        m < 0 || c.style.setProperty(i.slice(0, m), i.slice(m + 1), "important");
       });
-    }, w = (i) => {
-      const m = i.closest?.(".update-section") ?? i.parentElement;
-      u(m, [
+    }, b = (c) => {
+      const _ = c.closest?.(".update-section") ?? c.parentElement;
+      u(_, [
         "display:block",
         "height:auto",
         "min-height:0",
@@ -256,7 +276,7 @@ const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { c
         "contain:none",
         "overflow:visible",
         "position:relative"
-      ]), u(i, [
+      ]), u(c, [
         "position:static",
         "float:none",
         "inset:auto",
@@ -268,23 +288,23 @@ const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { c
         "overflow:visible"
       ]);
     }, U = () => {
-      r.forEach((i, m) => {
-        const a = d.value[m];
-        if (!i || !a || a.type === "html") return;
-        for (; i.firstChild; ) i.removeChild(i.firstChild);
-        w(i);
-        const f = a.type === "player", E = g(), R = f ? E?.character : E?.vcard;
-        if (typeof R != "function") {
-          console.warn(`[UpdateNotice] 按钮 API 不可用，跳过渲染：${a.type}`);
+      r.forEach((c, _) => {
+        const i = d.value[_];
+        if (!c || !i || i.type === "html") return;
+        for (; c.firstChild; ) c.removeChild(c.firstChild);
+        b(c);
+        const m = i.type === "player", E = f(), T = m ? E?.character : E?.vcard;
+        if (typeof T != "function") {
+          console.warn(`[UpdateNotice] 按钮 API 不可用，跳过渲染：${i.type}`);
           return;
         }
-        const { width: z, height: Q } = h[f ? "player" : "card"];
-        a.items.forEach((S) => {
+        const { width: G, height: Q } = p[m ? "player" : "card"];
+        i.items.forEach((R) => {
           try {
-            const $ = R(S);
-            if ($?.nodeType !== 1) return;
-            const C = document.createElement("div");
-            C.className = "button-cell", C.style.cssText = `position:relative;flex:none;width:${z}px;height:${Q}px;`;
+            const C = T(R);
+            if (C?.nodeType !== 1) return;
+            const $ = document.createElement("div");
+            $.className = "button-cell", $.style.cssText = `position:relative;flex:none;width:${G}px;height:${Q}px;`;
             for (const [Y, Z] of Object.entries({
               position: "relative",
               left: "auto",
@@ -295,21 +315,21 @@ const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { c
               width: "100%",
               height: "100%"
             }))
-              $.style.setProperty(Y, Z, "important");
-            C.appendChild($), i.appendChild(C);
-          } catch ($) {
-            console.error(`渲染${f ? "干员" : "卡片"}按钮失败 (${S}):`, $);
+              C.style.setProperty(Y, Z, "important");
+            $.appendChild(C), c.appendChild($);
+          } catch (C) {
+            console.error(`渲染${m ? "干员" : "卡片"}按钮失败 (${R}):`, C);
           }
         });
       });
-    }, G = () => {
-      c("close"), typeof o.onClose == "function" && o.onClose();
+    }, F = () => {
+      a("close"), typeof o.onClose == "function" && o.onClose();
     };
     return J(() => {
       W(U);
     }), K(() => {
-      r.forEach((i) => {
-        for (; i.firstChild; ) i.removeChild(i.firstChild);
+      r.forEach((c) => {
+        for (; c.firstChild; ) c.removeChild(c.firstChild);
       }), r.clear();
     }), X(
       () => o.info,
@@ -317,52 +337,52 @@ const mt = { class: "update-notice" }, ft = { class: "notice-header" }, gt = { c
         W(U);
       },
       { deep: !0 }
-    ), (i, m) => (b(), v("div", mt, [
-      y("div", ft, [
-        y("h2", null, "驶舰之向 v" + L(A(s)) + " 更新公告", 1),
-        y("button", {
-          onClick: G,
+    ), (c, _) => (w(), v("div", _t, [
+      g("div", mt, [
+        g("h2", null, "驶舰之向 v" + k(A(n)) + " 更新公告", 1),
+        g("button", {
+          onClick: F,
           class: "close-btn"
         }, "×")
       ]),
-      y("div", gt, [
-        y("div", yt, "最低适配版本: " + L(A(t)), 1),
-        (b(!0), v(O, null, tt(d.value, (a, f) => (b(), v(O, { key: f }, [
-          a.type === "html" ? (b(), v("section", {
+      g("div", ft, [
+        g("div", gt, "最低适配版本: " + k(A(t)), 1),
+        (w(!0), v(z, null, tt(d.value, (i, m) => (w(), v(z, { key: m }, [
+          i.type === "html" ? (w(), v("section", {
             key: 0,
             class: "update-section md-body",
-            innerHTML: a.html
-          }, null, 8, _t)) : a.type === "player" ? (b(), v("section", wt, [
-            y("h3", null, L(n(a)), 1),
-            y("div", {
+            innerHTML: i.html
+          }, null, 8, yt)) : i.type === "player" ? (w(), v("section", bt, [
+            g("h3", null, k(s(i)), 1),
+            g("div", {
               ref_for: !0,
-              ref: (E) => p(E, f),
+              ref: (E) => h(E, m),
               class: "character-grid"
             }, null, 512)
-          ])) : (b(), v("section", bt, [
-            y("h3", null, L(n(a)), 1),
-            y("div", {
+          ])) : (w(), v("section", wt, [
+            g("h3", null, k(s(i)), 1),
+            g("div", {
               ref_for: !0,
-              ref: (E) => p(E, f),
+              ref: (E) => h(E, m),
               class: "card-grid"
             }, null, 512)
           ]))
         ], 64))), 128)),
-        _.value ? et("", !0) : (b(), v("div", vt, "暂无更新内容"))
+        y.value ? et("", !0) : (w(), v("div", vt, "暂无更新内容"))
       ])
     ]));
   }
-}, $t = /* @__PURE__ */ ct(Et, [["__scopeId", "data-v-41c274e9"]]);
-class Ct {
+}, Ct = /* @__PURE__ */ at(Et, [["__scopeId", "data-v-41c274e9"]]);
+class $t {
   async init() {
-    this.updateLog = await st.readFile("src:updateLog/updateContent.txt"), nt({
+    this.updateLog = await nt.readFile("src:updateLog/updateContent.txt"), st({
       name: "WhichWayUpdateLog_showUpdateNotice",
       fn: () => {
-        T.extVersionChanged && this.showUpdateNotice();
+        I.extVersionChanged && this.showUpdateNotice();
       }
     });
   }
-  currentLog = at;
+  currentLog = it;
   /**
    * @type {string}
    */
@@ -373,14 +393,14 @@ class Ct {
    * @param {Function} [onClose] - 关闭回调函数
    * @returns {HTMLElement} 渲染好的 DOM 元素
    */
-  createUpdateNotice(e = this.currentLog, s = () => {
+  createUpdateNotice(e = this.currentLog, n = () => {
   }) {
     const t = document.createElement("div");
     t.className = "update-notice-wrapper";
-    const o = ot($t, {
+    const o = ot(Ct, {
       info: e,
       onClose: () => {
-        typeof s == "function" && s(), o.unmount(), t.parentNode && t.parentNode.removeChild(t);
+        typeof n == "function" && n(), o.unmount(), t.parentNode && t.parentNode.removeChild(t);
       }
     });
     return o.mount(t), t.firstElementChild;
@@ -391,9 +411,9 @@ class Ct {
    * @param {Function} [onClose] - 关闭回调
    * @returns {Object} { dom, close } - DOM 元素和关闭方法
    */
-  showUpdateNotice(e = this.currentLog, s = () => {
+  showUpdateNotice(e = this.currentLog, n = () => {
   }) {
-    const t = this.createUpdateNotice(e, c), o = document.createElement("div");
+    const t = this.createUpdateNotice(e, a), o = document.createElement("div");
     o.classList.add("whichWayUpdateNoticeOverlay"), o.style.cssText = `
             position: fixed;
             top: 0;
@@ -407,34 +427,34 @@ class Ct {
             z-index: 9999;
             transition: opacity 0.3s;
         `, o.appendChild(t), document.body.appendChild(o);
-    function c(d = document.querySelector(".whichWayUpdateNoticeOverlay")) {
+    function a(d = document.querySelector(".whichWayUpdateNoticeOverlay")) {
       if (!d)
         throw new Error("未找到更新提示的遮罩层");
       d.style.opacity = "0", setTimeout(() => {
-        d.parentNode && document.body.removeChild(d), s();
+        d.parentNode && document.body.removeChild(d), n();
       }, 300);
     }
     return o.addEventListener("click", (d) => {
-      d.target === o && c();
-    }), { dom: t, close: c, overlay: o };
+      d.target === o && a();
+    }), { dom: t, close: a, overlay: o };
   }
 }
-const x = new Ct();
-await x.init();
+const j = new $t();
+await j.init();
 rt({
   name: "WhichWayUpdateLog_setDev",
   fn: () => {
-    window.whichWayUpdateLog = x;
+    window.whichWayUpdateLog = j;
   }
 });
-window.whichWay.register("updateLog", x);
-const Tt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+window.whichWay.register("updateLog", j);
+const It = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  whichWayUpdateLog: x
+  whichWayUpdateLog: j
 }, Symbol.toStringTag, { value: "Module" }));
 export {
-  Tt as i,
-  k as r,
-  F as s,
-  x as w
+  It as i,
+  L as r,
+  B as s,
+  j as w
 };
