@@ -132,7 +132,9 @@ class WhichWaySkin {
 						"动皮拖拽",
 						() => {
 							//@ts-ignore
-							spineWorker.draggingDyc(game.me.dycSJZX);
+							//传 Player 而不是 `game.me.dycSJZX`：实例也可能只挂在头像元素上（`dycSJZX` 两条路径合一），
+							//由 spineWorker.resolveDycPlayer 统一解析；旧写法这时只会报「不是合法的Spine对象」
+							spineWorker.draggingDyc(game.me);
 						},
 						true
 					);

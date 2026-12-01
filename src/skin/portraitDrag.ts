@@ -69,12 +69,30 @@ function forEachPortraitNode(fn: (node: HTMLDivElement) => void) {
 }
 
 /**
+ * 这个头像节点此刻是不是正由动皮在画（`dycSJZX` 上挂着活着的 spine 实例）。
+ *
+ * 为什么要判：动皮容器是头像节点的子元素、盖在静皮图层之上，而且有自己的一套拖拽
+ * （`spineWork.draggingDyc`，靠 canvas 上的 `mousedown` 起手）。两种拖拽挂同一条事件链上会互相抢：
+ * 静皮在 `pointerdown` 里 `preventDefault()` 并抢指针捕获，而动皮拖拽是从 canvas 的 `mousedown` 起手的 ——
+ * 实测同一条链路里 `mousedown` 时有时无（只点一下会被吞，拖动序列才偶尔补上），于是动皮拖拽时灵时不灵；
+ * 就算两边都起来了，静皮那头也在同步改 `json/pos.json`，把画面上看不见的那张静皮一起拖歪。
+ *
+ * 所以只要动皮还活着（`dispose()` 会把 `dycSJZX` 摘掉），这个节点就整块让给动皮：**动皮优先**。
+ */
+function activeDynamicSkinOf(node: HTMLDivElement): { disposed?: boolean } | undefined {
+	const dyc = (node as HTMLDivElement & { dycSJZX?: { disposed?: boolean } }).dycSJZX;
+	return dyc && !dyc.disposed ? dyc : undefined;
+}
+
+/**
  * 给单个立绘节点装拖拽交互（场上头像与开发面板的预览节点共用这一份）。
- * @returns 还原函数；解析不出该立绘属于哪个干员时返回 undefined（不装）
+ * @returns 还原函数；解析不出该立绘属于哪个干员、或该节点正在播动皮时返回 undefined（不装）
  */
 export function enablePortraitDrag(node: HTMLDivElement): (() => void) | undefined {
 	const key = getPortraitKey(node);
 	if (!key) return;
+	//正在播动皮的头像不装静皮拖拽：动皮优先（原因见 activeDynamicSkinOf）
+	if (activeDynamicSkinOf(node)) return;
 
 	//进入前的内联样式要记住：退出时按原值写回，不能一刀切清空（引擎给某些节点自己设过 pointer-events）
 	const previousStyle = {
@@ -142,6 +160,9 @@ export function enablePortraitDrag(node: HTMLDivElement): (() => void) | undefin
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
+		//进模式之后才挂上的动皮也要让路，而且**必须**在 preventDefault 之前退出：
+		//一旦 preventDefault，后面的 mousedown 就没了，动皮拖拽也跟着起不来
+		if (activeDynamicSkinOf(node)) return;
 		event.preventDefault();
 		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		if (pointers.size === 2) pinchDistance = distance();
@@ -184,6 +205,7 @@ export function enablePortraitDrag(node: HTMLDivElement): (() => void) | undefin
 
 	/** 滚轮缩放：`passive: false` 才能 preventDefault，否则会连带滚动页面 */
 	const onWheel = (event: WheelEvent) => {
+		if (activeDynamicSkinOf(node)) return;
 		event.preventDefault();
 		//指数映射：滚一格（deltaY≈100）约 ±20%，触控板的小增量也平滑
 		zoomBy(clamp(Math.exp(-event.deltaY * 0.002), 0.8, 1.25));
@@ -195,6 +217,8 @@ export function enablePortraitDrag(node: HTMLDivElement): (() => void) | undefin
 	 * 不拦住的话每拖一次就弹一次玩家菜单。点副将/主将的立绘本身在拖拽模式里没有别的用途。
 	 */
 	const onClick = (event: MouseEvent) => {
+		//动皮在场时别抢它的点击（拖拽期间的点击由动皮自己吃掉）
+		if (activeDynamicSkinOf(node)) return;
 		event.stopPropagation();
 		event.preventDefault();
 	};
@@ -255,6 +279,7 @@ export function stopPortraitDragging() {
 	for (const id of hudToastIds) whichWayToast.removeToastById(id);
 	hudToastIds.clear();
 	whichWayToast.removeToastById("dragging_portrait_mode");
+	whichWayToast.removeToastById("dragging_portrait_skip_dyc");
 }
 
 /** 按当前（重置后的）设定重绘场上所有可拖立绘 */
@@ -268,9 +293,22 @@ function repaintAll() {
 
 function startPortraitDragging() {
 	const nodes: HTMLDivElement[] = [];
-	forEachPortraitNode(node => nodes.push(node));
+	/** 正在播动皮、因此整块让给动皮拖拽的头像数（动皮优先） */
+	let dynamicCount = 0;
+	forEachPortraitNode(node => {
+		if (activeDynamicSkinOf(node)) {
+			dynamicCount++;
+			return;
+		}
+		nodes.push(node);
+	});
 	if (nodes.length === 0) {
-		whichWayToast.showToast("[驶舰之向] 场上没有可拖拽的明日方舟立绘（只有本扩展绘制的干员立绘能调位置）", 4000);
+		whichWayToast.showToast(
+			dynamicCount
+				? `[驶舰之向] 场上 ${dynamicCount} 个立绘都在播动皮：动皮优先，请用「动皮拖拽」调位置`
+				: "[驶舰之向] 场上没有可拖拽的明日方舟立绘（只有本扩展绘制的干员立绘能调位置）",
+			4000
+		);
 		return;
 	}
 
@@ -290,6 +328,9 @@ function startPortraitDragging() {
 
 	modeBar = createModeBar();
 	whichWayToast.showToast("[驶舰之向] 已进入皮肤拖拽：拖动改位置，滚轮/双指改大小，调整后自动保存", true, "bottomRight", "dragging_portrait_mode");
+	if (dynamicCount) {
+		whichWayToast.showToast(`[驶舰之向] ${dynamicCount} 个正在播动皮的立绘已跳过（动皮优先，用「动皮拖拽」调）`, 5000, "bottomRight", "dragging_portrait_skip_dyc");
+	}
 }
 
 /**

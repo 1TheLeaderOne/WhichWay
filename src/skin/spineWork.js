@@ -136,6 +136,14 @@ class SpineWorker {
 
 	eventListenersMap = new WeakMap();
 
+	/**
+	 * 当前正在进行的动皮拖拽会话（同一时间只允许一个）：
+	 * `{ player, parent, domElement }`。重复点「动皮拖拽」时先按它收尾，
+	 * 免得又叠一套按钮与监听（旧实现每点一次就多一个「关闭拖拽」按钮）。
+	 * @type {{player: any, parent: HTMLElement, domElement: HTMLElement} | null}
+	 */
+	dragSession = null;
+
 	get banSkin() {
 		if (lib.config.banSkinSJZX === void 0) lib.config.banSkinSJZX = {};
 		return lib.config.banSkinSJZX;
@@ -217,6 +225,10 @@ class SpineWorker {
 	dispose(player) {
 		if (player.disposed) return;
 		player.disposed = true;
+
+		//正在拖的就是这个实例：先把拖拽会话收掉。换肤/关动皮都会走到 dispose，
+		//不收的话 document 上的 mousemove/mouseup 会一直挂着，下次拖回来的还是上一份已销毁的骨骼
+		if (spineWorker.dragSession?.player === player) spineWorker.stopDraggingDyc(player);
 
 		//移除缓存中的记录
 		//
@@ -1213,7 +1225,29 @@ class SpineWorker {
 		}
 	}
 
-	draggingDyc(player) {
+	/**
+	 * 找出某个目标当前正挂着的**活着的**动皮实例。
+	 *
+	 * `dycSJZX` 会同时挂在 Player 与宿主元素上（`loadDyc` 两条路径合一），而不同调用方手上
+	 * 拿到的可能是 Player、头像元素，甚至就是实例本身；`dispose()` 会把两处标记摘掉，
+	 * 所以「有标记且没 disposed」就是「正在播」。
+	 *
+	 * @param {any} target Player / 头像元素 / spine 实例
+	 * @returns {any|undefined}
+	 */
+	resolveDycPlayer(target) {
+		if (!target || typeof target !== "object") return;
+		//实例本身就递进来了
+		if (target.dom && target.skeleton) return target.disposed ? undefined : target;
+		//Player 或元素：实例挂在它自己、或它的两个头像元素上
+		for (const owner of [target, target.node?.avatar, target.node?.avatar2]) {
+			const dyc = owner?.dycSJZX;
+			if (dyc && !dyc.disposed) return dyc;
+		}
+		return undefined;
+	}
+
+	draggingDyc(target) {
 		if (!spineWorker.needEnable()) return;
 
 		if (!whichWayUtil.config("enableWhichWayDynamicSkin")) {
@@ -1221,9 +1255,20 @@ class SpineWorker {
 			return;
 		}
 
-		if (typeof player !== "object") {
-			whichWayToast.showToast("不是合法的Spine对象");
+		//动皮优先：无论调用方传的是 Player、头像元素还是实例，都解析成当前正在播的那一份
+		const player = this.resolveDycPlayer(target);
+		if (!player) {
+			whichWayToast.showToast("当前没有正在播放的动皮（该干员/皮肤没有动皮，或还没加载完）", 3000);
 			return;
+		}
+
+		//重复点按不再叠第二套按钮与监听：同一份只提示，换了一份先把上一份收干净
+		if (spineWorker.dragSession && !spineWorker.dragSession.player.disposed) {
+			if (spineWorker.dragSession.player === player) {
+				whichWayToast.showToast("动皮拖拽已经在运行（左上角「关闭拖拽」可退出）", 2500);
+				return;
+			}
+			spineWorker.stopDraggingDyc(spineWorker.dragSession.player);
 		}
 
 		whichWayToast.showToast("已开启动皮拖拽");
@@ -1271,6 +1316,7 @@ class SpineWorker {
 		/** @type {HTMLElement} **/
 		const parent = player.parent;
 		parent.style.pointerEvents = "all";
+		parent.style.cursor = "move";
 
 		const skeleton = player.skeleton;
 		const domElement = player.dom;
@@ -1366,7 +1412,15 @@ class SpineWorker {
 			whichWayToast.showToast(`当前骨骼缩放: scale=${position.scale.toFixed(2)}`, true, "topLeft", "dragging_scale");
 		};
 
-		spineWorker.eventListenersMap.set(domElement, { onMouseDown, onMouseMove, onMouseUp, onWheel });
+		//拖拽期间吃掉点击：引擎的「点开玩家菜单」绑在 `.player` 上，不拦的话调完位置一松手就弹菜单
+		const onClickCapture = event => {
+			event.stopPropagation();
+			event.preventDefault();
+		};
+		parent.addEventListener("click", onClickCapture, true);
+
+		spineWorker.eventListenersMap.set(domElement, { onMouseDown, onMouseMove, onMouseUp, onWheel, onClickCapture });
+		spineWorker.dragSession = { player: player, parent: parent, domElement: domElement };
 
 		domElement.addEventListener("mousedown", onMouseDown);
 		document.addEventListener("mousemove", onMouseMove);
@@ -1375,34 +1429,39 @@ class SpineWorker {
 	}
 
 	stopDraggingDyc(player) {
-		let parent = player.parent;
-		parent.style.pointerEvents = "none";
+		if (!player) return;
+		const parent = player.parent;
+		if (parent) {
+			//CSS 里 `.sjzxDycWrapper` 本来就是 `pointer-events: none`：写回 "" 才回到 CSS 口径，
+			//不要写 "none"（那是内联覆盖，之后改 CSS 就不生效了）
+			parent.style.pointerEvents = "";
+			parent.style.cursor = "";
+		}
 
 		const domElement = player.dom;
 
-		const listeners = spineWorker.eventListenersMap.get(domElement);
+		const listeners = domElement ? spineWorker.eventListenersMap.get(domElement) : undefined;
 		if (listeners) {
-			const { onMouseDown, onMouseMove, onMouseUp, onWheel } = listeners;
+			const { onMouseDown, onMouseMove, onMouseUp, onWheel, onClickCapture } = listeners;
 
 			domElement.removeEventListener("mousedown", onMouseDown);
 			document.removeEventListener("mousemove", onMouseMove);
 			document.removeEventListener("mouseup", onMouseUp);
 			domElement.removeEventListener("wheel", onWheel);
+			if (onClickCapture && parent) parent.removeEventListener("click", onClickCapture, true);
 		}
 
-		spineWorker.eventListenersMap.delete(domElement);
+		if (domElement) spineWorker.eventListenersMap.delete(domElement);
+		if (spineWorker.dragSession?.player === player) spineWorker.dragSession = null;
 
-		let toasts = whichWayToast.toastRegistry;
-		for (let key in toasts) {
-			let info = toasts[key];
-			if (typeof info === "function") continue;
-			for (let obj of info) {
-				let id = obj.id;
-				if (id.startsWith("dragging_")) {
-					whichWayToast.removeToastById(id);
-				}
-			}
-		}
+		//浮动按钮也在这里统一收：换肤/关动皮会从 dispose() 走到这里，不能只靠按钮自己的 click 去删
+		//（否则拖拽中途换一次皮肤，左上角那两个按钮就永远留在画面上，再点一次还会叠第二对）
+		for (const id of ["copySketeonPostionBtnSJZX", "toggleDragBtnSJZX"]) document.getElementById(id)?.remove();
+
+		//只撤本功能自己那两条 HUD：`dragging_` 前缀是两边共用的（皮肤拖拽用 `dragging_portrait_*`），
+		//按前缀整片删会顺手把对方正在显示的读数（含「已跳过动皮」提示）一起撤掉
+		whichWayToast.removeToastById("dragging_xAndy");
+		whichWayToast.removeToastById("dragging_scale");
 	}
 
 	/**
