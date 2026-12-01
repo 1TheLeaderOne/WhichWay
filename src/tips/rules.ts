@@ -15,6 +15,10 @@
  *   text: (card, player) => `使用次数:${player.getCardUsable("sha")}`,
  * });
  * ```
+ *
+ * ⚠ 规则只在「手牌增删 / 技能增删 / 手动刷新」时求值。判定依赖**手牌以外**的状态（本局上一张使用的牌、
+ *   使用次数、是否出牌阶段…）时，手牌差集算不出来 —— 必须在那些状态变化处自己调
+ *   `whichWayTips.refreshHand(player)`（现成写法见 `char_4170_hdbell.ts` 的〖驼术〗、`char_4098_vvana.ts` 的〖韵脚〗）。
  */
 
 /** 规则求值时的上下文 */

@@ -1,16 +1,47 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { handRule } from "../../tips/rules.ts";
+import { whichWayTips } from "../../tips/index.ts";
 
 character("char_4098_vvana", { pack: "legendSJZX", sex: "female", group: "laimrfz", hp: 4, skills: ["zhanjumrfz", "zhuhuomrfz", "yunjiaomrfz"] });
 
+/** 本局最近一次「使用牌」的牌（〖韵脚〗的触发条件与手牌提示共用这一口径） */
+const lastUsedCard = (player: Player): VCard | undefined => {
+	const history = player.getAllHistory("useCard");
+	return history[history.length - 1]?.card;
+};
+
+/**
+ * 手牌提示：出牌阶段内，与「本局上一张使用的牌」押韵的手牌（打出去即可重置〖韵脚〗）。
+ *
+ * ⚠ 判定依赖的都不是手牌本身（上一张牌、是否出牌阶段），手牌差集算不出来 —— 必须由〖韵脚〗的
+ * `refresh` 子技能在状态变化处调 `whichWayTips.refreshHand()` 重算，否则提示只会停在「这张牌刚
+ * 摸到手时」的结果上（多半是空）。
+ *
+ * ⚠ 比的是**牌名**：`get.translation(card)` 对实体牌会拼上「【♠7】」，末音节于是变成「】」，
+ * `get.is.yayun` 会恒为 false（这张规则之前就是这么完全没生效的）。
+ */
+handRule({
+	id: "yunjiaomrfz_tips",
+	playerFilter(player) {
+		return player.hasSkill("yunjiaomrfz");
+	},
+	filter(card, player) {
+		if (!player.isPhaseUsing()) return false;
+		const last = lastUsedCard(player);
+		if (!last) return false;
+		return get.is.yayun(get.translation(last.name), get.translation(card.name));
+	},
+	text: () => "押韵",
+});
+
 skill({
 	zhanjumrfz: {
-		audio: ["作战中1", "作战中2"],
+		audio: ["部署1", "作战中4"],
 		trigger: {
 			global: "dying",
 		},
 		filter: function (event, player) {
-			//@ts-ignore
 			if (!game.checkMod({ name: "tao", isCard: true }, player, event.player, "unchanged", "cardSavable", player)) return false;
 			return player.countCards("h") > 0 && event.player.hp <= 0;
 		},
@@ -52,7 +83,7 @@ skill({
 
 						if (result.cards) {
 							player.recast(result.cards);
-							//@ts-ignore
+
 							player.logSkill("zhanjumrfz");
 						}
 					}
@@ -61,7 +92,7 @@ skill({
 		},
 	},
 	zhuhuomrfz: {
-		audio: ["作战中3", "作战中4"],
+		audio: ["选中干员1", "选中干员2", "编入队伍", "3星结束行动"],
 		enable: "phaseUse",
 		usable: 1,
 		filterCard: function (card, player) {
@@ -92,6 +123,13 @@ skill({
 				silent: true,
 				popup: false,
 				lastDo: true,
+				charlotte: true,
+				mark: true,
+				intro: {
+					content(storage, player, skill) {
+						return `·本阶段结束后获得【烛火】<br><i>何必在意韵脚，思想才能织就诗行。</i>`;
+					},
+				},
 				trigger: {
 					global: ["phaseZhunbeiAfter", "phaseJudgeAfter", "phaseUseAfter", "phaseDiscardAfter", "phaseJieshuAfter"],
 				},
@@ -105,69 +143,49 @@ skill({
 				trigger: { player: "loseAfter" },
 				filter: function (event, player) {
 					if (!event.cards) return false;
-					//@ts-ignore
-					return event.getParent(2).name == "recast";
+					const evt = event.getParent(2);
+					return evt && evt.name == "recast";
 				},
 				async content(event, trigger, player) {
-					let result;
-
-					// step 0
-					let num;
-					if (trigger.cards.length > 1) {
-						num = 0;
-						for (const card of trigger.cards) {
-							num += get.cardNameLength(card);
-						}
-					} else {
-						num = get.cardNameLength(trigger.cards[0]);
+					let num = 0;
+					for (let card of trigger.cards) {
+						num += get.cardNameLength(card);
 					}
-					event.num = num;
 
-					result = await player
-						.chooseControl({ controls: ["发牌", "摸牌", "cancel2"] })
-						.set("prompt", "是否发动【烛火】？")
-						.set("ai", () => {
-							const aiPlayer = _status.event.player;
-							const count = game.countPlayer(current => {
-								return current !== aiPlayer && get.attitude(current, aiPlayer) > 2;
-							});
-							if (num === 1) return 0;
-							if (count - num < 0) return 1;
-							return 0;
+					if(num<1) return;
+
+					const { index } = await player
+						.chooseControl({
+							controls: ["摸牌", "发牌", "cancel2"],
+							choiceList: [`摸牌：你摸${get.cnNumber(Math.min(5, num))}张牌并失去此技能直到本阶段结束`, `发牌：令至多${get.cnNumber(num)}名角色摸一张牌`],
+							displayIndex:false,
+							ai(event, player) {
+								const count = game.countPlayer(current => {
+									return current !== player && get.attitude(current, player) > 2;
+								});
+								if (num === 1) return 0;
+								if (count - num < 0) return 1;
+								return 0;
+							},
 						})
 						.forResult();
 
-					// step 1
-					if (result.control === "cancel2") {
-						return;
-					} else {
-						if (result.index === 1) {
-							await player.draw(Math.min(event.num, 5));
-							//@ts-ignore
-							player.logSkill("zhuhuo2mrfz");
-							player.addSkill("zhuhuomrfz_reget");
-							player.removeSkill("zhuhuomrfz");
-						} else {
-							const selectNum = event.num;
-							result = await player
-								.chooseTarget({ forced: true, prompt: "【烛火】:你可以选择至多" + selectNum + "名角色，令其各摸一张牌", selectTarget: [1, selectNum] })
-								.set("ai", target => {
-									return get.attitude(target, player) > 2;
-								})
-								.forResult();
-						}
-					}
+					if (typeof index !== "number") return;
 
-					// step 2
-					if (result.targets && result.targets.length) {
-						const targets = result.targets;
-						for (const target of targets) {
-							await target.draw();
-							player.line(target);
-						}
-						//@ts-ignore
-						player.logSkill("zhuhuo2mrfz");
+					if (index === 0) {
+						await player.draw(Math.min(5, num));
+						player.addSkill("zhuhuomrfz_reget");
+						player.removeSkill("zhuhuomrfz");
+					} else if (index === 1) {
+						const { targets } = await player
+							.chooseTarget({
+								prompt: `【烛火】：令至多${get.cnNumber(num)}名角色摸一张牌`,
+							})
+							.forResult();
+						if (!targets) return;
+						await game.asyncDraw(targets);
 					}
+					player.logSkill("zhuhuomrfz");
 				},
 				ai: {
 					expose: 0.1,
@@ -176,6 +194,19 @@ skill({
 		},
 	},
 	yunjiaomrfz: {
+		//提示的判定条件（上一张牌 / 是否出牌阶段）不随手牌增删而变，由这个子技能在变化处重算
+		group: "yunjiaomrfz_refresh",
+		subSkill: {
+			refresh: {
+				charlotte: true,
+				forced: true,
+				popup: false,
+				trigger: { player: ["useCardAfter", "phaseUseBegin", "phaseDiscardBegin"], global: "phaseBefore" },
+				async content(event, trigger, player) {
+					whichWayTips.refreshHand(player);
+				},
+			},
+		},
 		mod: {
 			aiOrder: function (player, card, num) {
 				if (typeof card == "object" && !get.tag(card, "norepeat")) {
@@ -190,14 +221,12 @@ skill({
 		mark: true,
 		intro: {
 			content: function (event, player) {
-				let history = player.getAllHistory("useCard");
-				let evt = history[history.length - 1];
-				if (!evt) return "没有使用过牌";
-				//@ts-ignore
-				return "你上一张使用的牌是：" + get.translation(evt.card.name) + "(" + get.pinyin(get.translation(evt.card.name)) + ")";
+				const last = lastUsedCard(player);
+				if (!last) return "没有使用过牌";
+				return "你上一张使用的牌是：" + get.translation(last.name) + "(" + get.pinyin(get.translation(last.name), undefined) + ")";
 			},
 		},
-		audio: ["选中干员1", "选中干员2"],
+		audio: ["作战中1", "作战中2"],
 		forced: true,
 		trigger: { player: "useCard" },
 		filter: function (event, player) {
@@ -208,44 +237,7 @@ skill({
 			return get.is.yayun(get.translation(event.card.name), get.translation(evt.card.name)) && player.isPhaseUsing();
 		},
 		async content(event, trigger, player) {
-			let skills = player.getStockSkills(true, true);
-			game.expandSkills(skills);
-			let resetSkills = [];
-			let suffixs = ["used", "round", "block", "blocker"];
-			for (let skill of skills) {
-				let info = get.info(skill);
-				if (typeof info.usable == "number") {
-					if (player.hasSkill("counttrigger") && player.storage.counttrigger[skill] && player.storage.counttrigger[skill] >= 1) {
-						delete player.storage.counttrigger[skill];
-						resetSkills.add(skill);
-					}
-					if (typeof get.skillCount(skill) == "number" && get.skillCount(skill) >= 1) {
-						delete player.getStat("skill")[skill];
-						resetSkills.add(skill);
-					}
-				}
-				if (info.round && player.storage[skill + "_roundcount"]) {
-					delete player.storage[skill + "_roundcount"];
-					resetSkills.add(skill);
-				}
-				if (player.awakenedSkills.includes(skill)) {
-					player.restoreSkill(skill);
-					resetSkills.add(skill);
-				}
-				for (let suffix of suffixs) {
-					if (player.hasSkill(skill + "_" + suffix)) {
-						player.removeSkill(skill + "_" + suffix);
-						resetSkills.add(skill);
-					}
-				}
-			}
-			if (resetSkills.length) {
-				let str = "";
-				for (let i of resetSkills) {
-					str += "【" + get.translation(i) + "】、";
-				}
-				game.log(player, "重置了技能", "#g" + str.slice(0, -1));
-			}
+			player.refreshSkill();
 		},
 	},
 });
@@ -255,7 +247,7 @@ translate({
 	zhanjumrfz: "盏菊",
 	zhanjumrfz_info: "当有角色处于濒死状态时，你可以将所有手牌当做【桃】对其使用，若其脱离濒死状态，你可以重铸你区域内的一张牌。",
 	zhuhuomrfz: "烛火",
-	zhuhuomrfz_info: "①出牌阶段限一次，你可以重铸一张牌。</br>②当你因重铸而失去牌后，你可以令至多X名角色摸一张牌，或令你摸X（至多为5）张牌并失去此技能直到本阶段结束。（X=此牌牌名的字数）",
+	zhuhuomrfz_info: "①出牌阶段限一次，你可以重铸一张牌。</br>②当你因重铸而失去牌后，你可以令:<br>1.至多X名角色摸一张牌;<br>2.你摸X（至多为5）张牌并失去此技能直到本阶段结束。<br>（X=此次失去牌的牌名字数之和）",
 	yunjiaomrfz: "韵脚",
 	yunjiaomrfz_info: "锁定技，出牌阶段，当你使用牌时，若此牌的牌名与你本局游戏使用的上一张牌的牌名押韵，你重置武将牌上的技能。",
 });
