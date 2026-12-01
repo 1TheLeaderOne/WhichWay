@@ -6,9 +6,9 @@ const y = {
     //最佳版本
     new: "1.11.6",
     //最低版本
-    over: "1.11.5.2"
+    over: "1.11.6"
   },
-  ext: "1.6.2"
+  ext: "1.7"
 };
 class b {
   get lastCheckedExtVersion() {
