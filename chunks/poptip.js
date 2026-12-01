@@ -1,4 +1,4 @@
-import { get as f, lib as e } from "noname";
+import { get as f, lib as t } from "noname";
 import { onArenaReady as h, onSetDev as y } from "./hooks.js";
 const d = {
   //回合轮
@@ -73,6 +73,10 @@ const d = {
     name: "人格面具",
     info: ["结城理的专属技能，总共有两个：", "塔纳托斯:", `转换技，当你脱离濒死状态后，你令至多X（X = 你的[①体力值;②已损失体力值])名角色[①进行三次${f.poptip("shandian")}判定;②弃一张手牌并受到一点伤害]。本技能的状态切换条件改为进入濒死状态时切换且你失去此技能不会重置此技能的状态。`, "俄尔普斯：", "转换技，回合结束时，你令至多[①Y;②一]名角色各回复[①一;②Y]点体力，且溢出的体力值改为摸等量张牌（Y = 你的[①体力值;②已损失体力值]）。本技能的状态切换条件改为进入濒死状态时切换且你失去此技能不会重置此技能的状态。"],
     trim: !1
+  },
+  xiexinShare: {
+    name: "共享装备区",
+    info: "两名角色视为共用一个装备区：一方装上的装备，另一方也会有一张效果相同的镜像牌。同一栏位后来者居上，被顶掉的牌进入弃牌堆；镜像离开装备区时改由对应的真牌离开，真牌离开时镜像销毁。"
   }
 };
 class u {
@@ -95,19 +99,19 @@ class u {
    * @returns {void}
    */
   compilePopTipTranslate(o) {
-    Array.isArray(o) && (o = o.reduce((t, n) => (t[n] = e.skill[n], t), {}));
-    for (let t in o) {
-      let n = o[t];
+    Array.isArray(o) && (o = o.reduce((e, n) => (e[n] = t.skill[n], e), {}));
+    for (let e in o) {
+      let n = o[e];
       if (n.derivation) {
         let i = Array.isArray(n.derivation) ? n.derivation : [n.derivation];
         for (let r of i)
-          if (e.translate[r]) {
-            let a = `${t}_info`;
-            if (e.translate[a] && e.translate[a].includes(f.translation(r))) {
-              let l = f.translation(r), c = e.translate[a].indexOf(l) - 1, s = "";
+          if (t.translate[r]) {
+            let a = `${e}_info`;
+            if (t.translate[a] && t.translate[a].includes(f.translation(r))) {
+              let l = f.translation(r), c = t.translate[a].indexOf(l) - 1, s = "";
               for (let p = 0; p < l.length + 2; p++)
-                s += e.translate[a][c + p];
-              e.translate[a] = e.translate[a].replaceAll(s, f.poptip(r));
+                s += t.translate[a][c + p];
+              t.translate[a] = t.translate[a].replaceAll(s, f.poptip(r));
             }
           }
       }
@@ -119,7 +123,7 @@ class u {
    * @returns {void}
    */
   registerPopTip(o) {
-    let t = [];
+    let e = [];
     for (let n in o) {
       if (n in this.popTips) {
         console.warn(`popTip ${n} 已存在`);
@@ -134,9 +138,9 @@ class u {
             i.trim.includes(r) && (i.info[r] = `『${i.info[r]}』`);
         }
       }
-      i.info = i.info.join("<br>"), i.sourceInfo ? i.info = `${i.info}<br><font color="red">来自${i.sourceInfo}</font>` : i.info = `${i.info}<br><font color="red">来自驶舰之向</font>`, t.push(i), this.popTips[n] = i;
+      i.info = i.info.join("<br>"), i.sourceInfo ? i.info = `${i.info}<br><font color="red">来自${i.sourceInfo}</font>` : i.info = `${i.info}<br><font color="red">来自驶舰之向</font>`, e.push(i), this.popTips[n] = i;
     }
-    t.length > 0 && t.forEach((n) => e.poptip.add(n));
+    e.length > 0 && e.forEach((n) => t.poptip.add(n));
   }
 }
 const m = new u();

@@ -1,7 +1,7 @@
 import { lib as r } from "noname";
 import { whichWayHooksApi as l } from "./hooks.js";
-import { w as m, m as s, r as c } from "./arknight-arkidMigration-shared.js";
-const e = [], p = (i) => {
+import { w as m, m as s, r as p } from "./arknight-arkidMigration-shared.js";
+const e = [], c = (i) => {
   const n = e.map(([o, t]) => `  ${o.padEnd(26)} ${t.toFixed(0).padStart(5)} ms`), a = [...e].sort((o, t) => t[1] - o[1]).slice(0, 3).map(([o]) => o);
   console.groupCollapsed(`%c[WhichWay] 加载完成 · 总计 ${i.toFixed(0)}ms`, "color:#4a9eff;font-weight:bold;"), console.log("%c阶段耗时（无依赖的阶段并发执行，各行之和 ≥ 总计）", "color:#888;font-weight:bold;"), console.log(n.join(`
 `)), a.length && console.log(`%c最耗时: ${a.join(" / ")}`, "color:#e67e22;"), console.groupEnd();
@@ -80,7 +80,9 @@ const e = [], p = (i) => {
     //导入poptip
     { name: "poptip", load: () => import("./poptip.js") },
     //导入tips
-    { name: "tips", load: () => import("./tips.js") },
+    { name: "tips", load: () => import("./tips-hand-shared.js").then((o) => o.i) },
+    //导入新手帮助（任务链式引导；deps: file 因为默认头像/贴图要走 whichWayFile 解析）
+    { name: "helper", deps: ["file"], load: () => import("./helper.js") },
     //导入角色卡片
     { name: "characterCard", load: () => import("./characterCard-CharacterCard-shared.js").then((o) => o.i) },
     //扩展适配
@@ -92,9 +94,9 @@ const e = [], p = (i) => {
     //导入模组系统
     { name: "modules", load: () => import("./modules.js") }
   ], n = performance.now();
-  e.push(...await c(i));
+  e.push(...await p(i));
   const a = performance.now();
-  await l.init(), e.push(["hooksApi.init(pendingRun)", performance.now() - a]), p(performance.now() - n);
+  await l.init(), e.push(["hooksApi.init(pendingRun)", performance.now() - a]), c(performance.now() - n);
 }, d = () => document.querySelectorAll('script[type="module"][src*="/@vite/"]').length > 0;
 export {
   d as isViteDevServer,

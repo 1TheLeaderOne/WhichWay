@@ -1,9 +1,9 @@
-import { onConfig as g, onContent as y, onArenaReady as w, onSetDev as S } from "./hooks.js";
-import { whichWayFile as o } from "./file.js";
+import { onConfig as g, onContent as S, onArenaReady as u, onSetDev as w } from "./hooks.js";
+import { whichWayFile as t } from "./file.js";
 import { whichWayToast as I } from "./toast.js";
 import { whichWayUtil as a } from "./utill.js";
-import { get as U, lib as h } from "noname";
-import { s as l } from "./skin-PortraitLayers-shared.js";
+import { get as U, lib as l } from "noname";
+import { s } from "./skin-PortraitLayers-shared.js";
 class b {
   prefixPath = "extension/十周年UI/";
   /**
@@ -12,8 +12,8 @@ class b {
    */
   enableDecadeUISpineEffect = a.config("enableDecadeUISpineEffect") || ["effect_youxikaishi", "effect_shoujidonghua", "../../../十周年UI/assets/animation/globaltexiao/shanghaishuzi/SZN_shuzi", "effect_jisha1", "effect_xianding", "../../../十周年UI/assets/animation/globaltexiao/huifushuzi/shuzi2"];
   copys = [
-    [o.compilePath("img:decadeUI/group/name_sjzx_group.png"), `${this.prefixPath}image/styles/decade/`],
-    [o.compilePath("img:decadeUI/images/name2_sjzx_group.png"), `${this.prefixPath}image/styles/shousha/`]
+    [t.compilePath("img:decadeUI/group/name_sjzx_group.png"), `${this.prefixPath}image/styles/decade/`],
+    [t.compilePath("img:decadeUI/images/name2_sjzx_group.png"), `${this.prefixPath}image/styles/shousha/`]
   ];
   async init() {
     g({
@@ -31,7 +31,7 @@ class b {
             disable: "关闭"
           },
           onclick: (i) => {
-            a.config("enable", "十周年UI") ? s.setDecadeUIAnimation(i) : I.showToast("您已关闭了十周年UI，请勿使用此功能！");
+            a.config("enable", "十周年UI") ? d.setDecadeUIAnimation(i) : I.showToast("您已关闭了十周年UI，请勿使用此功能！");
           }
         }
       }
@@ -39,11 +39,11 @@ class b {
   }
   async copy() {
     const i = window.confirm("【驶舰之向】:是否将素材导入至十周年UI？");
-    this.noTipsCopyFile = !0, i === !0 && y({
+    this.noTipsCopyFile = !0, i === !0 && S({
       name: "WhichWay_decadeUI_copyFile",
       fn: async () => {
         for (const n of this.copys)
-          await o.copyFile(n[0], n[1]);
+          await t.copyFile(n[0], n[1]);
       }
     });
   }
@@ -61,23 +61,23 @@ class b {
    * @returns {boolean | undefined} 返回传入的bool参数值，十周年UI未开启时为undefined
    */
   setDecadeUIAnimation(i, n = !1) {
-    return i === "enable" ? decadeUI.AnimationPlayer.prototype.copyPlaySpine && (decadeUI.AnimationPlayer.prototype.playSpine = decadeUI.AnimationPlayer.prototype.copyPlaySpine, delete decadeUI.AnimationPlayer.prototype.copyPlaySpine) : n ? w({
+    return i === "enable" ? decadeUI.AnimationPlayer.prototype.copyPlaySpine && (decadeUI.AnimationPlayer.prototype.playSpine = decadeUI.AnimationPlayer.prototype.copyPlaySpine, delete decadeUI.AnimationPlayer.prototype.copyPlaySpine) : n ? u({
       name: "WhichWay_decadeUI_setDecadeUIAnimation",
       fn: () => {
         this.setDecadeUIAnimation(i, !1);
       }
-    }) : t(), a.saveConfig("banDecadeUIAnimation", i), i;
-    function t() {
+    }) : r(), a.saveConfig("banDecadeUIAnimation", i), i;
+    function r() {
       if (decadeUI.AnimationPlayer.prototype.copyPlaySpine) return;
-      const c = decadeUI.AnimationPlayer.prototype.playSpine;
-      decadeUI.AnimationPlayer.prototype.copyPlaySpine = c, decadeUI.AnimationPlayer.prototype.playSpine = function(d, f) {
-        const r = c.call(this, d, f);
-        return a.isDeveloperMode() && !s.enableDecadeUISpineEffect.includes(r?.name) && console.log(r?.name), window.decadeUI && window.decadeUI.animation && a.config("banDecadeUIAnimation") === "partly" && !s.enableDecadeUISpineEffect.includes(r?.name) ? (window.decadeUI.animation.stopSpineAll(), window.decadeUI.animation.gl && window.decadeUI.animation.render(performance.now())) : a.config("banDecadeUIAnimation") === "disable" && (document.querySelector(".animation-player").style.display = "none"), r;
+      const f = decadeUI.AnimationPlayer.prototype.playSpine;
+      decadeUI.AnimationPlayer.prototype.copyPlaySpine = f, decadeUI.AnimationPlayer.prototype.playSpine = function(o, y) {
+        const c = f.call(this, o, y);
+        return a.isDeveloperMode() && !d.enableDecadeUISpineEffect.includes(c?.name) && console.log(c?.name), window.decadeUI && window.decadeUI.animation && a.config("banDecadeUIAnimation") === "partly" && !d.enableDecadeUISpineEffect.includes(c?.name) ? (window.decadeUI.animation.stopSpineAll(), window.decadeUI.animation.gl && window.decadeUI.animation.render(performance.now())) : a.config("banDecadeUIAnimation") === "disable" && (document.querySelector(".animation-player").style.display = "none"), c;
       };
-      const u = decadeUI.AnimationPlayerPool.prototype.playSpineTo;
-      decadeUI.AnimationPlayerPool.prototype.playSpineTo = function(d, f, r) {
+      const h = decadeUI.AnimationPlayerPool.prototype.playSpineTo;
+      decadeUI.AnimationPlayerPool.prototype.playSpineTo = function(o, y, c) {
         if (a.config("banDecadeUIAnimation") !== "disable")
-          return u.call(this, d, f, r);
+          return h.call(this, o, y, c);
       };
     }
   }
@@ -94,9 +94,9 @@ class b {
     a.saveConfig("banDecadeUIAnimation", i);
   }
 }
-const s = new b();
-await s.init();
-const A = o.compilePath("qs:"), m = {
+const d = new b();
+await d.init();
+const k = "extension/WhichWay/image/illustration/skin/", m = {
   isExt: !0,
   filterCharacter: function(e) {
     return window.whichWaySave.hasChar(e);
@@ -106,7 +106,7 @@ const A = o.compilePath("qs:"), m = {
   },
   prefix: "extension/WhichWay/image/illustration/character/",
   skin: {
-    standard: A
+    standard: k
   },
   /**
    * 额外皮肤（动皮对应的静皮）。名字必须是**动皮名**：千幻用
@@ -116,7 +116,7 @@ const A = o.compilePath("qs:"), m = {
    * @returns {{ name: string, skinName: string }[]}
    */
   getAdditionalSkins: function(e) {
-    return window.whichWaySave.hasChar(e) ? l.getDynamicSkinEntries().filter((i) => i.name === e) : [];
+    return window.whichWaySave.hasChar(e) ? s.getDynamicSkinEntries().filter((i) => i.name === e) : [];
   },
   /**
    * **千幻真正会调用的路径解析钩子**（`qhly_getSkinFile` / `setBackground` / `setBackgroundImage`
@@ -138,11 +138,12 @@ const A = o.compilePath("qs:"), m = {
    */
   replaceAvatarDestination: function(e, i) {
     if (typeof e != "string" || e.length === 0 || !window.whichWaySave.hasChar(e) || typeof i != "string" || i.length === 0) return;
-    const n = o.removeExt(i);
-    if (n === "经典形象") return `extension/WhichWay/image/illustration/character/${o.getCharacterPortraitFile(e)}`;
-    const t = l.getStaticSkinFileName(e, n);
-    if (t)
-      return `extension/WhichWay/image/illustration/skin/${e}/${t}`;
+    const n = t.removeExt(i);
+    if (n === "经典形象" || n === t.removeExt(t.getCharacterPortraitFile(e)))
+      return `extension/WhichWay/image/illustration/character/${t.getCharacterPortraitFile(e)}`;
+    const r = s.getStaticSkinFileName(e, n);
+    if (r)
+      return `extension/WhichWay/image/illustration/skin/${e}/${r}`;
   },
   /**
    * 千幻列皮肤时用它过滤（`qhly_getSkinList` 的 `handleHide`）。用来挡掉
@@ -154,10 +155,10 @@ const A = o.compilePath("qs:"), m = {
    */
   hideSkin: function(e, i) {
     if (typeof e != "string" || !window.whichWaySave.hasChar(e) || typeof i != "string" || i.length === 0) return !1;
-    const n = o.removeExt(i);
-    if (n === "经典形象" || l.getStaticSkinFileName(e, n)) return !1;
-    const t = window.whichWaySave?.dycSave?.assets?.[e];
-    return !!(t && n in t && !l.isStandaloneDynamicSkin(e, n));
+    const n = t.removeExt(i);
+    if (n === "经典形象" || s.getStaticSkinFileName(e, n)) return !1;
+    const r = window.whichWaySave?.dycSave?.assets?.[e];
+    return !!(r && n in r && !s.isStandaloneDynamicSkin(e, n));
   },
   /**
    * 卡片显示名：认不出来的返回 undefined，让千幻按它自己的默认规则取名。
@@ -166,8 +167,12 @@ const A = o.compilePath("qs:"), m = {
    * @returns {{ translation: string, info: string } | undefined}
    */
   skininfo: function(e, i) {
-    if (!(typeof i != "string" || i.length === 0) && i === o.removeExt(o.getCharacterPortraitFile(e)))
+    if (typeof i != "string" || i.length === 0) return;
+    const n = t.removeExt(i);
+    if (n === "经典形象" || n === t.removeExt(t.getCharacterPortraitFile(e)))
       return { translation: "经典形象", info: "" };
+    if (!s.getStaticSkinFileName(e, n) && s.isStandaloneDynamicSkin(e, n))
+      return { translation: n, info: "" };
   },
   // 本扩展没有为千幻准备台词 / 立绘 / 原画补充信息，交给千幻的默认实现
   characterTaici: function() {
@@ -181,25 +186,37 @@ const A = o.compilePath("qs:"), m = {
     return "";
   }
 };
-h.qhlypkg || (h.qhlypkg = []);
-h.qhlypkg.push(m);
-const P = m, W = function() {
-  let e;
-  if (a.config("enable", "皮肤切换")) {
-    e = { ...window.whichWaySave.dycSave.assets };
-    for (let i in e) {
-      let n = e[i];
-      for (let t in n) {
-        let c = n[t];
-        Array.isArray(c.action) && (c.action = c.action[0]);
-      }
+l.qhlypkg || (l.qhlypkg = []);
+l.qhlypkg.push(m);
+const A = m, x = "piqie";
+function W() {
+  const e = l.config?.extensions;
+  return !Array.isArray(e) || !e.includes("千幻聆音") ? !1 : l.config.extension_千幻聆音_enable !== !1;
+}
+function C() {
+  return a.config("WhichWayDynamicSkinSwitch") === x ? !0 : W();
+}
+function D() {
+  const e = window.whichWaySave?.dycSave?.assets;
+  if (!e || typeof e != "object" || Object.keys(e).length === 0 || typeof decadeUI > "u" || !decadeUI) return !1;
+  const i = structuredClone(e);
+  for (const r in i) {
+    const f = i[r];
+    for (const h in f) {
+      const o = f[h];
+      Array.isArray(o.action) && (o.action = o.action[0]), (typeof o.skinName != "string" || o.skinName.length === 0) && (o.skinName = h);
     }
-    decadeUI.dynamicSkin || (decadeUI.dynamicSkin = {}), Object.assign(decadeUI.dynamicSkin, e), skinSwitch.saveSkinParams || (skinSwitch.saveSkinParams = {}), Object.assign(skinSwitch.saveSkinParams, e);
   }
+  decadeUI.dynamicSkin || (decadeUI.dynamicSkin = {}), Object.assign(decadeUI.dynamicSkin, i);
+  const n = window._status ?? l.status;
+  return n && n.qhly_skinListCache && (n.qhly_skinListCache = {}), typeof skinSwitch < "u" && skinSwitch && (skinSwitch.saveSkinParams || (skinSwitch.saveSkinParams = {}), Object.assign(skinSwitch.saveSkinParams, i)), !0;
+}
+const P = function() {
+  C() && D();
 };
-class x {
+class v {
   async init() {
-    this.qianhuan = P, this.decade = s, this.skinSwitch = W, y({
+    this.qianhuan = A, this.decade = d, this.skinSwitch = P, u({
       name: "whichWayExtCompatible_skinSwitch",
       fn: () => {
         this.skinSwitch();
@@ -214,9 +231,9 @@ class x {
   decade;
   skinSwitch;
 }
-const p = new x();
+const p = new v();
 await p.init();
-S({
+w({
   name: "whichWayExtCompatible_setDev",
   fn() {
     window.whichWayExtCompatible = p;
