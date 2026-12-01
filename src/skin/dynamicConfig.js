@@ -1315,11 +1315,69 @@ let data = {
 			y: [0, -0.85],
 			scale: 0.43,
 			version: "3.8",
-			action: ["Introduce","Idle"],
+			action: ["Introduce", "Idle"],
 			speed: 1,
 			unpackPremultipliedAlpha: true,
 			alpha: false,
 			background: `场景_执着`,
+		},
+	},
+	// 酒神（动皮自动补全，参数待调整）
+	char_1042_phatm2: {
+		// 自动补全：位置/缩放/背景是默认值，请按实际立绘画调整
+		真我自扼: {
+			name: "dyn_illust_char_1042_phatm2_sightseer4",
+			x: [0, 0.59],
+			y: [0, -1.17],
+			scale: 0.29,
+			version: "3.8",
+			action: ["Idle", "Special", "Interact"],
+			speed: 1,
+			alpha: true,
+			background: `场景_密约`,
+		},
+	},
+	// 克洛丝（动皮自动补全，参数待调整） 未实装
+	// char_124_kroos: {
+	// 	// 自动补全：位置/缩放/背景是默认值，请按实际立绘画调整
+	// 	星月漂流记: {
+	// 		name: "dyn_illust_char_124_kroos_sale14",
+	// 		x: [0, 0.48],
+	// 		y: [0, -0.69],
+	// 		scale: 0.21,
+	// 		version: "3.8",
+	// 		action: ["Idle", "Special", "Interact"],
+	// 		speed: 1,
+	// 		alpha: true,
+	// 		background: `场景_青穰`,
+	// 	},
+	// },
+	// 薇薇安娜
+	char_4098_vvana: {
+		还愿礼: {
+			name: "dyn_illust_char_4098_vvana_epoque59",
+			x: [0, 0.29],
+			y: [0, -1.56],
+			scale: 0.35,
+			version: "3.8",
+			action: ["Idle", "Special", "Interact"],
+			speed: 1,
+			alpha: true,
+			background: `夜空`,
+		},
+	},
+	// 塔露拉
+	char_4247_oxi: {
+		经典形象: {
+			name: "dyn_illust_char_4247_oxi",
+			x: [0, 0.56],
+			y: [0, -0.81],
+			scale: 0.57,
+			version: "3.8",
+			action: ["Idle", "Special", "Interact"],
+			speed: 1,
+			alpha: true,
+			background: `场景_意塑`,
 		},
 	},
 };
