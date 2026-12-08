@@ -1,0 +1,147 @@
+/*来源于全能搜索*/
+.updateContentRosetta {
+    top: 20%;
+    left: 15% !important;
+    width: 70% !important;
+    height: 60% !important;
+    background-color: rgba(0, 0, 0, 0.6);
+    z-index: 100;
+    overflow-y: scroll;
+}
+
+.updateContentCloseRosetta {
+    position: fixed !important;
+    right: 15% !important;
+    width: 50px;
+    height: 50px;
+    background: silver;
+    border-radius: 25px;
+    box-shadow: 2px 2px 5px 0px black;
+    cursor: pointer;
+    z-index: 100;
+}
+
+.updateContentCloseRosetta:hover {
+    background: red;
+}
+
+.updateContentCloseRosetta:before {
+    position: absolute;
+    content: '';
+    width: 30px;
+    height: 10px;
+    background: white;
+    transform: rotate(45deg);
+    top: 20px;
+    left: 10px;
+}
+
+.updateContentCloseRosetta:after {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 10px;
+    background: white;
+    transform: rotate(-45deg);
+    top: 20px;
+    left: 10px;
+}
+
+.updateContentButtonRosetta {
+    z-index: 100;
+    position: absolute;
+    bottom: 15px;
+    width: 30%;
+    left: 35%;
+}
+
+.RosettaZIndex {
+    z-index: 21 !important;
+}
+
+.RosettaSystem {
+    top:0;
+    left: 0;
+    width: 100%;
+    height: 6%;
+    position: absolute;
+}
+
+.RosettaSystem>.button-Rosetta {
+    position: relative;
+    float: left;
+    left: 1%;
+    top: 10%;
+    width: 10%;
+    height: 90%;
+    background-size: 100% 100%;
+}
+
+.RosettaSystem>.imgBack {
+    background-image: url(../image/ui/back.png);
+    border-right: 2px solid #ded3d3 !important;
+}
+
+.RosettaSystem>.imgHome {
+    background-image: url(../image/ui/home.png);
+}
+
+.limitImageRosetta {
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+}
+
+.generalContainerRosetta {
+    margin-top: 1%;
+    width: 92%;
+    height: 8%;
+    position: relative;
+    background-color: rgba(222, 210, 210, 0.5);
+    border-radius: 10px;
+    margin-left: 4%;
+    margin-right: 4%;
+    display: flex;
+    align-items: center;
+}
+
+/* 高亮 */
+.highlightBorderRosetta {
+    outline: 2px solid #ff0000 !important;
+}
+
+.buttonRosetta {
+    width: 100px;
+    height: 30px;
+    background-color: #e8e8e8;
+    opacity: 0.5;
+    border-radius: 10px;
+    border: 2px solid #ded3d3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.buttonRosetta>.text {
+    font-size: small;
+    font-weight: bold;
+    color: #000000;
+    font-family: NameRosetta;
+}
+
+.hoverRosetta {
+    background-color: #13cbb8 !important;
+}
+
+.chosenRosetta {
+    background-color: rgba(255, 0, 0, 0.77);
+}
+
+.RosettaCharactersDialogStyle {
+    width: 100%;
+    height: 100%;
+    top:0;
+    left: 0;
+    position: absolute;
+}

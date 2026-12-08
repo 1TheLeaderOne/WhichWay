@@ -76,6 +76,8 @@ export default defineConfig(({ mode }) => ({
 							{ src: "font", dest: "" },
 							{ src: "dynamicSkin", dest: "" },
 							{ src: "css", dest: "" },
+							//旧版模式素材（危机合约 / 矢量突破）保持旧包目录结构原样复制
+							{ src: "mode", dest: "" },
 							{ src: "./src/updateLog/updateContent.txt", dest: "./src/updateLog/" },
 							{ src: "README.md", dest: "" },
 							{ src: "vedio", dest: "" },

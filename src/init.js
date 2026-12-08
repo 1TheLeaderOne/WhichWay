@@ -84,6 +84,11 @@ export const whichWayInit = async () => {
 		//导入配置
 		{ name: "config", load: () => import("./config/index.js") },
 
+		//————————————成就系统（旧版恢复）————————————//
+		// 模块被求值时自行通过 onConfig / onPrecontent / onContent 完成注册，
+		// 因此只需保证它在 whichWayHooksApi.init() 之前求值（阶段顺序与依赖无关）。
+		{ name: "achievement(成就)", load: () => import("./achievement/index.js") },
+
 		//————————————启动页美化（WhichWay 视差轮播）————————————//
 		// 注册自定义启动页样式：玩家可在「选项 → 外观 → 启动页样式」中选择。
 		// 在引擎构建 splash 选项前注册即可（WhichWay 扩展加载早于引擎 splash 初始化）。
@@ -106,6 +111,19 @@ export const whichWayInit = async () => {
 				if(isViteDevServer() !== true ) return;
 				const { registerGloriousIdealMode } = await import("./GloriousIdeal/index.js");
 				registerGloriousIdealMode();
+			},
+		},
+
+		//————————————模式：旧版恢复（危机合约 / 矢量突破）————————————//
+		// 必须早于引擎构建启动页：lib.config.all.mode 决定轮播里有哪些模式。
+		// optional：单个模式注册失败不应阻断整个扩展的启动。
+		{
+			name: "modes(旧版模式)",
+			optional: true,
+			load: async () => {
+				const { registerAllWhichWayModes } = await import("./modes/index.js");
+				const ids = registerAllWhichWayModes();
+				if (ids.length) console.info(`[WhichWay] 旧版模式已注册：${ids.join("、")}`);
 			},
 		},
 
