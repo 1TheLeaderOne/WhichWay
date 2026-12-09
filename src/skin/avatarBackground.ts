@@ -486,6 +486,69 @@ function paintPortrait(node: HTMLDivElement, name: string, forceClassic = false)
 }
 
 /**
+ * 待绘制立绘的角色按钮（不可见的先挂起，进入视口再画）。
+ *
+ * 为什么要挂起：`ui.create.characterDialog()` 会把整个武将库（本机 2600+）一次性建成
+ * `.button.character`，而且默认全部带 `nodisplay`（要等玩家搜索/点分组才显示）。
+ * 如果建一张画一张，等于把整库立绘在同一帧里全拉下来 —— 实测只算 249 张就有 130MB+，
+ * 表现就是「打开自由选将后卡牌一张张慢慢出来、界面卡住」。挂起后只画真正进入视口的那些。
+ */
+const pendingPortraitPaint = new WeakMap<HTMLElement, { name: string; forceClassic: boolean }>();
+
+/** 角色按钮立绘的按视口绘制观察者（懒创建，全扩展共用） */
+let portraitPaintObserver: IntersectionObserver | null = null;
+
+function getPortraitPaintObserver(): IntersectionObserver {
+	if (!portraitPaintObserver) {
+		portraitPaintObserver = new IntersectionObserver(
+			entries => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					const node = entry.target as HTMLElement;
+					const pending = pendingPortraitPaint.get(node);
+					pendingPortraitPaint.delete(node);
+					portraitPaintObserver?.unobserve(node);
+					if (pending) paintPortrait(node as HTMLDivElement, pending.name, pending.forceClassic);
+				}
+			},
+			{ rootMargin: "400px" }
+		);
+	}
+	return portraitPaintObserver;
+}
+
+/**
+ * 画角色按钮的立绘；不可见的按钮（如角色对话框里还没展开的卡）等进入视口再画。
+ *
+ * @param node `ui.create.buttonPresets.character` 建出来的按钮节点
+ * @param name 干员 id
+ * @param forceClassic 是否强制画「经典形象」（调用方原样传 `yieldToQhlyOriginButton` 的结果）
+ */
+function queuePortraitPaint(node: HTMLDivElement, name: string, forceClassic = false) {
+	if (!node) return;
+	if (shouldDeferPortrait(node)) deferPortrait(node, name, forceClassic);
+	else paintPortrait(node, name, forceClassic);
+}
+
+/**
+ * 这个节点要不要推迟到可见时再画立绘。
+ *
+ * 判据只有两条：被 `nodisplay` 藏起来，或者还没有布局尺寸（建好但没挂进文档）。
+ * 角色对话框里的卡牌默认全是 `nodisplay`，正是要挡的那批。
+ */
+function shouldDeferPortrait(node: HTMLElement): boolean {
+	if (!node) return false;
+	if (node.classList.contains("nodisplay")) return true;
+	return node.offsetWidth <= 0 || node.offsetHeight <= 0;
+}
+
+/** 挂起一次立绘绘制，等节点进入视口再画 */
+function deferPortrait(node: HTMLElement, name: string, forceClassic = false) {
+	pendingPortraitPaint.set(node, { name, forceClassic });
+	getPortraitPaintObserver().observe(node);
+}
+
+/**
  * 该干员当前生效的立绘/皮肤路径。
  *
  * 优先用本扩展的皮肤配置（`whichWaySkin.skinPathOf`）：
@@ -667,7 +730,9 @@ function installPrototypeRedirect() {
 			const showOrigin = forceClassic || yieldToQhlyOriginButton(this);
 			setBackgroundDepth++;
 			try {
-				paintPortrait(this, name, showOrigin);
+				//不可见的卡（如角色对话框里成百上千张 nodisplay）等进入视口再画：
+				//否则建一次对话框就会把整库立绘同时拉下来（实测 249 张就 130MB+）
+				queuePortraitPaint(this, name, showOrigin);
 			} catch (error) {
 				console.error("[whichWaySkin] 双层立绘绘制失败，回落到引擎原流程", error);
 				return engineSetBackground.call(this, name, type, ext, subfolder);
@@ -694,7 +759,7 @@ function installPrototypeRedirect() {
 			//同样**不能**交回 `engineSetBackground` —— 那会写回 `[立绘, default_silhouette_*]` 两层。
 			const showOrigin = ext === "noskin" || yieldToQhlyOriginButton(this);
 			try {
-				paintPortrait(this, name, showOrigin);
+				queuePortraitPaint(this, name, showOrigin);
 				return this;
 			} catch (error) {
 				console.error("[whichWaySkin] 双层立绘绘制失败，回落到引擎原流程", error);
@@ -1081,7 +1146,8 @@ onContent({
 				//只是把图换成立绘（`showOrigin`）。不能 `dispose()` 后交给引擎：
 				//那样会写回 `[立绘, default_silhouette_*]`，剪影重现且背板消失。
 				installRedirect(result);
-				paintPortrait(result, name, yieldToQhlyOriginButton(result));
+				//交给按视口绘制：武将对话框里成百上千张 `nodisplay` 卡不再在建卡时就下载整库立绘
+				queuePortraitPaint(result, name, yieldToQhlyOriginButton(result));
 			},
 		});
 	},

@@ -7,6 +7,12 @@ import { whichWayUtil } from "../../../../utill.js";
  * 旧文件命名空间是 `UIRosetta`；类名、CSS 类名都保持原样，样式表仍由
  * `src/modes/VectorBreakthrough/index.ts` 里的 `lib.init.css` 注入（`mode/VectorBreakthrough/css`）。
  */
+/** 延迟加载：元素 → 原始 background-image（避免 2600 张立绘同时请求） */
+const deferredImageSource = new WeakMap<HTMLElement, string>();
+
+/** 延迟加载共用的 IntersectionObserver（懒创建） */
+let deferredImageObserver: IntersectionObserver | null = null;
+
 export class UIRosetta {
 	/**
 	 * 获取启动页根节点（`.BG-Rosetta`）。
@@ -184,6 +190,52 @@ export class UIRosetta {
 
 		if (target) target.appendChild(button);
 		return button;
+	}
+
+	/**
+	 * 延迟加载武将小卡牌的立绘背景图。
+	 *
+	 * 为什么需要：矢量突破的「自由选将」会把整个 `lib.character`（本机 2600+ 名）一次性
+	 * 画成小卡牌，引擎在建卡时就把 `background-image` 写进内联样式 —— 2600 张立绘会在
+	 * 同一帧里全部发起请求并解码（本机实测 >300MB），表现为「卡牌一张张慢慢出来、界面卡住」。
+	 * 这里把内联背景图先摘下来存进 WeakMap，交给 IntersectionObserver 只加载进入视口
+	 * （含 rootMargin 预取区）的卡牌，滚到哪加载到哪。
+	 *
+	 * @param root 要处理的容器（会找出其中所有 `.character` 卡牌）
+	 * @param rootMargin 预取范围，默认提前 400px
+	 */
+	static deferCharacterImages(root: ParentNode | null | undefined, rootMargin = "400px"): void {
+		if (!root) return;
+		const cards = Array.from(root.querySelectorAll<HTMLElement>(".character"));
+		if (!cards.length) return;
+
+		let observer = deferredImageObserver;
+		if (!observer) {
+			observer = new IntersectionObserver(
+				entries => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						const element = entry.target as HTMLElement;
+						const background = deferredImageSource.get(element);
+						if (background) {
+							element.style.backgroundImage = background;
+							deferredImageSource.delete(element);
+						}
+						observer?.unobserve(element);
+					}
+				},
+				{ rootMargin }
+			);
+			deferredImageObserver = observer;
+		}
+
+		for (const card of cards) {
+			const background = card.style.backgroundImage;
+			if (!background || deferredImageSource.has(card)) continue;
+			deferredImageSource.set(card, background);
+			card.style.backgroundImage = "";
+			observer.observe(card);
+		}
 	}
 
 	/**

@@ -347,7 +347,7 @@ export const ContractCustomGame = {
 								.sort((a: any, b: any) => get.value(a, player) - get.value(b, player));
 							return card === maxCard[0] ? 1 : -1;
 						})
-						.forResultCards();
+						.forResult().then(r => r.cards);
 					if (cards?.length > 0) cache[char.name] = cards[0];
 				}
 
@@ -397,7 +397,7 @@ export const ContractCustomGame = {
 						.set("prompt", "请将【吸引信标】置入一名角色的装备区")
 						.set("ai", (target: any) => get.attitude2(target) < 0)
 						.set("filterTarget", (card: any, player: any, target: any) => target.canEquip(beacon))
-						.forResultTargets();
+						.forResult().then(r => r.targets);
 					if (targets && targets.length) {
 						targets[0].equip(beacon);
 					}

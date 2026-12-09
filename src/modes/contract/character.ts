@@ -63,7 +63,7 @@ const primevalPackage: any = {
 							return get.attitude2(target) < 0;
 						})
 						.set("target", target)
-						.forResultBool();
+						.forResult().then(r => r.bool);
 					if (bool) {
 						target.damage();
 					}
@@ -151,7 +151,7 @@ const primevalPackage: any = {
 							.chooseTarget(true, [0, judgeCards.length])
 							.set("ai", (target: any) => get.damageEffect(target, player, player) > 0)
 							.set("prompt", "请选择至多" + judgeCards.length + "名角色，并对其造成一点伤害")
-							.forResultTargets();
+							.forResult().then(r => r.targets);
 						if (targets) {
 							for (let target of targets) {
 								player.line(target);
@@ -181,7 +181,7 @@ const primevalPackage: any = {
 						const links = await player
 							.choosePlayerCard(true, "j", target)
 							.set("filterButton", (button: any) => player.canAddJudge(button))
-							.forResultLinks();
+							.forResult().then(r => r.links);
 						if (!links) return;
 						let name = links[0].viewAs || links[0].name;
 						let cards = links[0];

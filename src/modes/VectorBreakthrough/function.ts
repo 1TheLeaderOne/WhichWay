@@ -233,13 +233,13 @@ export const dataVbt: Record<string, any> = {
 			async content(event,trigger,player){
 				const targets = await player.chooseTarget(true,function (card, player, target) {
 					return target!=player&&target.identity === "fan";
-				}).forResultTargets();
+				}).forResult().then(r => r.targets);
 				let target = targets[0];
 				if(!target) return;
 				let skills = target.getOriginalSkills();
 				const control = await player.chooseControl(skills)
 					.set("prompt",`令${get.translation(target)}失去一个技能`)
-					.forResultControl();
+					.forResult().then(r => r.control);
 				target.removeSkill(control);
 			},
 		},
@@ -248,7 +248,7 @@ export const dataVbt: Record<string, any> = {
 			async content(event,trigger,player){
 				const targets = await player.chooseTarget(true,function (card, player, target) {
 					return target.identity !== "fan";
-				}).forResultTargets();
+				}).forResult().then(r => r.targets);
 				let target = targets[0];
 				if(!target) return;
 				target.addSkill("weijing");
@@ -937,28 +937,38 @@ export const vbtUI = {
 				_status.RosettaVbt.push(item.id);
 			});
 
-			let free = ui.create.characterDialog();
-			free.classList.add("RosettaCharactersDialogStyle");
+			//自由选将对话框建一次就缓存：整库（本机 2600+ 名）建卡实测 ~330ms，
+			//来回切「自由选将」不该反复付这笔钱；立绘交给 deferCharacterImages 按视口加载。
+			let free = dataVbt.freeChooseDialog;
+			if (!free) {
+				free = ui.create.characterDialog();
+				free.classList.add("RosettaCharactersDialogStyle");
+				dataVbt.freeChooseDialog = free;
+				UIRosetta.deferCharacterImages(free, "600px");
+
+				let buttons = free.querySelector(".buttons");
+				Array.from(buttons.children).forEach(item => {
+					item.onclick = event=>{
+						let target = event.currentTarget;
+						target.id = target.link;
+						let selected = document.querySelectorAll(".highlightBorderRosetta");
+						if(selected.length>14&&!target.classList.contains("highlightBorderRosetta")) return;
+						if(target.classList.contains("highlightBorderRosetta")){
+							target.classList.remove("highlightBorderRosetta");
+							game.dataVbt.selectedChar.num--;
+						} else {
+							target.classList.add("highlightBorderRosetta");
+							game.dataVbt.selectedChar.num++;
+						}
+						game.dataVbt.selectedChar.div.innerHTML = `请选择参战干员(${game.dataVbt.selectedChar.num}/15)`;
+					};
+				});
+			} else {
+				//复用缓存：清掉上一轮的选中高亮，避免带上旧状态
+				free.querySelectorAll(".highlightBorderRosetta").forEach(item => item.classList.remove("highlightBorderRosetta"));
+			}
 
 			chars.replaceChildren(free);
-
-			let buttons = document.querySelector(".chars .buttons");
-			Array.from(buttons.children).forEach(item => {
-				item.onclick = event=>{
-					let target = event.currentTarget;
-					target.id = item.link;
-					let selected = document.querySelectorAll(".highlightBorderRosetta");
-					if(selected.length>14&&!target.classList.contains("highlightBorderRosetta")) return;
-					if(target.classList.contains("highlightBorderRosetta")){
-						target.classList.remove("highlightBorderRosetta");
-						game.dataVbt.selectedChar.num--;
-					} else {
-						target.classList.add("highlightBorderRosetta");
-						game.dataVbt.selectedChar.num++;
-					}
-					game.dataVbt.selectedChar.div.innerHTML = `请选择参战干员(${game.dataVbt.selectedChar.num}/15)`;
-				};
-			})
 
 			return true;
 		} else{
@@ -991,6 +1001,8 @@ export const vbtUI = {
 				game.dataVbt.selectedChar.div.innerHTML = `请选择参战干员(${game.dataVbt.selectedChar.num}/15)`;
 			}
 		}
+		//立绘延迟到进入视口再加载（选将卡与自由选将共用同一套处理）
+		UIRosetta.deferCharacterImages(target);
 	},
 
 	createShowContainer(){
@@ -1025,6 +1037,9 @@ export const vbtUI = {
 				} else target.classList.add("highlightBorderRosetta");
 			}
 		}
+		//已使用 / 待上场两组卡牌的立绘同样延迟加载
+		UIRosetta.deferCharacterImages(usedContainer);
+		UIRosetta.deferCharacterImages(remainContainer);
 
 		let buttons = ui.create.div(".buttons",remainContainer);
 		let confrom = UIRosetta.createButton("开始作战",()=>{
@@ -1124,6 +1139,7 @@ export const vbtUI = {
 			let char = ui.create.buttonPresets.character(name,"player");
 			chars.appendChild(char);
 		}
+		UIRosetta.deferCharacterImages(chars);
 
 		let titleBoxChars2 = ui.create.div(".titleBox",charsContainer);
 		titleBoxChars2.innerHTML = "敌军额外物资";

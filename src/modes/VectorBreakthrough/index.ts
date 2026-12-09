@@ -1430,13 +1430,13 @@ export const vbtRosetta = {
 			async content(event, trigger, player) {
 				const targets = await player.chooseTarget(true,function (card, player, target) {
 					return target!=player&&target.identity === "fan";
-				}).forResultTargets();
+				}).forResult().then(r => r.targets);
 				let target = targets[0];
 				let skills = target.getOriginalSkills();
 
 				const control = await player.chooseControl(skills)
 					.set("prompt",`令${get.translation(target)}失去一个技能`)
-					.forResultControl();
+					.forResult().then(r => r.control);
 				target.removeSkill(control);
 			},
 		},
