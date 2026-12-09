@@ -135,12 +135,21 @@ onMounted(() => emit("loaded"));
 <style scoped>
 .achievement-panel {
 	position: relative;
+	/* 引擎的 layout.css 有全局 `div { position: absolute; display: inline-block }`，
+	   面板根节点自己给了 relative，但内部所有 div 仍会被那条规则抽成绝对定位 ——
+	   表现就是「文字挤成一条竖线、卡片互相重叠」。这里统一把内部恢复成普通流。 */
+	display: block;
 	width: 100%;
 	min-height: 100%;
 	box-sizing: border-box;
 	padding: 12px 16px 24px;
 	overflow: auto;
 	color: #f2f2f2;
+}
+
+/* 必须写在前面：下面各条自带 display:flex/grid 的规则特异性更高，会正常覆盖它 */
+.achievement-panel div {
+	position: static;
 }
 
 .achHead {
@@ -197,6 +206,7 @@ onMounted(() => emit("loaded"));
 
 .achProgress {
 	position: relative;
+	display: block;
 	width: 100%;
 	height: 8px;
 	margin: 10px 0 4px;
@@ -212,6 +222,7 @@ onMounted(() => emit("loaded"));
 }
 
 .achDisabled {
+	display: block;
 	margin-top: 10px;
 	padding: 8px 12px;
 	font-size: 13px;
@@ -222,6 +233,7 @@ onMounted(() => emit("loaded"));
 
 .achSectionTitle {
 	position: relative;
+	display: block;
 	margin: 16px 0 8px;
 	padding-bottom: 6px;
 	font-size: 17px;
