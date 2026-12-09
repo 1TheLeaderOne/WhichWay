@@ -3,6 +3,8 @@ import { ensureWhichWayModeLoaders, registerWhichWayModes, WHICHWAY_MODE_METAS }
 
 export { WHICHWAY_MODE_METAS, getModeMeta, registerWhichWayMode, ensureWhichWayModeLoaders } from "./framework.js";
 export type { WhichWayModeMeta, WhichWayModeBody } from "./framework.js";
+/** 模式管理器（旧版 modeManager 的等价物：模式清单 + 上次/当前模式） */
+export { modeManager } from "./manager.js";
 
 /**
  * 注册 WhichWay 恢复的全部旧版模式（危机合约 / 矢量突破）。

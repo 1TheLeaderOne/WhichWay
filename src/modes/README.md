@@ -23,14 +23,37 @@
 - **代码风格**：Tab 缩进、双引号、分号、LF；与 `src/` 下其他代码一致。
 - **验证**：`$env:WW_SKIP_STATIC_COPY="1"; pnpm -F ./packages/extension/WhichWay build`（约 4 秒）。
 
+## 模式框架（旧版 `mode/` 的完整结构）
+
+旧版 `mode/` 其实是「框架 + 模式本体」两层，现版本按同样分层恢复：
+
+| 旧版文件 | 现版本位置 | 职责 |
+| --- | --- | --- |
+| `mode/modeInfo.js` | `framework.ts` 的 `WHICHWAY_MODE_METAS` | 模式元信息（id / 名称 / 描述 / 封面） |
+| `mode/utill/modeManager.ts` | `manager.ts` 的 `modeManager` | 模式清单 + 上次 / 当前模式 |
+| `mode/main.ts`（注册启动页） | `terra/index.ts` 的 `registerTerraSplash()` | 把「泰拉大典」注册成引擎启动页样式 |
+| `mode/App.vue` | `terra/TerraEncyclopedia.vue` | 泰拉大典外框（标题 / 背景 / 布局） |
+| `mode/start/selection.vue` | `terra/TerraSelection.vue` | 模式轮播卡（封面 / 名称 / 描述 / 指示器 / 键盘） |
+
+使用方式：
+
+- 引擎「选项 → 外观 → 启动页样式」里会多出 **泰拉大典**（id `whichway-terra`）；
+- 扩展设置「选项 → 扩展 → 驶舰之向 → 泰拉大典启动页」可一键切换（`extension_WhichWay_terraSplash`）；
+- 界面里的模式清单直接来自 `WHICHWAY_MODE_METAS`，**新增模式不需要改界面**；
+- 选中后写 `extension_WhichWay_currentMode / lastMode`，下次启动默认停在该模式。
+
 ## 目录
 
-| 目录 | 模式 | 旧版源码 |
+| 目录 | 说明 | 旧版源码 |
 | --- | --- | --- |
-| `contract/` | 危机合约#1 | `test/[更新包password=1145]驶舰之向v0.6.4.1/mode/contract/` |
-| `VectorBreakthrough/` | 矢量突破 | `test/[更新包password=1145]驶舰之向v0.6.4.1/mode/VectorBreakthrough/` |
+| `framework.ts` | 模式注册框架（元信息 + `setMode_*` 入口） | `mode/modeInfo.js` + `addModeSJZ` 思路 |
+| `manager.ts` | 模式管理器 | `mode/utill/modeManager.ts` |
+| `terra/` | 泰拉大典启动页（模式选择界面） | `mode/main.ts` + `App.vue` + `start/selection.vue` |
+| `contract/` | 危机合约#1 | `mode/contract/` |
+| `VectorBreakthrough/` | 矢量突破 | `mode/VectorBreakthrough/` |
 
 ## 素材位置
 
 - `mode/contract/{image,music,css}`（119 个文件，12.2MB）
 - `mode/VectorBreakthrough/{image,audio,css,font,help}`（28 个文件，8.3MB）
+- `mode/start/image/bg.jpg`（泰拉大典背景，1920×1080）

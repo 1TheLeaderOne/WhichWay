@@ -127,6 +127,19 @@ export const whichWayInit = async () => {
 			},
 		},
 
+		//————————————模式选择界面：泰拉大典————————————//
+		// 旧版 mode/ 的「泰拉大典」选模式界面，注册为引擎启动页样式
+		// （选项 → 外观 → 启动页样式），并注册「泰拉大典启动页」开关。
+		// optional：界面出问题不应阻断扩展本体。
+		{
+			name: "modes-splash(泰拉大典)",
+			optional: true,
+			load: async () => {
+				const { registerTerraSplash } = await import("./modes/terra/index.js");
+				registerTerraSplash();
+			},
+		},
+
 		//导入视频播放组件
 		{ name: "videoPlayer", load: () => import("./videoPlayer/index.js") },
 
