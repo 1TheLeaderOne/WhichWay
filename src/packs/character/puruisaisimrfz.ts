@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
 character("puruisaisimrfz", { pack: "plotSJZX", sex: "female", group: "qianmrfz", hp: 3, skills: ["qianmianmrfz", "neihuamrfz"] });
@@ -118,17 +119,11 @@ skill({
 				async content(event, trigger, player) {
 					// @ts-ignore
 					let cards = trigger.cards.filter(card => card.neihuamrfz);
-					let cardsx = cards.map(card => {
-						let cardx = ui.create.card();
-						// @ts-ignore
-						cardx.init(get.cardInfo(card));
-						// @ts-ignore
-						cardx._cardid = card.cardid;
-						// @ts-ignore
-						cardx.neihuamrfz = true;
-						return cardx;
+					boundCards.add(player, {
+						tag: "neihuamrfzx",
+						sources: cards,
+						props: { neihuamrfz: true },
 					});
-					player.directgains(cardsx, null, "neihuamrfzx");
 				},
 			},
 			snyc_lose: {

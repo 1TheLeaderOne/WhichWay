@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
 character("char_445_wscoot", { pack: "rareSJZX", sex: "male", group: "yanmrfz", hp: 3, skills: ["xiadaomrfz", "qunxiamrfz"] });
@@ -22,13 +23,13 @@ skill({
 
 			event.result = await player
 				.chooseToUse({
-					filterCard(card, player, event) {
-						if (get.name(card) != "sha") return false;
-						return lib.filter.filterCard.apply(this, arguments);
+					filterCard(...args) {
+						if (get.name(args[0]) != "sha") return false;
+						return lib.filter.filterCard.apply(this, args);
 					},
-					filterTarget(card, player, target) {
-						if (target != _status.event.sourcex && !ui.selected.targets.includes(_status.event.sourcex)) return false;
-						return lib.filter.targetEnabled.apply(this, arguments);
+					filterTarget(...args) {
+						if (args[2] != _status.event.sourcex && !ui.selected.targets.includes(_status.event.sourcex)) return false;
+						return lib.filter.targetEnabled.apply(this, args);
 					},
 					prompt: `【侠盗】:是否对${get.translation(trigger.player)}使用一张【杀】，若造成伤害，你获得其本次获得的（${get.cnNumber(trigger.cards.filter(i => get.position(i) === "h").length)}张）牌？`,
 				})
@@ -43,15 +44,10 @@ skill({
 			delete player.storage.xiadaomrfz_damage;
 			let cards = trigger.cards.filter(i => get.position(i) === "h");
 			if (cards.length < 1) return;
-			let cardsx = cards.map(card => {
-				let cardx = ui.create.card();
-
-				cardx.init(get.cardInfo(card));
-
-				cardx._cardid = card.cardid;
-				return cardx;
+			boundCards.sync(player, {
+				tag: "xiadaomrfz_tag",
+				sources: cards,
 			});
-			await player.directgains(cardsx, null, "xiadaomrfz_tag");
 			let list: any[] = [];
 			while (player.countCards("s", card => card.hasGaintag("xiadaomrfz_tag")) > 0) {
 				const result = await player
@@ -89,18 +85,7 @@ skill({
 				});
 			}
 			let deleteCards = player.getCards("s", card => card.hasGaintag("xiadaomrfz_tag_allocated"));
-			if (player.isOnline2()) {
-				player.send(
-					function (cards, player) {
-						cards.forEach(i => i.delete());
-						if (player == game.me) ui.updatehl();
-					},
-					deleteCards,
-					player
-				);
-			}
-			deleteCards.forEach(i => i.delete());
-			if (player == game.me) ui.updatehl();
+			boundCards.remove(player, deleteCards);
 			list = list.map(arr => {
 				let cards = arr[1];
 				let gain: any[] = [];

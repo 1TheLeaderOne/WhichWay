@@ -2,6 +2,7 @@ import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro, card, cardSkill, cardTranslate } from "../hooks.ts";
 import { whichWayUtil } from "../../utill.js";
 import { whichWayTips } from "../../tips/index.ts";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 // 时隙 3
 // 飞声：使命技，出牌阶段开始时，你可以将一张牌作为【通讯塔】置入你或与装备【通讯塔】的角色距离为1的角色的装备区。
 // 成功：回合结束时，场上有四张【通讯塔】：摸一张牌。
@@ -270,33 +271,34 @@ function cardHasTowerTag(card: Card, evt: any): boolean {
 	return evt?.gaintag_map?.[card.cardid || ""]?.includes(TOWER);
 }
 
-/** 同步核心：把 S 区的存储真牌同步给所有拥有者（每玩家一张副本，不带绑定关系） */
+/** 同步核心：把 S 区的存储真牌通过 boundCards 同步给所有拥有者（每玩家一份副本，带 _cardid 与「属于XXX」提示） */
 function syncTowerCards() {
 	if (!game || !game.players) return;
-	// 清理所有角色手上的通讯塔副本（带 TOWER gaintag）；真牌在 S 区不受影响
-	for (const p of game.players.slice().concat(game.dead)) {
-		p.getCards("hs", c => c.hasGaintag(TOWER)).forEach(c => c.delete());
-	}
 	const CardsInfo: [Player, Card[]][] = [];
 	for (const id in save[TOWER]) {
 		const target = game.findPlayer(c => c.playerid === id);
 		if (!target) continue;
 		CardsInfo.push([target, save[TOWER][id]]);
 	}
-	for (const [owner] of CardsInfo) {
-		// 给每个拥有者发副本（副本带 _cardid 关联真牌 + "属于XXX"提示）
-		const fakeCards = CardsInfo.flatMap(([storer, links]) =>
-			links.map(c => {
-				const cardx = ui.create.card();
-				//@ts-ignore
-				cardx.init(get.cardInfo(c));
-				//@ts-ignore 关联 S 区真牌（仅用于失去时定位真牌）
-				cardx._cardid = c.cardid;
-				whichWayTips.addPrompt(cardx, `属于${get.translation(storer)}`, `${TOWER}_${storer.playerid}`);
-				return cardx;
-			})
-		);
-		if (fakeCards.length) owner.directgains(fakeCards, null, TOWER);
+	// 拥有者拿全部存储牌的副本；其他玩家只清旧组（避免把通讯塔发给没有存储记录的玩家）。
+	const owners = new Set(CardsInfo.map(([owner]) => owner));
+	const sources: { card: Card; storer: Player }[] = [];
+	for (const [storer, links] of CardsInfo) {
+		for (const card of links) sources.push({ card, storer });
+	}
+	for (const p of game.players.slice().concat(game.dead)) {
+		if (!owners.has(p)) {
+			boundCards.clear(p, TOWER);
+			continue;
+		}
+		boundCards.sync(p, {
+			tag: TOWER,
+			sources: sources.map(item => item.card),
+			decorate: (_source, index) => {
+				const storer = sources[index].storer;
+				return [{ name: "prompt", data: { text: `属于${get.translation(storer)}`, id: `${TOWER}_${storer.playerid}` } }];
+			},
+		});
 	}
 }
 
@@ -390,12 +392,6 @@ cardSkill({
 			for (const lostCard of lost) {
 				// 该牌从任意玩家手牌区失去 → 移除其上的"属于XXX"提示标记
 				whichWayTips.removePrompt(lostCard);
-				// 检索所有玩家 S 区（手牌区 position "s"）中与这张牌 id(_cardid) 相同的牌并删除
-				// （所有人手上的都是真牌副本，同 id 的份都要作废）
-				const targetId = (lostCard as any)._cardid || lostCard.cardid;
-				for (const p of game.players.concat(game.dead)) {
-					p.getCards("hs", c => c.hasGaintag(TOWER) && ((c as any)._cardid === targetId || c.cardid === targetId)).forEach(c => c.delete());
-				}
 				// 源真牌从存储移除并删除（S 区残留作废）
 				const real = isStoredCard(lostCard) ? lostCard : findStoredCardByCopy(lostCard);
 				if (real) {
@@ -405,7 +401,7 @@ cardSkill({
 					}
 				}
 			}
-			syncTowerCards(); // 重新同步（已失去的牌不会再发放）
+			syncTowerCards(); // 重新同步：清旧组 + 按当前存储记录重建（已失去的牌不会再发放）
 		},
 	},
 });

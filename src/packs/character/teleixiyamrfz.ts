@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 
 character("teleixiyamrfz", { pack: "plotSJZX",
 			sex: "female",
@@ -230,15 +231,7 @@ skill({
 								if (i == player) continue;
 								for (var j of i.getCards("h")) cards.push(j);
 							}
-							var cardsx = cards.map(card => {
-								var cardx = ui.create.card();
-								// @ts-ignore
-								cardx.init(get.cardInfo(card));
-								// @ts-ignore
-								cardx._cardid = card.cardid;
-								return cardx;
-							});
-							player.directgains(cardsx, null, "bojimrfz");
+							boundCards.sync(player, { tag: "bojimrfz", sources: cards });
 							player.addSkill("bojimrfz_group");
 						} else player.removeSkill("bojimrfz_group");
 					},
@@ -259,21 +252,7 @@ skill({
 						return cards.length;
 					},
 					onremove: function (player) {
-						var cards2 = player.getCards("s", card => {
-							return card.hasGaintag("bojimrfz");
-						});
-						if (player.isOnline2()) {
-							player.send(
-								function (cards, player) {
-									cards.forEach(i => i.delete());
-									if (player == game.me) ui.updatehl();
-								},
-								cards2,
-								player
-							);
-						}
-						cards2.forEach(i => i.delete());
-						if (player == game.me) ui.updatehl();
+						boundCards.clear(player, "bojimrfz");
 					},
 					content: function () {
 						var cards = [];
@@ -295,16 +274,7 @@ skill({
 								cards.push(j);
 							}
 						}
-						var cards2 = cards.map(card => {
-							var cardx = ui.create.card();
-							// @ts-ignore
-							cardx.init(get.cardInfo(card));
-							// @ts-ignore
-							cardx._cardid = card.cardid;
-							return cardx;
-						});
-						// @ts-ignore
-						player.directgains(cards2, null, "bojimrfz");
+						if (cards.length) boundCards.add(player, { tag: "bojimrfz", sources: cards });
 					},
 				},
 				eff_use: {
@@ -357,22 +327,7 @@ skill({
 						trigger.cards = cards2;
 						// @ts-ignore
 						trigger.card.cards = cards2;
-						// @ts-ignore
-						if (player.isOnline2()) {
-							// @ts-ignore
-							player.send(
-								function (cards, player) {
-									cards.forEach(i => i.delete());
-									if (player == game.me) ui.updatehl();
-								},
-								cards3,
-								// @ts-ignore
-								player
-							);
-						}
-						cards3.forEach(i => i.delete());
-						// @ts-ignore
-						if (player == game.me) ui.updatehl();
+						boundCards.remove(player, cards3);
 					},
 				},
 				eff_lose: {
@@ -415,22 +370,7 @@ skill({
 						cards2 = player.getCards("s", card => {
 							return card.hasGaintag("bojimrfz") && !idList.includes(card._cardid);
 						});
-						// @ts-ignore
-						if (player.isOnline2()) {
-							// @ts-ignore
-							player.send(
-								function (cards, player) {
-									cards.forEach(i => i.delete());
-									if (player == game.me) ui.updatehl();
-								},
-								cards2,
-								// @ts-ignore
-								player
-							);
-						}
-						cards2.forEach(i => i.delete());
-						// @ts-ignore
-						if (player == game.me) ui.updatehl();
+						boundCards.remove(player, cards2);
 					},
 				},
 				eff2: {

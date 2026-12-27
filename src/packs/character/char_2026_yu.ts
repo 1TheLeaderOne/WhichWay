@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
 character("char_2026_yu", {
@@ -138,15 +139,10 @@ skill({
 		async cost(event, trigger, player) {
 			if (player.isUnderControl(true) && !_status.auto) {
 				let cards = player.getCards("j");
-				let cardsx = cards.map(card => {
-					let cardx = ui.create.card();
-					//@ts-ignore
-					cardx.init(get.cardInfo(card));
-					//@ts-ignore
-					cardx._cardid = card.cardid;
-					return cardx;
+				boundCards.sync(player, {
+					tag: "zhonglemrfz_tag",
+					sources: cards,
 				});
-				await player.directgains(cardsx, null, "zhonglemrfz_tag");
 				const result = await player
 					.chooseCardTarget({
 						prompt: "是否要发动【众乐】？",
@@ -166,19 +162,7 @@ skill({
 					})
 					.set("filterOk",()=>ui.selected.targets.length === ui.selected.cards.length)
 					.forResult();
-				let cards2 = player.getCards("s", card => card.hasGaintag("zhonglemrfz_tag"));
-				if (player.isOnline2()) {
-					player.send(
-						function (cards, player) {
-							cards.forEach(i => i.delete());
-							if (player == game.me) ui.updatehl();
-						},
-						cards2,
-						player
-					);
-				}
-				cards2.forEach(i => i.delete());
-				if (player == game.me) ui.updatehl();
+				boundCards.clear(player, "zhonglemrfz_tag");
 				event.result = result;
 			} else {
 				let cards = player.getCards("j");

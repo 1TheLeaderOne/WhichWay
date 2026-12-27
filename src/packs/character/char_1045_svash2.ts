@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { whichWayUtil } from "../../utill.js";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
@@ -215,27 +216,12 @@ skill({
 					//@ts-ignore
 					if (bottoms.every(card => pileCards.map(i => i._cardid).includes(card.cardid))) return;
 
-					pileCards.forEach(card => card.delete());
-
-					let cards = get.bottomCards(4, true);
-					//@ts-ignore
-					let copy_cards = cards.map(card => {
-						let copy_card = ui.create.card();
-						//@ts-ignore
-						copy_card.init(get.cardInfo(card));
-						//@ts-ignore
-						copy_card._cardid = card.cardid;
-						//@ts-ignore
-						copy_card._destroy = true;
-						return copy_card;
+					boundCards.sync(player, {
+						tag: "muzhimrfz_pile",
+						sources: get.bottomCards(4, true),
+						props: { _destroy: true },
+						decorate: (_source, index) => [{ name: "prompt", data: { text: `第${index + 1}张` } }],
 					});
-					for (let i = 0; i < copy_cards.length; i++) {
-						/** @type { Card } */
-						let card = copy_cards[i];
-						//@ts-ignore
-						card.addPromptSJZX(`第${i + 1}张`);
-					}
-					player.directgains(copy_cards, null, "muzhimrfz_pile");
 				}
 			});
 
@@ -250,7 +236,7 @@ skill({
 			tmpSave[player.playerid]["observer_muzhimrfz"] = observer;
 		},
 		onremove(player, skill) {
-			player.getCards("s", card => card.hasGaintag("muzhimrfz_pile")).forEach(i => i.delete());
+			boundCards.clear(player, "muzhimrfz_pile");
 
 			if (!player.playerid) return;
 

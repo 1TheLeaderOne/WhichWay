@@ -1,5 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { skillCustomFunc } from "../../nonameEx/custom/skill.ts";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { whichWayUtil } from "../../utill.js";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
@@ -42,7 +42,6 @@ skill({
 
 			tmpSave.fulingmrfz_acted_callback = function (player, args) {
 				if (args.p !== "length" && args.p !== void 0) return;
-				player.getCards("s", card => card.hasGaintag("shengweimrfz_pile")).forEach(i => i.delete());
 				tmpSave[player.playerid]["observer_shengweimrfz"].disconnect();
 				tmpSave[player.playerid]["observer_shengweimrfz"].takeRecords();
 				tmpSave[player.playerid]["observer_shengweimrfz"] = null;
@@ -69,8 +68,6 @@ skill({
 					//@ts-ignore
 					if (tops.every(card => pileCards.map(i => i._cardid).includes(card.cardid))) return;
 
-					pileCards.forEach(card => card.delete());
-
 					getCopyCard(player);
 				}
 			});
@@ -86,28 +83,20 @@ skill({
 			function getCopyCard(player) {
 				let num = (player.storage?.fulingmrfz?.acted?.length || 0) + 1;
 				let cards = get.cards(num, true);
-				//@ts-ignore
-				let copy_cards = cards.map(card => {
-					let copy_card = ui.create.card();
-					//@ts-ignore
-					copy_card.init(get.cardInfo(card));
-					//@ts-ignore
-					copy_card._cardid = card.cardid;
-					//@ts-ignore
-					copy_card._destroy = true;
-					return copy_card;
+				boundCards.sync(player, {
+					tag: "shengweimrfz_pile",
+					sources: cards,
+					props: { _destroy: true },
+					decorate: (_source, index) => [
+						{ name: "prompt", data: { text: `第${index + 1}张` } },
+						{ name: "invisableJiZhan" },
+					],
 				});
-				for (let i = 0; i < copy_cards.length; i++) {
-					let card = copy_cards[i];
-					card.addPromptSJZX(`第${i + 1}张`);
-					skillCustomFunc.invisableJiZhan(card, player);
-				}
-				player.directgains(copy_cards, null, "shengweimrfz_pile");
 			}
 		},
 		onremove(player, skill) {
 			delete tmpSave.fulingmrfz_acted_callback;
-			player.getCards("s", card => card.hasGaintag("shengweimrfz_pile")).forEach(i => i.delete());
+			boundCards.clear(player, "shengweimrfz_pile");
 			if (player.playerid === undefined) return;
 			tmpSave[player.playerid]["observer_shengweimrfz"].disconnect();
 			tmpSave[player.playerid]["observer_shengweimrfz"].takeRecords();

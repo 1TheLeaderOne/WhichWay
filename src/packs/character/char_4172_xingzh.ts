@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
 character("char_4172_xingzh", { pack: "epicSJZX", sex: "female", group: "yanmrfz", hp: 3, skills: ["char_4172_xingzh_xingzhumrfz", "zhizhumrfz"] });
@@ -105,14 +106,10 @@ skill({
 				forceDie: true,
 				async content(event, trigger, player) {
 					if (player.getExpansions("char_4172_xingzh_xingzhumrfz").length) {
-						let cards = player.getExpansions("char_4172_xingzh_xingzhumrfz");
-						let cardsx = cards.map(card => {
-							let cardx = ui.create.card();
-							cardx.init(get.cardInfo(card));
-							cardx._cardid = card.cardid;
-							return cardx;
+						boundCards.sync(player, {
+							tag: "char_4172_xingzh_xingzhumrfz_tag",
+							sources: player.getExpansions("char_4172_xingzh_xingzhumrfz"),
 						});
-						player.directgains(cardsx, null, "char_4172_xingzh_xingzhumrfz_tag");
 						player.addSkill("char_4172_xingzh_xingzhumrfz_in");
 					} else player.removeSkill("char_4172_xingzh_xingzhumrfz_in");
 				},
@@ -130,42 +127,13 @@ skill({
 				locked: false,
 				silent: true,
 				async content(event, trigger, player) {
-					let cards2 = player.getCards("s", card => card.hasGaintag("char_4172_xingzh_xingzhumrfz_tag"));
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards2,
-							player
-						);
-					}
-					cards2.forEach(i => i.delete());
-
-					let cards = player.getExpansions("char_4172_xingzh_xingzhumrfz");
-					let cardsx = cards.map(card => {
-						let cardx = ui.create.card();
-						cardx.init(get.cardInfo(card));
-						cardx._cardid = card.cardid;
-						return cardx;
+					boundCards.sync(player, {
+						tag: "char_4172_xingzh_xingzhumrfz_tag",
+						sources: player.getExpansions("char_4172_xingzh_xingzhumrfz"),
 					});
-					player.directgains(cardsx, null, "char_4172_xingzh_xingzhumrfz_tag");
 				},
 				onremove: function (player) {
-					let cards2 = player.getCards("s", card => card.hasGaintag("char_4172_xingzh_xingzhumrfz_tag"));
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards2,
-							player
-						);
-					}
-					cards2.forEach(i => i.delete());
-					if (player == game.me) ui.updatehl();
+					boundCards.clear(player, "char_4172_xingzh_xingzhumrfz_tag");
 				},
 				group: ["char_4172_xingzh_xingzhumrfz_use", "char_4172_xingzh_xingzhumrfz_sync"],
 			},
@@ -197,18 +165,7 @@ skill({
 					let cards3 = trigger.cards.slice();
 					trigger.cards = cards2;
 					trigger.card.cards = cards2;
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards3,
-							player
-						);
-					}
-					cards3.forEach(i => i.delete());
-					if (player == game.me) ui.updatehl();
+					boundCards.remove(player, cards3);
 				},
 			},
 			sync: {
@@ -226,9 +183,8 @@ skill({
 				async content(event, trigger, player) {
 					let cardsx = player.getCards("s", card => card.hasGaintag("char_4172_xingzh_xingzhumrfz_tag"));
 					let cards = player.getExpansions("char_4172_xingzh_xingzhumrfz");
-					cardsx.forEach(i => {
-						if (!cards.map(i => i.cardid).includes(i._cardid)) i.delete();
-					});
+					let stale = cardsx.filter(card => !cards.map(i => i.cardid).includes(card._cardid));
+					boundCards.remove(player, stale);
 					ui.updatehl();
 				},
 			},
@@ -279,7 +235,7 @@ skill({
 				lastDo: true,
 				async content(event, trigger, player) {
 					if (trigger.name === "useCard") {
-						if (player.storage.zhizhumrfz_check.hasOwnProperty(trigger.card.cardid)) {
+						if (Object.prototype.hasOwnProperty.call(player.storage.zhizhumrfz_check, trigger.card.cardid)) {
 							delete player.storage.zhizhumrfz_check[trigger.card.cardid];
 						}
 					} else {

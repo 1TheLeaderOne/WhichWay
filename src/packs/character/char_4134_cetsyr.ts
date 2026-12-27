@@ -1,7 +1,22 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 
 character("char_4134_cetsyr", { pack: "legendSJZX", sex: "female", group: "luomrfz", hp: 3, skills: ["duanzhangmrfz", "chenaimrfz", "canxiangmrfz"] });
+
+/** 当前应作为【断章】镜像来源的手牌（另一名绑定角色的手牌）。 */
+function getDuanzhangSources(player: Player): Card[] {
+	const storage = player.storage.duanzhangmrfz;
+	if (!storage || storage.length <= 1) return [];
+	const target = game.findPlayer(current => storage.includes(current));
+	if (!target) return [];
+	const cards: Card[] = [];
+	for (const i of target.storage.duanzhangmrfz) {
+		if (i == player || i.countCards("h") == 0) continue;
+		for (const j of i.getCards("h")) cards.push(j);
+	}
+	return cards;
+}
 
 skill({
 	duanzhangmrfz: {
@@ -80,24 +95,9 @@ skill({
 				},
 				async content(event, trigger, player) {
 					if (player.storage.duanzhangmrfz && player.storage.duanzhangmrfz.length > 1) {
-						let cards: Card[] = [],
-							target = game.findPlayer(current => {
-								return player.storage.duanzhangmrfz.includes(current);
-							});
-						if (!target) return;
-						for (let i of target.storage.duanzhangmrfz) {
-							if (i.countCards("h") == 0) continue;
-							if (i == player) continue;
-							for (let j of i.getCards("h")) cards.push(j);
-						}
-						let cardsx = cards.map(card => {
-							let cardx = ui.create.card();
-							cardx.init(get.cardInfo(card));
-							cardx._cardid = card.cardid;
-							return cardx;
-						});
-						if (cardsx.length < 1) return;
-						player.directgains(cardsx, null, "duanzhangmrfz");
+						const cards = getDuanzhangSources(player);
+						if (cards.length < 1) return;
+						boundCards.sync(player, { tag: "duanzhangmrfz", sources: cards });
 						player.addSkill("duanzhangmrfz_group");
 					} else player.removeSkill("duanzhangmrfz_group");
 				},
@@ -116,21 +116,7 @@ skill({
 					return cards.length;
 				},
 				onremove: function (player) {
-					let cards2 = player.getCards("s", card => {
-						return card.hasGaintag("duanzhangmrfz");
-					});
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards2,
-							player
-						);
-					}
-					cards2.forEach(i => i.delete());
-					if (player == game.me) ui.updatehl();
+					boundCards.clear(player, "duanzhangmrfz");
 				},
 				async content(event, trigger, player) {
 					let cards: Card[] = [];
@@ -147,13 +133,7 @@ skill({
 							cards.push(j);
 						}
 					}
-					let cards2 = cards.map(card => {
-						let cardx = ui.create.card();
-						cardx.init(get.cardInfo(card));
-						cardx._cardid = card.cardid;
-						return cardx;
-					});
-					player.directgains(cards2, null, "duanzhangmrfz");
+					if (cards.length) boundCards.add(player, { tag: "duanzhangmrfz", sources: cards });
 				},
 			},
 			eff_use: {
@@ -196,18 +176,7 @@ skill({
 					let cards3 = trigger.cards.slice();
 					trigger.cards = cards2;
 					trigger.card.cards = cards2;
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards3,
-							player
-						);
-					}
-					cards3.forEach(i => i.delete());
-					if (player == game.me) ui.updatehl();
+					boundCards.remove(player, cards3);
 				},
 			},
 			eff_lose: {
@@ -244,18 +213,7 @@ skill({
 					cards2 = player.getCards("s", card => {
 						return card.hasGaintag("duanzhangmrfz") && !idList.includes(card._cardid);
 					});
-					if (player.isOnline2()) {
-						player.send(
-							function (cards, player) {
-								cards.forEach(i => i.delete());
-								if (player == game.me) ui.updatehl();
-							},
-							cards2,
-							player
-						);
-					}
-					cards2.forEach(i => i.delete());
-					if (player == game.me) ui.updatehl();
+					boundCards.remove(player, cards2);
 				},
 			},
 		},
@@ -404,3 +362,4 @@ translate({
 characterTitle("char_4134_cetsyr", "<font color=#00868B>文明的存续</font>");
 
 characterIntro("char_4134_cetsyr", "特蕾西娅，卡兹戴尔移动城市的建立者，卡兹戴尔军事委员会创始人之一，巴别塔组织的创立者，曾是卡兹戴尔的最高领袖。执政期间，她致力于推进医疗、教育、城市基础建设等事业，多次带领萨卡兹击退了外敌的入侵，并且在外交工作中颇有建树。后于卡兹戴尔与维多利亚的战争中身亡。<br>该人事档案留存在罗德岛人事部封存的资料库中。");
+
