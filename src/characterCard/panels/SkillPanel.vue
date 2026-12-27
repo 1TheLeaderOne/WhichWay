@@ -43,54 +43,58 @@
 				<div class="derivationTitle" :class="{ derivationTitleFolded: isDerivationCollapsed(item, 'skill') }" @click="onDerivationTitleClick(item, 'skill', $event)">
 					衍生技能
 				</div>
-				<!-- 内嵌与浮窗共用这一段 DOM（浮窗只是把它换成 position: fixed），
+				<!-- 内嵌与浮窗共用这一段 DOM：浮窗模式把它 Teleport 到 <html> 下的挂载层再 fixed 定位
+				     （游戏会给 body 加界面缩放的 transform，挂在 body 里坐标会被缩放带偏），
 				     所以试听 / 台词 / 自动发动不用再写第二份。
 				     v-show 而不是 v-if：卡牌按钮是引擎命令式塞进挂载点的，v-if 会连牌面一起销毁。 -->
-				<div
-					v-show="!isDerivationCollapsed(item, 'skill')"
-					class="derivationBody"
-					:class="{ derivationWindow: displayMode === 'window' }"
-					:style="derivationWindowStyle(item, 'skill')"
-					@pointerdown="bringDerivationWindowToFront(item, 'skill')"
-				>
-					<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'skill')">
-						<span class="derivationWindowTitle">{{ item.label }} · 衍生技能</span>
-						<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'skill')">×</span>
-					</div>
-					<div v-for="d in item.derivations" :key="d.id" class="derivationItem">
-						<div class="headWrapper">
-							<div class="dskillname">{{ d.label }}</div>
-							<!-- 附属技能有自己的 audio（如 reed2 的 newminghuomrfz），
-							     试听与台词都必须走 d.id，不能借用父技能的 -->
-							<div class="audioBtn" :class="{ audioBtnPlaying: isSkillPlaying(d.id) }" @click="toggleAudio(d.id)"></div>
-							<div class="lineBtn lineBtnSmall" :class="{ lineBtnOpened: d.showLines }" @click="toggleLines(d)"></div>
-							<div
-								v-if="d.frequent !== undefined"
-								class="autoSkill"
-								:class="d.auto ? 'autoSkillOpened' : 'autoSkillClosed'"
-								@click="toggleAuto(d)"
-							>
-								自动发动
-							</div>
+				<Teleport :to="windowLayer" :disabled="displayMode !== 'window'">
+					<div
+						v-show="!isDerivationCollapsed(item, 'skill')"
+						:ref="el => setWindowHost(item.id + '|skill', el)"
+						class="derivationBody"
+						:class="{ derivationWindow: displayMode === 'window' }"
+						:style="derivationWindowStyle(item, 'skill')"
+						@pointerdown="bringDerivationWindowToFront(item, 'skill')"
+					>
+						<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'skill')">
+							<span class="derivationWindowTitle">{{ item.label }} · 衍生技能</span>
+							<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'skill')">×</span>
 						</div>
-						<div class="derivationInfo" v-html="d.info"></div>
-
-						<!-- 附属技能的台词：显示在它自己的条目里，不混进父技能 -->
-						<div v-show="d.showLines" class="derivationLineBox">
-							<div v-if="!d.audioEntries.length" class="lineItem lineEmpty">无台词</div>
-							<div v-for="entry in d.audioEntries" :key="entry.index" class="lineItem">
+						<div v-for="d in item.derivations" :key="d.id" class="derivationItem">
+							<div class="headWrapper">
+								<div class="dskillname">{{ d.label }}</div>
+								<!-- 附属技能有自己的 audio（如 reed2 的 newminghuomrfz），
+								     试听与台词都必须走 d.id，不能借用父技能的 -->
+								<div class="audioBtn" :class="{ audioBtnPlaying: isSkillPlaying(d.id) }" @click="toggleAudio(d.id)"></div>
+								<div class="lineBtn lineBtnSmall" :class="{ lineBtnOpened: d.showLines }" @click="toggleLines(d)"></div>
 								<div
-									class="linePlayBtn"
-									:class="{ linePlayBtnPlaying: isLinePlaying(d.id, entry.index) }"
-									@click="toggleLine(d.id, entry.index)"
-								></div>
-								<span v-if="d.audioEntries.length > 1" class="lineIndex">{{ entry.index + 1 }}.</span>
-								<span v-if="entry.text" class="lineText" v-html="entry.text"></span>
-								<span v-else class="lineText lineEmptyText">无台词</span>
+									v-if="d.frequent !== undefined"
+									class="autoSkill"
+									:class="d.auto ? 'autoSkillOpened' : 'autoSkillClosed'"
+									@click="toggleAuto(d)"
+								>
+									自动发动
+								</div>
+							</div>
+							<div class="derivationInfo" v-html="d.info"></div>
+	
+							<!-- 附属技能的台词：显示在它自己的条目里，不混进父技能 -->
+							<div v-show="d.showLines" class="derivationLineBox">
+								<div v-if="!d.audioEntries.length" class="lineItem lineEmpty">无台词</div>
+								<div v-for="entry in d.audioEntries" :key="entry.index" class="lineItem">
+									<div
+										class="linePlayBtn"
+										:class="{ linePlayBtnPlaying: isLinePlaying(d.id, entry.index) }"
+										@click="toggleLine(d.id, entry.index)"
+									></div>
+									<span v-if="d.audioEntries.length > 1" class="lineIndex">{{ entry.index + 1 }}.</span>
+									<span v-if="entry.text" class="lineText" v-html="entry.text"></span>
+									<span v-else class="lineText lineEmptyText">无台词</span>
+								</div>
 							</div>
 						</div>
 					</div>
-				</div>
+				</Teleport>
 			</div>
 
 			<!-- 衍生卡牌：装备技（lib.skill[x].equipSkill）有对应的装备牌，用引擎的卡牌按钮画出牌面。
@@ -100,25 +104,28 @@
 					衍生卡牌
 				</div>
 				<!--折叠用 v-show 而不是 v-if：牌面是引擎命令式塞进挂载点的，v-if 会把挂载点连同牌面一起销毁 -->
-				<div
-					v-show="!isDerivationCollapsed(item, 'card')"
-					class="derivationBody"
-					:class="{ derivationWindow: displayMode === 'window', derivationWindowCard: displayMode === 'window' }"
-					:style="derivationWindowStyle(item, 'card')"
-					@pointerdown="bringDerivationWindowToFront(item, 'card')"
-				>
-					<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'card')">
-						<span class="derivationWindowTitle">{{ item.label }} · 衍生卡牌</span>
-						<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'card')">×</span>
-					</div>
-					<div v-for="c in item.cards" :key="c.id" class="derivationCardItem">
-						<div class="derivationCards buttons" :ref="el => setCardHost(item.id + '|' + c.id, el)"></div>
-						<div class="cardText">
-							<div class="cardName">{{ c.label }}</div>
-							<div class="derivationInfo" v-html="c.info"></div>
+				<Teleport :to="windowLayer" :disabled="displayMode !== 'window'">
+					<div
+						v-show="!isDerivationCollapsed(item, 'card')"
+						:ref="el => setWindowHost(item.id + '|card', el)"
+						class="derivationBody"
+						:class="{ derivationWindow: displayMode === 'window', derivationWindowCard: displayMode === 'window' }"
+						:style="derivationWindowStyle(item, 'card')"
+						@pointerdown="bringDerivationWindowToFront(item, 'card')"
+					>
+						<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'card')">
+							<span class="derivationWindowTitle">{{ item.label }} · 衍生卡牌</span>
+							<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'card')">×</span>
+						</div>
+						<div v-for="c in item.cards" :key="c.id" class="derivationCardItem">
+							<div class="derivationCards buttons" :ref="el => setCardHost(item.id + '|' + c.id, el)"></div>
+							<div class="cardText">
+								<div class="cardName">{{ c.label }}</div>
+								<div class="derivationInfo" v-html="c.info"></div>
+							</div>
 						</div>
 					</div>
-				</div>
+				</Teleport>
 			</div>
 		</div>
 	</div>
@@ -126,6 +133,34 @@
 
 <script>
 import { lib } from "noname";
+
+/**
+ * 衍生浮窗的挂载层。
+ *
+ * ⚠️ 必须挂在 `<html>` 下，而不是 `<body>` 里：游戏按「界面缩放」给 body 加
+ * `transform: scale(...)`（`apps/core/noname/ui/index.js` 的 `updatez()`）。body 一旦有 transform，
+ * `position: fixed` 后代的包含块就变成 body 并跟着缩放 —— 而位置是按 `getBoundingClientRect()`
+ * 取到的**视口坐标**算的，两者错开一个缩放倍数，界面缩放不为 1 时窗口会整体偏移、飞出屏幕
+ * （表现为「浮窗有时候不显示」）。挂到 html 下就回到真正的视口坐标系，位置 / 尺寸 / 拖拽位移全都对得上。
+ */
+let derivationWindowLayer = null;
+/** 取得（必要时创建）浮窗挂载层；多个武将卡共用同一个容器 */
+const ensureDerivationWindowLayer = () => {
+	if (derivationWindowLayer?.isConnected) return derivationWindowLayer;
+	const layer = document.createElement("div");
+	layer.className = "whichWayDerivationWindowLayer";
+	//只当容器：0×0、不占位也不拦截点击（浮窗自己 fixed 定位）
+	layer.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:visible;";
+	document.documentElement.appendChild(layer);
+	derivationWindowLayer = layer;
+	return layer;
+};
+/** 面板卸载后若层里已经没有窗口就一并移除，不给页面留空壳 */
+const releaseDerivationWindowLayer = () => {
+	if (!derivationWindowLayer || derivationWindowLayer.childElementCount > 0) return;
+	derivationWindowLayer.remove();
+	derivationWindowLayer = null;
+};
 
 /**
  * 「技能 → 装备牌」反查表的缓存。
@@ -159,9 +194,11 @@ const getSkillToCard = () => {
  * 衍生技能 / 衍生卡牌的展示方式由设置项切换（`whichWayCharacterCardDerivationDisplay`，见 `../derivationDisplay.ts`）：
  * - 内嵌（默认）：点标题折叠 / 展开在技能条目内部；
  * - 浮窗：点标题在**标题文字的左边**弹出可拖拽、可关闭的窗口，内容与原内嵌内容共用同一段 DOM
- *   （窗口只是把承载它的 `.derivationBody` 换成 `position: fixed`），所以试听 / 台词 / 自动发动 / 牌面都在。
+ *   （窗口只是把承载它的 `.derivationBody` Teleport 到 `<html>` 下的挂载层再 `position: fixed`），
+ *   所以试听 / 台词 / 自动发动 / 牌面都在。挂到 html 而不是 body 是因为游戏会按界面缩放给 body 加
+ *   `transform: scale(...)`，body 里的 fixed 会被一起缩放并错位（见脚本顶部挂载层注释）。
  */
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, onUnmounted, ref } from "vue";
 //lib 在上面那个 script 里（反查表要用），同一个 SFC 的两个 script 共用一份模块作用域
 import { game, ui, get } from "noname";
 import { whichWayAudio } from "../../audio/index.ts";
@@ -176,6 +213,18 @@ const props = defineProps({ name: { type: String, required: true } });
  * 只在面板创建时读一次 —— 设置页改完重新打开武将卡即可生效。
  */
 const displayMode = getDerivationDisplayMode();
+
+/**
+ * 浮窗的 Teleport 目标（<html> 下的挂载层，绕开 body 的界面缩放，见脚本顶部说明）。
+ * 内嵌模式不需要它，但创建一次没有成本。
+ */
+const windowLayer = ensureDerivationWindowLayer();
+/** 每扇浮窗对应的标题元素：Teleport 之后窗口的父节点不再是 .derivationBox，重排时得靠这张表找标题 */
+const windowTitles = new Map();
+const setWindowTitle = (key, el) => {
+	if (el) windowTitles.set(key, el);
+	else windowTitles.delete(key);
+};
 
 const listEl = ref(null);
 let sortable = null;
@@ -196,6 +245,12 @@ const cardHosts = new Map();
 const setCardHost = (key, el) => {
 	if (el) cardHosts.set(key, el);
 	else cardHosts.delete(key);
+};
+/** 每扇浮窗的 DOM 引用：位置要按**真实尺寸**夹进视口，不能拿固定宽度估算 */
+const windowHosts = new Map();
+const setWindowHost = (key, el) => {
+	if (el) windowHosts.set(key, el);
+	else windowHosts.delete(key);
 };
 
 /**
@@ -219,8 +274,28 @@ let derivationWindowZ = 0;
 /** 正在进行的拖拽的收尾函数；卸载时用它拆掉挂在 window 上的监听 */
 let stopWindowDrag = null;
 
-/** 每个「衍生技能 / 衍生卡牌」区各一份浮窗状态：是否打开、fixed 坐标、层叠顺序 */
-const createDerivationWindowState = () => ({ open: false, left: 0, top: 0, z: 0 });
+/** 浮窗最小可用高度：拖动到视口底部时也不至于被压成一条线 */
+const DERIVATION_WINDOW_MIN_HEIGHT = 120;
+
+/** 每个「衍生技能 / 衍生卡牌」区各一份浮窗状态：是否打开、fixed 坐标、层叠顺序、高度上限 */
+const createDerivationWindowState = () => ({ open: false, left: 0, top: 0, z: 0, maxHeight: 0 });
+
+/** 视口尺寸：取 documentElement 的 client 尺寸，比 innerWidth / innerHeight 更贴近真实可视区 */
+const viewportSize = () => ({
+	width: document.documentElement.clientWidth || window.innerWidth,
+	height: document.documentElement.clientHeight || window.innerHeight,
+});
+
+/** 夹边；视口比内容还小时 min 优先，保证至少贴在起始边 */
+const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
+
+/** 量浮窗的实际尺寸（宽度受 CSS 的 min() 约束，高度受 max-height 约束） */
+function measureDerivationWindow(item, kind) {
+	const el = windowHosts.get(`${item.id}|${kind}`);
+	if (!el) return null;
+	const rect = el.getBoundingClientRect();
+	return { width: rect.width, height: rect.height };
+}
 
 /** 自动发动状态：在 autoskilllist 里表示“不自动发动” */
 const frequentOf = skill => {
@@ -374,22 +449,68 @@ function onDerivationTitleClick(item, kind, event) {
 /**
  * 开 / 关一个衍生浮窗。
  *
- * 位置按「标题文字的左边」算：窗口的**右边缘**贴在标题左边缘左侧 `DERIVATION_WINDOW_GAP` 处，
- * 纵向与标题对齐；算出的坐标再夹回视口内 —— 标题贴边时不会把窗口甩到屏幕外。
+ * 打开后先按**估算**位置渲染，再在 `nextTick` 后按**真实尺寸**重新夹边（见 `placeDerivationWindow`）：
+ * 窗口高度随内容变化（最高 70vh），只看标题坐标定 top 的话，标题靠下时窗口会从屏幕底部伸出去，
+ * 表现出来就是「浮窗不显示」或只剩一条边。
  */
-function toggleDerivationWindow(item, kind, titleEl) {
+async function toggleDerivationWindow(item, kind, titleEl) {
 	const state = item.windows[kind];
 	if (state.open) {
 		state.open = false;
 		return;
 	}
 	const rect = titleEl?.getBoundingClientRect?.();
-	if (rect) {
-		state.left = Math.max(DERIVATION_WINDOW_MARGIN, Math.min(rect.left - DERIVATION_WINDOW_WIDTH - DERIVATION_WINDOW_GAP, window.innerWidth - DERIVATION_WINDOW_WIDTH - DERIVATION_WINDOW_MARGIN));
-		state.top = Math.max(DERIVATION_WINDOW_MARGIN, Math.min(rect.top, window.innerHeight - DERIVATION_WINDOW_TITLE_KEEP));
-	}
+	//记下标题元素：Teleport 后窗口不在 .derivationBox 里了，视口 resize 重排时只能靠它定位
+	setWindowTitle(`${item.id}|${kind}`, titleEl);
+	const viewport = viewportSize();
+	//窗口宽度有 CSS 上限（min(380px, 100vw - 16px)），先用同样的估算值摆一个初值，避免第一帧闪到别处
+	const estimatedWidth = Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
+	state.left = rect ? rect.left - estimatedWidth - DERIVATION_WINDOW_GAP : DERIVATION_WINDOW_MARGIN;
+	state.top = rect ? rect.top : DERIVATION_WINDOW_MARGIN;
+	//上一次打开时按旧位置算过的高度上限要清掉，否则这次会先被压矮再量高度
+	state.maxHeight = 0;
 	state.open = true;
 	bringDerivationWindowToFront(item, kind);
+	await nextTick();
+	placeDerivationWindow(item, kind, titleEl);
+}
+
+/**
+ * 把浮窗摆到标题左边，并**整体**夹进视口。
+ *
+ * 必须在窗口渲染完成后调用：宽度 / 高度取决于实际内容与 CSS 上限，用真实尺寸算，
+ * 才能保证「右边缘贴标题左边 + 上下左右都不出屏」。
+ * `titleEl` 不传时用打开时记下的标题元素（`windowTitles`）—— 视口 resize 后重排走的就是这条路
+ * （窗口已 Teleport 到 `<html>` 下的挂载层，父节点不再是 `.derivationBox`，不能从窗口的 DOM 里找标题）。
+ */
+function placeDerivationWindow(item, kind, titleEl) {
+	const state = item.windows[kind];
+	if (!state.open) return;
+	const el = windowHosts.get(`${item.id}|${kind}`);
+	if (!el) return;
+	//窗口已 Teleport 到 <html> 下的挂载层，父节点不再是 .derivationBox，标题从 windowTitles 里取
+	const title = titleEl || windowTitles.get(`${item.id}|${kind}`) || null;
+	const anchor = title?.isConnected ? title.getBoundingClientRect() : null;
+	if (!anchor) return;
+	const viewport = viewportSize();
+	const rect = el.getBoundingClientRect();
+	const width = rect.width || Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
+	const height = rect.height || 0;
+	//横向：右边缘贴标题左边缘；纵向：尽量与标题顶对齐 —— 两边都夹回视口
+	state.left = clamp(anchor.left - width - DERIVATION_WINDOW_GAP, DERIVATION_WINDOW_MARGIN, viewport.width - width - DERIVATION_WINDOW_MARGIN);
+	state.top = clamp(anchor.top, DERIVATION_WINDOW_MARGIN, viewport.height - height - DERIVATION_WINDOW_MARGIN);
+	//内容再多也只能长到「视口底部」为止（超出由窗口内部滚动），避免事后展开台词又长出屏幕
+	state.maxHeight = Math.max(DERIVATION_WINDOW_MIN_HEIGHT, viewport.height - state.top - DERIVATION_WINDOW_MARGIN);
+}
+
+/** 视口尺寸变化时把已开的浮窗重新摆一遍：窗口按视口定位，尺寸一变就可能露出屏幕 */
+function reflowDerivationWindows() {
+	for (const item of skillItems.value) {
+		if (!item.windows) continue;
+		for (const kind of ["skill", "card"]) {
+			if (item.windows[kind].open) placeDerivationWindow(item, kind);
+		}
+	}
 }
 
 function closeDerivationWindow(item, kind) {
@@ -407,7 +528,13 @@ function bringDerivationWindowToFront(item, kind) {
 function derivationWindowStyle(item, kind) {
 	if (displayMode !== "window") return null;
 	const state = item.windows[kind];
-	return { left: `${state.left}px`, top: `${state.top}px`, zIndex: String(state.z) };
+	return {
+		left: `${state.left}px`,
+		top: `${state.top}px`,
+		zIndex: String(state.z),
+		//打开后由 placeDerivationWindow 按剩余视口高度兜底；0 表示还没算过，交给 CSS 的 max-height
+		maxHeight: state.maxHeight > 0 ? `${state.maxHeight}px` : undefined,
+	};
 }
 
 /**
@@ -425,14 +552,19 @@ function startWindowDrag(event, item, kind) {
 	event.preventDefault();
 	event.stopPropagation();
 	bringDerivationWindowToFront(item, kind);
+	const viewport = viewportSize();
+	//拖拽夹边用窗口的实际宽度，而不是硬编码的 380（CSS 里宽度会随视口缩到 100vw - 16px）
+	const width = measureDerivationWindow(item, kind)?.width || Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
 	const startX = event.clientX;
 	const startY = event.clientY;
 	const originLeft = state.left;
 	const originTop = state.top;
 	const onMove = moveEvent => {
 		//横向允许拖出左边缘一部分（宽窗口在小屏上也能读），但必须留一截在视口里
-		state.left = Math.max(DERIVATION_WINDOW_MIN_VISIBLE - DERIVATION_WINDOW_WIDTH, Math.min(originLeft + (moveEvent.clientX - startX), window.innerWidth - DERIVATION_WINDOW_MIN_VISIBLE));
-		state.top = Math.max(0, Math.min(originTop + (moveEvent.clientY - startY), window.innerHeight - DERIVATION_WINDOW_TITLE_KEEP));
+		state.left = clamp(originLeft + (moveEvent.clientX - startX), DERIVATION_WINDOW_MIN_VISIBLE - width, viewport.width - DERIVATION_WINDOW_MIN_VISIBLE);
+		state.top = clamp(originTop + (moveEvent.clientY - startY), 0, viewport.height - DERIVATION_WINDOW_TITLE_KEEP);
+		//拖得越低可用的高度越小：窗口始终不越过视口底部，超出部分交给内部滚动
+		state.maxHeight = Math.max(DERIVATION_WINDOW_MIN_HEIGHT, viewport.height - state.top - DERIVATION_WINDOW_MARGIN);
 	};
 	const onEnd = () => {
 		window.removeEventListener("pointermove", onMove);
@@ -528,6 +660,9 @@ onMounted(async () => {
 		animation: 150,
 		handle: ".dragHandle",
 	});
+	//视口尺寸变了要重新夹边：浮窗按视口定位，原来的位置可能已经露到屏幕外
+	window.addEventListener("resize", reflowDerivationWindows);
+	window.visualViewport?.addEventListener?.("resize", reflowDerivationWindows);
 	//试听状态只在「本面板的干员」上镜像：别人的试听（配音设置页）不应点亮这里的图标
 	offPreviewChange = whichWayAudio.onPreviewChange(() => {
 		const target = whichWayAudio.getPreviewTarget();
@@ -538,13 +673,22 @@ onMounted(async () => {
 onBeforeUnmount(() => {
 	//关武将卡 / 切面板都会卸载本面板：先把浮窗与拖拽监听收干净
 	closeAllDerivationWindows();
+	window.removeEventListener("resize", reflowDerivationWindows);
+	window.visualViewport?.removeEventListener?.("resize", reflowDerivationWindows);
 	sortable?.destroy?.();
 	sortable = null;
 	cardHosts.clear();
+	windowHosts.clear();
+	windowTitles.clear();
 	offPreviewChange?.();
 	offPreviewChange = null;
 	//面板关掉就没人能再点「停止」了，顺手把还在响的试听停掉（避免离开界面后声音一直循环）
 	whichWayAudio.stopPreviewAudio();
+});
+
+onUnmounted(() => {
+	//浮窗的 DOM 由 Teleport 负责移除；层里空了就把 <html> 下这个容器也删掉
+	releaseDerivationWindowLayer();
 });
 </script>
 
@@ -810,13 +954,15 @@ onBeforeUnmount(() => {
 /* 与内嵌共用同一段 DOM：浮窗只是把承载它的 .derivationBody 从内嵌布局换成 fixed 定位，
    所以条目内部的样式（试听 / 台词 / 自动发动 / 牌面）完全不用再写一份。
    坐标与层级由 :style 写入，宽度、滚动与外观都交给这里。
-   ⚠️ width 必须与脚本里的 DERIVATION_WINDOW_WIDTH 保持一致（脚本靠它算「贴标题左边」的位置）。 */
+   ⚠️ 宽度用 min() 兜住小屏：脚本里 DERIVATION_WINDOW_WIDTH 只是**未渲染前的估算值**，
+      摆位与拖拽夹边都按渲染后的真实尺寸算，改这里不必同步改脚本（改估算值只是少一帧跳动）。 */
 .derivationBody.derivationWindow {
 	position: fixed;
 	display: flex;
 	flex-direction: column;
-	width: 380px;
-	max-height: 70vh;
+	width: min(380px, calc(100vw - 16px));
+	/* 高度上限同时兜住「视口比 70vh 还矮」的极端情况，保证窗口本身不会高过屏幕 */
+	max-height: min(70vh, calc(100vh - 16px));
 	padding: 0 10px 8px;
 	box-sizing: border-box;
 	background-color: rgba(18, 18, 18, 0.94);
