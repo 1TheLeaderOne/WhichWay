@@ -3,6 +3,19 @@ import { Get } from "noname";
 declare module "noname" {
 	interface Get {
 		/**
+		 * 获取当前处于什么阶段
+		 * @param event 传入指定事件，默认当前事件
+		 * @returns 当前阶段
+		 */
+		currentPhase(event?: GameEvent): string | undefined;
+		/**
+		 * 返回牌的点数；点数未知或无法取得时返回 `undefined`。
+		 * 与本体 `get.number` 的取值一致（含 `cardnumber` 的技能修正），只把 `"unsure"` 与 `null` 收敛为 `undefined`。
+		 * @param card 牌对象
+		 * @param player 传入 `false` 时跳过 `cardnumber` 的技能修正
+		 */
+		cardNumber(card: Card | VCard, player?: false | Player): number | undefined;
+		/**
 		 * 获取此牌的目标数（依据 `lib.card[牌名]` 的 `notarget` / `selectTarget` / `filterTarget`）
 		 *
 		 * @param card 牌对象或牌名

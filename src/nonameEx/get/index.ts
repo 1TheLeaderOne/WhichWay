@@ -5,6 +5,29 @@ import { lib, get, Get } from "noname";
  */
 export class GetExt extends Get {
 	/**
+	 * 获取当前处于什么阶段
+	 * @param event 传入指定事件，默认当前事件
+	 * @returns 当前阶段
+	 */
+	currentPhase(event?: GameEvent): string | undefined {
+		return (event ?? get.event())?.getParent("phase", true, true)?.currentPhase;
+	}
+
+	/**
+	 * 返回牌的点数；点数未知或无法取得时返回 `undefined`。
+	 *
+	 * 与本体 {@link get.number} 的取值一致（含 `cardnumber` 的技能修正），只把 `"unsure"`
+	 * 与 `null` 统一收敛成 `undefined`，调用方无需再区分「点数未知」与「取不到点数」。
+	 * @param card 牌对象
+	 * @param player 传入 `false` 时跳过 `cardnumber` 的技能修正
+	 * @returns 点数；点数未知或无法取得时为 `undefined`
+	 */
+	cardNumber(card: Card | VCard, player?: false | Player): number | undefined {
+		const number = get.number(card, player);
+		return typeof number === "number" ? number : undefined;
+	}
+
+	/**
 	 * 获取此牌的目标数。
 	 * 未收录的牌名、或 `notarget` 的牌返回 0；`selectTarget` 为 -1 时返回 Infinity（`toself` 则为 1）。
 	 * @param card 牌对象或牌名
