@@ -1,4 +1,4 @@
-import { game, get, ui } from "noname";
+import { _status, game, get, ui,lib } from "noname";
 import { register } from "../hooks.ts";
 
 /* ================================ 公共工具 ================================ */
@@ -49,7 +49,7 @@ register("char_367_swllow", {
 	skillInfo: {
 		huiliumrfz: {
 			skillName: "回流",
-			info: "当你使用的【杀】结算完毕后，你可以将此牌和响应此牌的所有牌以任意顺序置于牌堆顶或牌堆底，然后你展示牌堆底三张牌，获得其中的红色牌。",
+			info: "当你使用的【杀】结算完毕后，你可以将此牌和响应此牌的所有牌以任意顺序置于牌堆顶或牌堆底，然后你展示牌堆底三张牌，获得其中红色的牌，若你因此获得了伤害类牌，此技能本阶段失效。",
 			skill: {
 				audio: ["作战中1", "作战中2"],
 				trigger: { player: "useCardAfter" },
@@ -88,8 +88,24 @@ register("char_367_swllow", {
 					//然后展示牌堆底三张，获得其中的红色牌；其余按原顺序留在牌堆底
 					const bottom3 = get.bottomCards(3, true) as Card[];
 					if (bottom3.length) await player.showCards(bottom3, "回流：展示牌堆底三张牌");
-					const red = bottom3.filter(card => get.color(card) === "red");
-					if (red.length) await player.gain({ cards: red, animate: "gain2" });
+					const reds = bottom3.filter(card => get.color(card) === "red");
+					if (reds.length){
+						await player.gain({ cards: reds, animate: "gain2" });
+						if(reds.some(card=>get.tag(card,"damage")>0)){
+							player.popup("杯具");
+							player.disableSkill("huiliumrfz",["huiliumrfz"]);
+							const curPhase = get.currentPhase();
+							player.markSkill("huiliumrfz",{
+								name:"回流",
+								content:`·回流${curPhase ? get.translation(curPhase) : "本阶段"}失效`,
+							})
+							player.when({global:lib.phaseName.map(i=>`${i}End`)})
+								.then(async (event,trigger,player)=>{
+									player.enableSkill("huiliumrfz");
+									player.unmarkSkill("huiliumrfz");
+								})
+						}
+					}
 				},
 			},
 		},

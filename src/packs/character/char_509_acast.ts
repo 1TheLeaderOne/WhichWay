@@ -225,6 +225,11 @@ register("char_509_acast", {
 				ai: {
 					order: 7,
 					result: { player: 1 },
+					//让 canSave 认为织法能救人：否则手里没有【桃】/【酒】时，濒死流程根本不会给织法弹出技能提示
+					save: true,
+					skillTagFilter(player, tag, target) {
+						return !zhifaUsed(player);
+					},
 				},
 				group: ["zhifamrfz_respond"],
 				subSkill: {
@@ -234,11 +239,17 @@ register("char_509_acast", {
 						trigger: { player: ["chooseToRespondBegin", "chooseToUseBegin"] },
 						filter(event, player) {
 							if (event.responded || zhifaUsed(player)) return false;
-							// 只处理“响应/打出”类的 chooseToUse，出牌阶段的 chooseToUse 交给主技能
-							if (event.name === "chooseToUse" && event.type !== "respondShan" && event.type !== "respondSha") return false;
+							// 只处理“响应/打出”类的 chooseToUse，出牌阶段的 chooseToUse 交给主技能；
+							// 濒死求桃的 chooseToUse（type="dying"）也要放行——织法可以把选项当【桃】/【酒】使用来自救/救人
+							if (event.name === "chooseToUse" && event.type !== "respondShan" && event.type !== "respondSha" && event.type !== "dying") return false;
 							return zhifaChoices(player, event).length > 0;
 						},
-						check() {
+						check(event, player) {
+							//濒死求桃只救自己或队友（人类仍可自行选择救敌人）
+							if (event.type === "dying") {
+								const dying = (event as any).dying;
+								return dying === player || get.attitude(player, dying) > 0;
+							}
 							return true;
 						},
 						async content(event, trigger, player) {
@@ -246,6 +257,15 @@ register("char_509_acast", {
 							if (!choice) return;
 							zhifaUse(player);
 							const adjust = await zhifaAdjust(player, choice.num);
+							if (trigger.type === "dying") {
+								//濒死求桃：必须把选项牌真正用出去（只伪造 result 不会回复体力，_save 只看体力是否回到 0 以上）
+								const dying = (trigger as any).dying ?? player;
+								await player.useCard(get.autoViewAs({ name: choice.name, isCard: true }), [], [dying]);
+								trigger.untrigger();
+								trigger.set("responded", true);
+								trigger.result = { bool: true, card: { name: choice.name, isCard: true } };
+								return;
+							}
 							const used = await zhifaExtra(player, adjust);
 							if (used) zhifaRewrite(player, choice.num - 1, used);
 							trigger.untrigger();
