@@ -15,6 +15,11 @@ export const WhichWayPopTipsConfig = {
 		info:["AveMujica角色","丰川祥子、若叶睦、祐天寺若麦、三角初华、八幡海铃"],
 		trim:true,
 	},
+	RhodesElite:{
+		name:"精英干员",
+		info:["精英干员","精术髓、精律则、触痕"],
+		trim:true,
+	},
 	centralArea:{
 		name:"中央区",
 		info:"特指本回合进入弃牌堆的牌",

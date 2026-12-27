@@ -1,4 +1,4 @@
-import { lib, game, get, _status } from "noname";
+import { game, get, _status } from "noname";
 import { register } from "../hooks.ts";
 
 /**
@@ -8,7 +8,8 @@ import { register } from "../hooks.ts";
  * - 悯生：体力变化后，把致因实体牌（若仍在中央区）或牌堆顶 X 张牌置入仁区；
  * - 还初：把仁区所有黑色 / 红色牌分别视为无次数限制的【杀】/【桃】使用；
  * - 蕴药：仁区牌非因使用离开时补牌；
- * - 砺石：罗德岛精英干员（RhodesElite）宗族技，令【杀】/【决斗】需要更多响应牌。
+ * - 砥石：罗德岛精英干员（RhodesElite）宗族技，令【杀】/【决斗】需要更多响应牌。
+ *   该宗族技由精术髓统一登记，触痕与精律则直接引用技能 id，不重复注册。
  *
  * “仁”区直接复用无名杀核心的公共区域 `_status.renku`（`toRenku` / `fromRenku`），
  * 上限 6 张、溢出最早进入的牌由核心自动置入弃牌堆，因此无需另建一套区域状态。
@@ -202,17 +203,6 @@ const useHuanchuChoice = async (player: Player, choice: HuanchuChoice): Promise<
 	return true;
 };
 
-/* ================================== 砺石 ================================== */
-
-/** 此牌对应的实体牌数（普通实体牌算 1，转化牌按实际垫入的实体牌数计算） */
-const lishiX = (card: VCard | Card): number => {
-	const cards = (card as any)?.cards;
-	return Array.isArray(cards) && cards.length ? cards.length : 1;
-};
-
-/** 取【杀】/【决斗】当前对目标要求的响应牌数，取已有要求与 X 的较大值，避免覆盖其他宗族技的要求 */
-const raiseRequired = (value: unknown, x: number): number => Math.max(typeof value === "number" ? value : 1, x);
-
 /* ================================== 注册 ================================== */
 
 register("char_510_amedic", {
@@ -221,7 +211,7 @@ register("char_510_amedic", {
 		group: "luomrfz",
 		clans: ["RhodesElite"],
 		hp: 3,
-		skills: ["minshengmrfz", "huanchumrfz", "yunyaomrfz", "lishimrfz"],
+		skills: ["minshengmrfz", "huanchumrfz", "yunyaomrfz", "dishimrfz"],
 		pack: "plotSJZX",
 		llm: "DeepSeek-4.1-Flash",
 	},
@@ -335,60 +325,6 @@ register("char_510_amedic", {
 				async content(event, trigger, player) {
 					const count = Array.isArray((trigger as any).cards) ? (trigger as any).cards.length : 0;
 					if (count > 0) await player.draw(count);
-				},
-			},
-		},
-
-		/* -------------------------------- 砺石 -------------------------------- */
-		lishimrfz: {
-			skillName: "砺石",
-			info: "宗族技，同族角色使用【杀】或【决斗】指定目标后，你可弃一张牌，令响应此牌需X张【闪】/【杀】（X为此牌实体牌数）。",
-			skill: {
-				clanSkill: true,
-				trigger: { global: "useCardToTargeted" },
-				logTarget: "target",
-				filter(event, player) {
-					// 同一张牌只在第一个目标处询问一次，效果作用于全部目标
-					if (!(event as any).isFirstTarget) return false;
-					const card = (event as any).card;
-					if (!card || (card.name !== "sha" && card.name !== "juedou")) return false;
-					const user = (event as any).player;
-					if (!user) return false;
-					// 同族：使用者与技能拥有者有共同宗族（包含自己）
-					if (user !== player && !user.getClans(false).some(clan => player.getClans(false).includes(clan))) return false;
-					if (lishiX(card) <= 1) return false;
-					return player.countDiscardableCards(player, "he") > 0;
-				},
-				check(event, player) {
-					// 同族角色（含自己）用牌时默认发动
-					return (event as any).player === player || get.attitude(player, (event as any).player) > 0;
-				},
-				async cost(event, trigger, player) {
-					const result = await player
-						.chooseToDiscard({ position: "he", prompt: "砺石：弃置一张牌，令此牌需要更多【闪】/【杀】" })
-						.set("prompt2", lib.translate.lishimrfz_info)
-						.set("ai", card => 9 - get.value(card))
-						.forResult();
-					if (result?.bool) event.result = { bool: true, cards: result.cards };
-				},
-				async content(event, trigger, player) {
-					const card = (trigger as any).card;
-					if (!card) return;
-					const x = lishiX(card);
-					const map = (trigger as any).getParent("useCard")?.customArgs;
-					if (!map) return;
-					const targets: Player[] = ((trigger as any).targets?.length ? (trigger as any).targets : [(trigger as any).target]).filter(Boolean);
-					for (const target of targets) {
-						map[target.playerid] ??= {};
-						if (card.name === "sha") {
-							map[target.playerid].shanRequired = raiseRequired(map[target.playerid].shanRequired, x);
-						} else {
-							map[target.playerid].shaReq ??= {};
-							map[target.playerid].shaReq[target.playerid] = raiseRequired(map[target.playerid].shaReq[target.playerid], x);
-						}
-						player.line(target, "green");
-					}
-					game.log(player, "令", card, "需要", get.cnNumber(x), "张", card.name === "sha" ? "【闪】" : "【杀】");
 				},
 			},
 		},
