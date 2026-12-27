@@ -51,64 +51,6 @@ function remapIdsInString(text: string): string {
 	return text.replace(/[A-Za-z0-9_]+/g, word => legacyCharIds[word] ?? word);
 }
 
-/** 递归改写任意 JSON 结构里的旧id（键与字符串值都查表） */
-function deepRemap(node: any): number {
-	if (Array.isArray(node)) {
-		let count = 0;
-		for (let i = 0; i < node.length; i++) {
-			const value = node[i];
-			if (typeof value === "string") {
-				const next = legacyCharIds[value];
-				if (next !== undefined) {
-					node[i] = next;
-					count++;
-				}
-			} else count += deepRemap(value);
-		}
-		return count;
-	}
-	if (!node || typeof node !== "object") return 0;
-	let count = remapKeys(node);
-	for (const key in node) {
-		const value = node[key];
-		//字符串值本身就是id（如 roster[].id）时也要换，换不掉才继续往里钻
-		if (typeof value === "string") {
-			const next = legacyCharIds[value];
-			if (next !== undefined) {
-				node[key] = next;
-				count++;
-			}
-		} else count += deepRemap(value);
-	}
-	return count;
-}
-
-/**
- * 瑰丽理想战役存档的 localStorage key。
- * 这里写死字面量而不去 import GloriousIdeal/state/campaign.ts：那个模块只在开发服务器下加载，
- * 迁移却要在所有环境跑；两边改动时必须同步（SAVE_KEY 在 campaign.ts:24）。
- */
-const GLORIOUS_IDEAL_SAVE_KEY = "gloriousIdeal_campaign_v1";
-
-function migrateGloriousIdeal(): number {
-	let raw: string | null = null;
-	try {
-		raw = localStorage.getItem(GLORIOUS_IDEAL_SAVE_KEY);
-	} catch {
-		return 0;
-	}
-	if (!raw) return 0;
-	try {
-		const data = JSON.parse(raw);
-		const count = deepRemap(data);
-		if (count) localStorage.setItem(GLORIOUS_IDEAL_SAVE_KEY, JSON.stringify(data));
-		return count;
-	} catch (e) {
-		console.error("[WhichWay] 瑰丽理想战役存档迁移失败，已跳过", e);
-		return 0;
-	}
-}
-
 function migrateAudioConfig(save: any): number {
 	const audioConfig = save?.audioConfig;
 	const count = remapKeys(audioConfig?.custom);
@@ -199,8 +141,6 @@ export function migrateLegacyCharIds(): void {
 		if (count) whichWayUtil.saveConfig("whichWay_ConfictedSkin_selectedSkins", selected);
 		return count;
 	});
-
-	step("瑰丽理想", migrateGloriousIdeal);
 
 	game.saveConfig(`extension_WhichWay_${MIGRATED_KEY}`, migratedTo);
 	if (detail.length) console.log(`%c[WhichWay] 旧干员id 存档迁移完成：${detail.join("，")}`, "color:#4a9eff;");

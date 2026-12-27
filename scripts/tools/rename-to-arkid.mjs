@@ -18,7 +18,7 @@
  *      dynamicSkin/illust、audio/{语言}/die
  *   4. audio/{语言}/{技能}_{干员}{序号}.mp3；卡id 由 `${NAME}` 拼出时的 image/card/{卡}_{干员}.png
  *   5. 跨文件引用：src/skin/dynamicConfig.js、src/packs/base/characterDesigner.js、
- *      src/packs/card/**、src/modules/**、src/GloriousIdeal/**、src/updateLog/updateContentCurrent.js
+ *      src/packs/card/**、src/modules/**、src/updateLog/updateContentCurrent.js
  *
  * 刻意不动：
  *   - 技能id / 卡牌id / 势力(group)id：只改「干员id」
@@ -197,7 +197,7 @@ const CROSS_FILES = [
 	"src/modules/data.ts",
 	"src/updateLog/updateContentCurrent.js",
 ].map(p => path.join(ROOT, p));
-const CROSS_DIRS = ["src/packs/card", "src/GloriousIdeal", "src/characterCard", "src/config", "src/audio", "src/skin", "src/poptip", "src/modules", "src/dataManager", "src/tips", "css"].map(p => path.join(ROOT, p));
+const CROSS_DIRS = ["src/packs/card", "src/characterCard", "src/config", "src/audio", "src/skin", "src/poptip", "src/modules", "src/dataManager", "src/tips", "css"].map(p => path.join(ROOT, p));
 const NEVER = ["src/arknight/shcema.js", "src/packs/base/groups.js"].map(p => path.join(ROOT, p));
 
 /** 参与替换的全部源文件：干员文件 + 跨文件目录里的 ts/js/vue（排除 NEVER） */

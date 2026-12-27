@@ -102,18 +102,6 @@ export const whichWayInit = async () => {
 			},
 		},
 
-		//————————————模式：特蕾西娅与瑰丽理想————————————//
-		{
-			name: "gloriousIdeal",
-			optional: true,
-			load: async () => {
-				//仅开发服务器加载
-				if(isViteDevServer() !== true ) return;
-				const { registerGloriousIdealMode } = await import("./GloriousIdeal/index.js");
-				registerGloriousIdealMode();
-			},
-		},
-
 		//————————————模式：旧版恢复（危机合约 / 矢量突破 / 泰拉大典）————————————//
 		// 必须早于引擎构建启动页：lib.config.all.mode 决定轮播里有哪些模式。
 		// optional：单个模式注册失败不应阻断整个扩展的启动。

@@ -22,7 +22,7 @@ const outDir = `../../../apps/core/extension/${info.name}`;
  *
  * 为什么必须删：`emptyOutDir` 只能是 false（见 build 里的注释），也就是说构建从来不清空输出目录，
  * 而发布只是把产物按文件名覆盖过去。chunk 名一旦带 hash，每次构建都是「新增一批、旧的一个不删」，
- * 实测当前 `chunks/` 已堆了 38 个文件（历史上堆过 596 个，同名 `GloriousIdeal-battleOverlay-shared-*` 有 26 份），
+ * 实测当前 `chunks/` 已堆了 38 个文件（历史上堆过 596 个，同名 chunk 历史上曾堆到 26 份），
  * 用户每次更新都在自己机器上多攒一批永远不会再被引用的死文件。
  * 现在 chunk 名固定（同名就地覆盖），本插件只负责回收 hash 时代留下的残留，
  * 以及日后 chunk 改名（模块在 chunk 之间迁移导致 `-shared` 名字变化）产生的孤儿。
