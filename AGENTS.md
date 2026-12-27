@@ -222,8 +222,10 @@ line({ "#lushimrfz1": "……", "#lushimrfz2": "……" }, false);      // 批�
   - **衍生区展示方式**（设置项 `whichWayCharacterCardDerivationDisplay`：`onConfig` 注册在 `src/characterCard/index.ts`，读取在 `src/characterCard/derivationDisplay.ts`）：
     - `inline`（默认）：点「衍生技能 / 衍生卡牌」标题在技能条目下方折叠 / 展开（原行为）；
     - `window`：点标题把**同一份** `.derivationBody` 用 `position: fixed` 定位到「标题文字的左边」，可拖拽（标题栏是手柄）、可关闭（×），坐标夹在视口内。
-    - 浮窗**不另造 DOM、也不挂到 `body`**：复用内嵌那份节点，所以试听 / 台词 / 自动发动 / 牌面全都照常；组件卸载（关武将卡 = `close()`、切面板 = `SkillPanel` 卸载）时窗口随组件一起销毁，`onBeforeUnmount` 再复位开关与拖拽监听。
-    - 改窗口宽度要**同时**改 `DERIVATION_WINDOW_WIDTH` 与 CSS 的 `.derivationBody.derivationWindow { width }`（脚本用它算「贴标题左边」的位置）。
+    - 浮窗**不另造 DOM**：内嵌与浮窗共用那段 `.derivationBody`，浮窗模式只是用 `<Teleport>` 把它移到 `<html>` 下的 `.whichWayDerivationWindowLayer` 再 `position: fixed`。**必须挂 html、不能挂 body**：游戏按界面缩放给 body 加 `transform: scale(...)`（`ui/index.js` 的 `updatez()`），body 里的 fixed 会跟 body 一起缩放 —— 按 `getBoundingClientRect()` 算出的视口坐标再放进 body 坐标系会整体错位，界面缩放不为 1 时窗口会飞出屏幕（表现为「浮窗有时候不显示」）。
+    - 位置在渲染后按**真实尺寸**夹进视口（`placeDerivationWindow`）：标题靠下 / 内容很高时窗口会往上收，保证整扇窗都在可视区（`maxHeight` 兜住底部，超出内部滚动）；视口 `resize` / `visualViewport.resize` 会重排所有已开窗口。
+    - 组件卸载（关武将卡 = `close()`、切面板 = `SkillPanel` 卸载）时窗口随组件一起销毁（`onUnmounted` 释放空的挂载层），`onBeforeUnmount` 复位开关与拖拽监听。
+    - 窗口宽度是 CSS 的 `min(380px, 100vw - 16px)`；`DERIVATION_WINDOW_WIDTH` 只是未渲染前的估算值，摆位与拖拽都按真实尺寸算。
   - **派生技能不走额外的音频初始化**：`derivation` 里可能是**无名杀自带技能或其他扩展的技能**（如 `char_1012_skadi2` 的 `derivation: ["duwu"]` 是黩武），也可能只是展示用途、根本不发音。所以：
     - 本扩展的派生技 → 它的 `audio` 会随 [`initAllAudio` 的技能清单] 正常初始化；
     - 本体 / 其他扩展的派生技 → 直接走引擎自带的 `get.Audio.skill(...)`，**不做任何兜底**；
