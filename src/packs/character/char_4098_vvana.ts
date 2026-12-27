@@ -1,7 +1,10 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
 import { handRule } from "../../tips/rules.ts";
 import { whichWayTips } from "../../tips/index.ts";
+import { isLocalPlayer, recording } from "../../achievement/runtime.ts";
+import { isUnlocked } from "../../achievement/storage.ts";
+import { unlockAchievement } from "../../achievement/unlock.ts";
 
 character("char_4098_vvana", { pack: "legendSJZX", sex: "female", group: "laimrfz", hp: 4, skills: ["zhanjumrfz", "zhuhuomrfz", "yunjiaomrfz"] });
 
@@ -255,3 +258,28 @@ translate({
 characterTitle("char_4098_vvana", "<font color=#efd02a>金盏花</font>");
 
 characterIntro("char_4098_vvana", "薇薇安娜·德罗斯特，莱塔尼亚施彤领选帝侯霍赫贝格家族后裔，前卡西米尔人气竞技骑士。经耀骑士临光举荐，在罗德岛登记为合作干员。</br>擅长使用光影类源石技艺，配以华丽的剑术技巧，能在战场上灵活御敌。驻留本舰期间将为罗德岛提供战术与外勤任务支援。");
+
+addAchievement({
+	id:"sonnet_vvana",
+	name:"十四行诗",
+	condition:"使用薇薇安娜，在一回合内使用的第四和第八张牌押同一韵。",
+	relation:"char_4098_vvana",
+	intro:"So long lives this, and this gives life to thee.",
+	skill:{
+		trigger:{
+			player:"useCardAfter"
+		},
+		filter(event, player, name, indexedData) {
+			let histories = player.getAllHistory("useCard");
+			if(histories.length<8) return false;
+			if(!recording() || !isLocalPlayer(player)) return false;
+			if(game.me.name !== "char_4098_vvana" || isUnlocked("sonnet_vvana")) return false;
+			const [fourth,eighth] = [histories[3].card,histories[7].card];
+			if([fourth,eighth].some(i=>i===undefined)) return false;
+			return get.is.yayun(get.name(fourth)!,get.name(eighth)!);
+		},
+		async content(event,trigger,player){
+			unlockAchievement("sonnet_vvana");
+		},
+	},
+})
