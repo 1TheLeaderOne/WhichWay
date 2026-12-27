@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, damageStat, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_248_mgllan", { pack: "legendSJZX", sex: "female", group: "lymrfz", hp: 3, skills: ["kanchamrfz", "longtengmrfz"] });
 
@@ -377,3 +378,25 @@ translate({
 characterIntro("char_248_mgllan", "麦哲伦，莱茵生命实验室外勤专员，在合作协议的作用下，暂计划以罗德岛为据点，开始新一轮的探索活动。擅长操控高度模块化无人机，因地制宜进行攻击或支援友军。");
 
 characterTitle("char_248_mgllan","探索者");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "shengshengbuximrfz",
+	name: "生生不息",
+	image: "ext:WhichWay/image/gloryroad/shengshengbuxi_mrfz.png",
+	condition: "在身份模式使用麦哲伦在一局游戏中发动3次【勘查】且于一回合内造成至少5点伤害",
+	relation: "char_248_mgllan",
+	order: 11,
+	skill: {
+		trigger: { player: "phaseEnd" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_248_mgllan" || isUnlocked("shengshengbuximrfz")) return false;
+			if (event.player !== player) return false;
+			return player.countMark("kanchamrfz") >= 3 && damageStat(player) >= 5;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("shengshengbuximrfz");
+		},
+	},
+});

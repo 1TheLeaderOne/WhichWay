@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("shuangwangmrfz", { pack: "plotSJZX",
 			sex: "female",
@@ -346,3 +347,72 @@ translate({
 characterTitle("shuangwangmrfz", "<font color='#00008b'>千年之愿</font>");
 
 characterIntro("shuangwangmrfz", "或许我们能走向不同的结局...");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "gongmaiqianchaomrfz",
+	name: "功迈前朝",
+	image: "ext:WhichWay/image/gloryroad/gongmaiqianchao_mrfz.png",
+	condition: "使用特蕾西娅&特雷西斯获得技能【大同】。",
+	intro: "巴别塔的理想不会停歇",
+	relation: "shuangwangmrfz",
+	order: 19,
+	skill: {
+		//【将倾】给【大同】走的是 player.addSkill("datongmrfz")，不会经过 player.changeSkills，
+		//所以只挂 changeSkillsAfter 永远不会触发（旧版这两条成就就是这么「死」的）。
+		//这里补两个时机轮询：本技能带 lastDo，phaseUseBegin 会排在【将倾】结算完之后，
+		//因此一获得【大同】当回合就能判定；phaseEnd 兜底（【大同】也可能被别处补上）。
+		trigger: { player: ["changeSkillsAfter", "phaseUseBegin", "phaseEnd"] },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player)) return false;
+			if (player.name !== "shuangwangmrfz" || isUnlocked("gongmaiqianchaomrfz")) return false;
+			if (event.player !== player) return false;
+			return player.hasSkill("datongmrfz");
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("gongmaiqianchaomrfz");
+		},
+	},
+});
+
+addAchievement({
+	id: "guililixiangmrfz",
+	name: "瑰丽理想",
+	image: "ext:WhichWay/image/gloryroad/guililixiang_mrfz.png",
+	condition: "使用特蕾西娅&特雷西斯在身份模式中作为主公时，场上存在6个忠臣。",
+	intro: "如有博施于民，而能济众，何如？可谓仁乎？",
+	relation: "shuangwangmrfz",
+	order: 20,
+	skill: {
+		//旧版里还列了 playercontrol —— 现版本引擎没有这个事件，永远不会触发，已剔除
+		trigger: {
+			player: [
+				"chooseToUseBegin",
+				"chooseToRespondBegin",
+				"chooseToDiscardBegin",
+				"chooseToCompareBegin",
+				"chooseButtonBegin",
+				"chooseCardBegin",
+				"chooseTargetBegin",
+				"chooseCardTargetBegin",
+				"chooseControlBegin",
+				"chooseBoolBegin",
+				"choosePlayerCardBegin",
+				"discardPlayerCardBegin",
+				"gainPlayerCardBegin",
+				"chooseToMoveBegin",
+				"chooseToPlayBeatmapBegin",
+				"chooseToGiveBegin",
+			],
+		},
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "shuangwangmrfz" || isUnlocked("guililixiangmrfz")) return false;
+			if (player.identity !== "zhu" || event.player !== player) return false;
+			return game.countPlayer((current: any) => current.identity === "zhong") >= 6;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("guililixiangmrfz");
+		},
+	},
+});

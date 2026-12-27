@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_4009_irene", { pack: "legendSJZX", sex: "female", group: "yimrfz", hp: 3, skills: ["zhidengmrfz", "shenpanmrfz", "liechaomrfz"] });
 
@@ -33,8 +34,8 @@ skill({
 			game.asyncDraw(targets);
 
 			//成就
-			if (!player.storage._sjzxAch_denghuoweimingmrfz) player.storage._sjzxAch_denghuoweimingmrfz = 0;
-			if (targets.length >= 2) player.storage._sjzxAch_denghuoweimingmrfz++;
+			if (!player.storage._WhichWayAchSkill_denghuoweimingmrfz) player.storage._WhichWayAchSkill_denghuoweimingmrfz = 0;
+			if (targets.length >= 2) player.storage._WhichWayAchSkill_denghuoweimingmrfz++;
 		},
 	},
 	shenpanmrfz: {
@@ -167,3 +168,25 @@ translate({
 characterIntro("char_4009_irene", "艾丽妮，前伊比利亚审判官，大审判官达里奥的学生。对伊比利亚历史、律法、人文地理等知识十分了解。在“愚人号”事件后，辞去审判官职务，经凯尔希亲自推荐，现以审判庭信使的身份与罗德岛签订合作协议，为应对来自海洋的威胁而做准备。");
 
 characterTitle("char_4009_irene","审判之火");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "denghuoweimingmrfz",
+	name: "灯火微明",
+	image: "ext:WhichWay/image/gloryroad/denghuoweiming_mrfz.png",
+	condition: "在身份模式使用艾丽妮在一局游戏中发动过3次【执灯】且每次至少有两名其他角色因此摸牌",
+	relation: "char_4009_irene",
+	order: 13,
+	skill: {
+		trigger: { player: "zhidengmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_4009_irene" || isUnlocked("denghuoweimingmrfz")) return false;
+			if (event.player !== player) return false;
+			return (player.storage?._WhichWayAchSkill_denghuoweimingmrfz || 0) >= 3;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("denghuoweimingmrfz");
+		},
+	},
+});

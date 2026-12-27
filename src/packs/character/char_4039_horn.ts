@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro, dynamicTranslate } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, dynamicTranslate, addAchievement } from "../hooks.ts";
+import { sameCampTeammates, isDead } from "../../achievement/helpers.ts";
 
 character("char_4039_horn", { pack: "legendSJZX", sex: "female", group: "weimrfz", hp: 4, skills: ["xuezhanmrfz", "dunpaomrfz", "biaohaomrfz"] });
 
@@ -241,5 +242,21 @@ dynamicTranslate({
 	},
 	biaohaomrfz(player) {
 		return "蓄力技（<font color=#e00500>" + player.countMark("charge") + "</font>/4），出牌阶段限两次，你可以弃置一张带有伤害类标签的牌，然后你增加一点蓄力值；你可以按照下列规则消耗蓄力值：①：消耗1点蓄力值，视为使用一张【杀】；②：出牌阶段，消耗4点蓄力值，视为使用三张【杀】和一张【万箭齐发】，然后失去3点体力。";
+	},
+});
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "duzouqumrfz",
+	name: "独奏曲",
+	image: "ext:WhichWay/image/gloryroad/duzouqu_mrfz.png",
+	condition: "使用号角于身份模式胜利（内奸除外）且胜利时队友均死亡",
+	relation: "char_4039_horn",
+	order: 16,
+	check(result: any) {
+		const me = game.me;
+		if (result !== true || me.name !== "char_4039_horn" || me.identity === "nei") return false;
+		const teammates = sameCampTeammates(me);
+		return !isDead(me) && teammates.length > 0 && teammates.every(teammate => isDead(teammate));
 	},
 });

@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 
 character("char_4134_cetsyr", { pack: "legendSJZX", sex: "female", group: "luomrfz", hp: 3, skills: ["duanzhangmrfz", "chenaimrfz", "canxiangmrfz"] });
@@ -363,3 +364,27 @@ characterTitle("char_4134_cetsyr", "<font color=#00868B>文明的存续</font>")
 
 characterIntro("char_4134_cetsyr", "特蕾西娅，卡兹戴尔移动城市的建立者，卡兹戴尔军事委员会创始人之一，巴别塔组织的创立者，曾是卡兹戴尔的最高领袖。执政期间，她致力于推进医疗、教育、城市基础建设等事业，多次带领萨卡兹击退了外敌的入侵，并且在外交工作中颇有建树。后于卡兹戴尔与维多利亚的战争中身亡。<br>该人事档案留存在罗德岛人事部封存的资料库中。");
 
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "juebushiyanmrfz",
+	name: "绝不食言",
+	image: "ext:WhichWay/image/gloryroad/juebushiyan_mrfz.png",
+	intro: "一份与罗德岛继续同行的承诺，这是现在的她唯一能给予你的东西。你知道她一定会践行诺言。",
+	hidden: true,
+	relation: "char_4134_cetsyr",
+	order: 2,
+	skill: {
+		trigger: { player: "duanzhangmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_4134_cetsyr" || isUnlocked("juebushiyanmrfz")) return false;
+			if (event.player !== player) return false;
+			const linked = player.storage?.duanzhangmrfz;
+			if (!Array.isArray(linked)) return false;
+			return linked.some((target: any) => target && target.name === "char_1037_amiya3");
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("juebushiyanmrfz");
+		},
+	},
+});

@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_4117_ray", { pack: "legendSJZX", sex: "female", group: "leimrfz", hp: 3, skills: ["shaobanmrfz", "tankuangmrfz"] });
 
@@ -185,3 +186,25 @@ translate({
 characterIntro("char_4117_ray", "莱伊，雷姆必拓人，无稳定职业，较常从事在雷姆必拓被称为“探井人”的矿井安保工作。偶遇故地重游的阿米娅、博士与暴行后，主动申请加入罗德岛。现作为罗德岛驻舰干员参与各类安保、战斗及勘探任务。");
 
 characterTitle("char_4117_ray","探矿者");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "kuangkuangkuangmrfz",
+	name: "哐哐哐",
+	image: "ext:WhichWay/image/gloryroad/kuangkuangkuangmrfz.png",
+	condition: "使用莱伊在身份局击杀提丰",
+	intro: "你知道满配丰神，暖好机，不触发天赋的丰神二技能打一个0-2重的小兵DPS是多少吗？",
+	relation: "char_4117_ray",
+	order: 6,
+	skill: {
+		trigger: { source: "die" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_4117_ray" || isUnlocked("kuangkuangkuangmrfz")) return false;
+			return event.source === player && event.player?.name === "char_2012_typhon";
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("kuangkuangkuangmrfz");
+		},
+	},
+});

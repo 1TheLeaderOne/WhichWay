@@ -9,7 +9,7 @@
  * 拿到的旧引用会永远停在解锁前的快照上。
  */
 import { whichWayUtil } from "../utill.js";
-import { ACHIEVEMENT_IDS } from "./data.ts";
+import { listAchievementIds } from "./registry.ts";
 
 /** 存档键（落盘为 extension_WhichWay_achievements） */
 export const ACHIEVEMENT_STORAGE_KEY = "achievements";
@@ -60,7 +60,7 @@ export function getAchievementState(): AchievementState {
 export function ensureAchievementStorage(): AchievementState {
 	const record = getAchievementState();
 	let changed = false;
-	for (const id of ACHIEVEMENT_IDS) {
+	for (const id of listAchievementIds()) {
 		if (record[id] !== true && record[id] !== false) {
 			record[id] = false;
 			changed = true;
@@ -97,12 +97,12 @@ export function unlock(id: string): boolean {
 /** 已解锁数量 */
 export function unlockedCount(): number {
 	const record = getAchievementState();
-	return ACHIEVEMENT_IDS.filter(id => record[id] === true).length;
+	return listAchievementIds().filter(id => record[id] === true).length;
 }
 
 /** 成就总数 */
 export function totalCount(): number {
-	return ACHIEVEMENT_IDS.length;
+	return listAchievementIds().length;
 }
 
 /**

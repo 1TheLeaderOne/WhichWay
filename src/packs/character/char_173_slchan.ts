@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_173_slchan", { pack: "epicSJZX", sex: "female", group: "xiemrfz", hp: 4, skills: ["lingdingmrfz", "yabengmrfz"] });
 
@@ -64,3 +65,27 @@ translate({
 characterIntro("char_173_slchan", "崖心，谢拉格出身，现罗德岛干员。攀岩与登山方面的专家，能熟练使用各种攀爬工具。现于罗德岛接受矿石病治疗。");
 
 characterTitle("char_173_slchan","登山者");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "naishuaiwangmrfz",
+	name: "耐摔王",
+	image: "ext:WhichWay/image/gloryroad/naishuaiwang_mrfz.png",
+	intro: "<b><i>It's been a long day without you frend~</i></b>",
+	hidden: true,
+	relation: "char_173_slchan",
+	order: 1,
+	skill: {
+		trigger: { player: "yabengmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_173_slchan" || isUnlocked("naishuaiwangmrfz")) return false;
+			if (event.player !== player) return false;
+			return player.countMark("_WhichWayAchSkill_naishuaiwangmrfz") < 3;
+		},
+		async content(event, trigger, player) {
+			player.addMark("_WhichWayAchSkill_naishuaiwangmrfz", 1, false);
+			if (player.countMark("_WhichWayAchSkill_naishuaiwangmrfz") >= 3) unlockAchievement("naishuaiwangmrfz");
+		},
+	},
+});

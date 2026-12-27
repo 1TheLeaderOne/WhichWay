@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { sameCampTeammates, isDead } from "../../achievement/helpers.ts";
 
 character("char_1034_jesca2", { pack: "legendSJZX", sex: "female", group: "gemrfz", hp: 4, skills: ["yijiemrfz", "fuhuangmrfz"] });
 
@@ -275,3 +276,18 @@ translate({
 characterIntro("char_1034_jesca2", "杰西卡·布林雷，因私人原因离开黑钢基地后，选择去往拓荒地，成为了一名治安官。现作为当地办事处的合作干员为罗德岛提供帮助与支持。");
 
 characterTitle("char_1034_jesca2","未曾风化");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "huizhangmrfz",
+	name: "徽章",
+	image: "ext:WhichWay/image/gloryroad/huizhang_mrfz.png",
+	condition: "使用涤火杰西卡胜利一局（内奸除外）且你和队友均未阵亡",
+	relation: "char_1034_jesca2",
+	order: 10,
+	check(result: any) {
+		const me = game.me;
+		if (result !== true || me.name !== "char_1034_jesca2" || me.identity === "nei") return false;
+		return !isDead(me) && sameCampTeammates(me).every(teammate => !isDead(teammate));
+	},
+});

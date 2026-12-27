@@ -1,4 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { addAchievement } from "../hooks.ts";
+import baseAchievements from "./achievement.ts";
 import { groupData } from "./groups.js";
 import { whichWayUtil } from "../../utill.js";
 import dynamicTranslate from "./translate/dynamicTranslate.js";
@@ -22,6 +24,12 @@ class WhichWayCharacterPack {
 	 */
 	async init() {
 		this.initTranslate();
+
+		// 批量注册与具体干员无关的成就（对象存储：key 为 id，value 为其余字段；value 里没有 id 时用 key 补上）
+		for (const [key, value] of Object.entries(baseAchievements)) {
+			addAchievement({ ...value, id: value.id ?? key } as any);
+		}
+
 
 		const packs = [];
 

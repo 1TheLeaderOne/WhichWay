@@ -1,6 +1,7 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { whichWayTips } from "../../tips/index.ts";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_2012_typhon", { pack: "legendSJZX", sex: "female", hp: 4, group: "samrfz", skills: ["lieqiongmrfz", "tifengmrfz_lieshimrfz"] });
 
@@ -144,3 +145,25 @@ translate({
 characterTitle("char_2012_typhon", "<font color=2942BA>永恒狩猎</font>");
 
 characterIntro("char_2012_typhon", "提丰，活跃于萨米的萨卡兹，以猎人自居，对萨米的自然环境和潜在威胁有着充足的知识储备和应对技巧。现应干员麦哲伦邀请与罗德岛进行合作，协助罗德岛在萨米及无尽冰原地区的事务。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "huhuhumrfz",
+	name: "呼呼呼",
+	image: "ext:WhichWay/image/gloryroad/huhuhumrfz.png",
+	condition: "使用提丰在身份局击杀莱伊",
+	intro: "怎么会有攻击范围跟dick一样的干员？",
+	relation: "char_2012_typhon",
+	order: 5,
+	skill: {
+		trigger: { source: "die" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_2012_typhon" || isUnlocked("huhuhumrfz")) return false;
+			return event.source === player && event.player?.name === "char_4117_ray";
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("huhuhumrfz");
+		},
+	},
+});

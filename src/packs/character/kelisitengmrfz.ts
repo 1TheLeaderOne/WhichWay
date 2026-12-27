@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement, noteZhuAtGameStart, getZhuAtGameStart, isDead } from "../../achievement/helpers.ts";
 
 character("kelisitengmrfz", { pack: "plotSJZX",
 			sex: "female",
@@ -416,3 +417,53 @@ translate({
 characterTitle("kelisitengmrfz", "<font color=#DC143C>先驱者</font>");
 
 characterIntro("kelisitengmrfz", "摘自PRTS的梗概</br>克里斯滕·莱特，莱茵生命总辖构件科主任兼联合创始人，特里蒙理工大学高能物理博士，出身于著名的莱特家族。塞雷娅称呼其为“总辖”。</br>与塞雷娅是大学同学，又是最要好的朋友，心有灵犀，互相认为对方是唯一理解自己的人。两人一拍即合，一同创建了莱茵生命。但在炎魔事件后，克丽斯腾被塞雷娅指出其行为越过了她的底线，导致塞雷娅与克丽斯腾决裂，离开莱茵生命。</br>359号基地事件期间，斐尔迪南企图架空克丽斯腾的权力，但在塞雷娅与克丽斯腾的磋商下，斐尔迪南的图谋最终失败。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "FTLmrfz",
+	name: "FasterThanLight",
+	image: "ext:WhichWay/image/gloryroad/FTL_mrfz.png",
+	intro: "<b><i>‘无需先祖预示，吾辈自会探索深空’</i></b>",
+	hidden: true,
+	relation: "kelisitengmrfz",
+	order: 0,
+	skill: {
+		trigger: { player: "poqiongmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player)) return false;
+			if (player.name !== "kelisitengmrfz" || isUnlocked("FTLmrfz")) return false;
+			if (event.player !== player) return false;
+			//【破穹】content 开头就把 lose 置 0；读不到数字说明这次结算没跑完，不能算「失败不足三次」
+			return typeof event.lose === "number" && event.lose < 3;
+		},
+		async content(event, trigger, player) {
+			const roll = get.isLuckyStar(player) ? 0.1 : Math.random();
+			if (roll < 0.2) unlockAchievement("FTLmrfz");
+		},
+	},
+});
+
+addAchievement({
+	id: "zongxiazhiyuanmrfz",
+	name: "总辖之愿",
+	image: "ext:WhichWay/image/gloryroad/zongxiazhiyuan_mrfz.png",
+	condition: "使用克丽斯腾作为主公开局，在自己死亡的情况下获得胜利",
+	intro: "晚安，克里斯滕。",
+	relation: "kelisitengmrfz",
+	order: 14,
+	skill: {
+		trigger: { global: "gameStart" },
+		filter(event: any, player: any) {
+			if (!recording() || !inIdentityMode()) return false;
+			if (isUnlocked("zongxiazhiyuanmrfz")) return false;
+			return player.identity === "zhu";
+		},
+		async content(event, trigger, player) {
+			noteZhuAtGameStart(player);
+		},
+	},
+	check(result: any) {
+		const me = game.me;
+		return result === true && me.name === "kelisitengmrfz" && isDead(me) && getZhuAtGameStart() === me;
+	},
+});

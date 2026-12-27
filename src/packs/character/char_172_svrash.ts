@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_172_svrash", { pack: "legendSJZX", sex: "male", group: "xiemrfz", hp: 4, skills: ["xuebianmrfz", "tonghemrfz"] });
 
@@ -405,3 +406,25 @@ translate({
 characterIntro("char_172_svrash", "银灰，谢拉格军阀，喀兰贸易公司董事长，希瓦艾什家族现任族长。在经济贸易、国际政治、外交手腕与战术策划上有独到见解。于罗德岛的部分行动中提供战略支援。鉴于其实际目的不明、合作态度暧昧等理由，建议在交流中持保守态度以杜绝额外风险。");
 
 characterTitle("char_172_svrash", "变革之风");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "nancaiderenmrfz",
+	name: "难猜的人",
+	image: "ext:WhichWay/image/gloryroad/nancaideren_mrfz.png",
+	condition: "在身份模式使用银灰在一局游戏中因【雪变】造成两次伤害",
+	relation: "char_172_svrash",
+	order: 12,
+	skill: {
+		trigger: { player: "xuebianmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_172_svrash" || isUnlocked("nancaiderenmrfz")) return false;
+			if (event.player !== player) return false;
+			return player.countMark("xuebianmrfz") >= 2;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("nancaiderenmrfz");
+		},
+	},
+});

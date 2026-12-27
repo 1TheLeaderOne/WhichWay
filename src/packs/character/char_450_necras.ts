@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, eventTargets, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_450_necras", { pack: "legendSJZX", sex: "female", group: "weimrfz", hp: 4, skills: ["yizhamrfz", "kumianmrfz"] });
 
@@ -229,3 +230,26 @@ translate({
 characterTitle("char_450_necras", "<font color='#8b008b'>何以丕平</font>");
 
 characterIntro("char_450_necras", "死芒，本名爱布拉娜·都柏林，前“深池”领袖，该组织现已不复存在。在谨慎权衡之后，罗德岛有条件地同意与其建立一定程度的合作关系。经医疗部、人事部和博士共同确认，死芒的所有档案移入高权限资料库。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "heyipipingmrfz",
+	name: "何以丕平",
+	image: "ext:WhichWay/image/gloryroad/heyipipingmrfz.png",
+	condition: "使用爱布拉娜在身份局对反贼或焰影苇草发动一次【造王】",
+	intro: "冠冕，由丕平之手成就永恒。律法，由先王之智缔造太平。所以，若你继承的冠冕无法遮蔽风雨，你遵循的旧制不能滋养大地——你也当回到源头，继续追寻。觅一方基石、一束麦穗、一曲颂歌……即使那只是一枚铜币、一道龟裂的纹章，与一段被遗忘的箴言。",
+	relation: "char_450_necras",
+	order: 7,
+	skill: {
+		trigger: { player: "olzaowangAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_450_necras" || isUnlocked("heyipipingmrfz")) return false;
+			if (event.player !== player) return false;
+			return eventTargets(event).some(target => target && (target.identity === "fan" || target.name === "char_1020_reed2"));
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("heyipipingmrfz");
+		},
+	},
+});

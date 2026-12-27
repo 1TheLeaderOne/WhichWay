@@ -618,3 +618,7 @@ export const {
 	pendingRun,
 	registerExecute
 } = packHooks;
+
+// ===== 成就注册 API（干员模块与 packs/base/achievement.ts 统一从 hooks.ts 引入） =====
+export { addAchievement } from "../achievement/registry.ts";
+export type { AchievementInput, AchievementEntry, AchievementEntryWithSkill } from "../achievement/registry.ts";

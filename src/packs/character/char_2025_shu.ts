@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_2025_shu", { pack: "legendSJZX", sex: "female", group: "suimrfz", hp: 3, skills: ["kenyemrfz", "heyingmrfz", "rancuimrfz"] });
 
@@ -369,3 +370,25 @@ translate({
 characterTitle("char_2025_shu", "<font color=#42b983>百谷长青</font>");
 
 characterIntro("char_2025_shu", "黍，炎国农业天师，天师府授业天师。曾于炎国北部农业基地大荒城从事农业研究多年且已有丰富的科研成果。现因访问亲属，以访客身份暂驻罗德岛。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "baiguchangqingmrfz",
+	name: "百谷长青",
+	image: "ext:WhichWay/image/gloryroad/baiguchangqingmrfz.png",
+	condition: "使用黍在身份局在一回合内发动至少三次【垦野】",
+	relation: "char_2025_shu",
+	order: 8,
+	skill: {
+		trigger: { player: "kenyemrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_2025_shu" || isUnlocked("baiguchangqingmrfz")) return false;
+			if (event.player !== player) return false;
+			return player.getHistory("useSkill", (evt: any) => evt.skill === "kenyemrfz").length >= 3;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("baiguchangqingmrfz");
+		},
+	},
+});

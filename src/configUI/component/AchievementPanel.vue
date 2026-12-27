@@ -18,27 +18,13 @@
 
 		<div class="achSectionTitle">已获得蚀刻章（{{ unlockedList.length }}）</div>
 		<div class="achGrid">
-			<div v-for="item in unlockedList" :key="item.id" class="achievementBox" :class="{ hiddenBox: item.hidden }" :title="tooltip(item)">
-				<div class="achImage"><img :src="imageOf(item)" :alt="item.name" /></div>
-				<div class="achInfo">
-					<div class="achName">{{ displayName(item) }}</div>
-					<div v-if="item.condition" class="achCondition">{{ item.condition }}</div>
-					<div v-for="(line, index) in introOf(item)" :key="index" class="achIntro">{{ line }}</div>
-					<div v-if="charName(item)" class="achChar">{{ charName(item) }}</div>
-				</div>
-			</div>
+			<AchievementCard v-for="item in unlockedList" :key="item.id" :item="item" :unlocked="true" />
 			<div v-if="!unlockedList.length" class="achEmpty">{{ query ? "没有匹配的已解锁成就" : "还没有获得任何蚀刻章" }}</div>
 		</div>
 
 		<div class="achSectionTitle">未获得蚀刻章（{{ lockedList.length }}）</div>
 		<div class="achGrid">
-			<div v-for="item in lockedList" :key="item.id" class="achievementBox lockedBox" :title="tooltip(item)">
-				<div class="achImage"><img :src="lockedImageUrl" alt="" /></div>
-				<div class="achInfo">
-					<div class="achName">{{ displayName(item) }}</div>
-					<div class="achCondition">{{ lockedCondition(item) }}</div>
-				</div>
-			</div>
+			<AchievementCard v-for="item in lockedList" :key="item.id" :item="item" :unlocked="false" />
 			<div v-if="!lockedList.length" class="achEmpty">{{ query ? "没有匹配的未解锁成就" : "全部蚀刻章已收集完毕" }}</div>
 		</div>
 	</div>
@@ -55,7 +41,8 @@
  */
 import { computed, onMounted, ref } from "vue";
 import { get } from "noname";
-import { ACHIEVEMENTS, ACHIEVEMENT_IDS, LOCKED_IMAGE, getAchievementImageUrl, getAchievementPlainIntro, resolveAchievementAsset } from "../../achievement/data.ts";
+import AchievementCard from "../../achievement/AchievementCard.vue";
+import { listAllAchievements, getAchievementPlainIntro } from "../../achievement/data.ts";
 import { ensureAchievementStorage, isAchievementEnabled, unlockedCount, totalCount } from "../../achievement/storage.ts";
 
 const emit = defineEmits(["loaded"]);
@@ -67,8 +54,6 @@ const total = totalCount();
 const state = ensureAchievementStorage();
 const unlockedTotal = unlockedCount();
 const percent = total ? Math.round((unlockedTotal / total) * 100) : 0;
-
-const lockedImageUrl = resolveAchievementAsset(LOCKED_IMAGE);
 
 const query = ref("");
 
@@ -85,33 +70,6 @@ const charName = item => {
 	return name && name !== item.relation ? name : "";
 };
 
-/** 展示名：旧版用 『』 包一层；隐藏成就未解锁时只给占位 */
-const displayName = item => {
-	if (!isUnlockedItem(item) && item.hidden) return "『???』";
-	const name = plain(item.name);
-	return name.startsWith("『") ? name : `『${name}』`;
-};
-
-/** 未解锁条件：隐藏成就不剧透 */
-const lockedCondition = item => (item.hidden ? "这是一个隐藏成就" : plain(item.condition || ""));
-
-const imageOf = item => (isUnlockedItem(item) ? getAchievementImageUrl(item.id) : lockedImageUrl);
-
-const introOf = item => (isUnlockedItem(item) ? getAchievementPlainIntro(item) : []);
-
-/**
- * 卡片 title 提示。
- * 隐藏成就未解锁时只能用占位文案：旧版没有 tooltip，直接照抄真实名字/条件
- * 会让「悬停一下」就把隐藏成就剧透干净。
- */
-const tooltip = item => {
-	if (!isUnlockedItem(item) && item.hidden) return "『???』\n这是一个隐藏成就";
-	const lines = [plain(item.name)];
-	if (item.condition) lines.push(plain(item.condition));
-	if (isUnlockedItem(item)) lines.push(...getAchievementPlainIntro(item));
-	return lines.join("\n");
-};
-
 /** 搜索：名称 / id / 条件 / 文案 / 关联干员名，全部按纯文本小写匹配 */
 const matches = item => {
 	const keyword = query.value.trim().toLowerCase();
@@ -123,8 +81,8 @@ const matches = item => {
 	return hay.includes(keyword);
 };
 
-/** 按展示顺序（ACHIEVEMENT_IDS）分成已解锁 / 未解锁两组 */
-const allItems = ACHIEVEMENT_IDS.map(id => ACHIEVEMENTS[id]).filter(Boolean);
+/** 按展示顺序（注册表排序）分成已解锁 / 未解锁两组 */
+const allItems = listAllAchievements().filter(Boolean);
 
 const unlockedList = computed(() => allItems.filter(item => state[item.id] && matches(item)));
 const lockedList = computed(() => allItems.filter(item => !state[item.id] && matches(item)));
@@ -216,6 +174,10 @@ onMounted(() => emit("loaded"));
 }
 
 .achProgressBar {
+	/* 引擎 layout.css 有全局 `div { display: inline-block }`：行内块会被父级行盒基线往下推，
+	   进度条从 8px 高的轨道里掉出去被 overflow: hidden 裁掉（只剩 1px 可见）。
+	   必须显式 display: block 才能贴住轨道顶部并让 width 百分比正确生效。 */
+	display: block;
 	height: 100%;
 	background: linear-gradient(90deg, #1ac2fd, #7ce0b0);
 	transition: width 0.3s ease-out;
@@ -245,75 +207,6 @@ onMounted(() => emit("loaded"));
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 	gap: 10px;
-}
-
-.achievementBox {
-	display: flex;
-	gap: 10px;
-	padding: 10px;
-	min-height: 104px;
-	box-sizing: border-box;
-	border: 1px solid rgba(120, 200, 255, 0.55);
-	border-radius: 4px;
-	background-color: rgba(0, 0, 0, 0.55);
-}
-
-.hiddenBox {
-	border-color: #e8c860;
-	background-color: rgba(70, 58, 18, 0.55);
-}
-
-.lockedBox {
-	border-color: rgba(200, 90, 90, 0.6);
-	opacity: 0.85;
-}
-
-.achImage {
-	width: 76px;
-	height: 84px;
-	flex-shrink: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.achImage img {
-	max-width: 100%;
-	max-height: 100%;
-	object-fit: contain;
-}
-
-.achInfo {
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-}
-
-.achName {
-	font-family: dy_sjzx, sans-serif;
-	font-size: 16px;
-	font-weight: bold;
-	color: #ffffff;
-}
-
-.achCondition {
-	font-size: 12px;
-	line-height: 1.4;
-	color: #a9d7ff;
-}
-
-.achIntro {
-	font-family: yuanli, sans-serif;
-	font-size: 12px;
-	line-height: 1.4;
-	color: #dedede;
-}
-
-.achChar {
-	font-size: 11px;
-	color: #9f9f9f;
 }
 
 .achEmpty {

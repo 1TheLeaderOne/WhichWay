@@ -17,7 +17,8 @@
  * 即可；也可显式调用 registerAchievements()（幂等）。
  */
 import { onConfig, onContent, onPrecontent, onSetDev } from "../hooks/index.js";
-import { ACHIEVEMENT_IDS, getAchievement } from "./data.ts";
+import { getAchievement, listAllAchievementIds } from "./data.ts";
+import { addAchievement } from "./registry.ts";
 import {
 	ACHIEVEMENT_ENABLED_KEY,
 	ensureAchievementStorage,
@@ -59,8 +60,10 @@ function registerAchievementConfig(): void {
 
 /** 对外暴露的成就接口（开发者模式挂到 window.whichWayAchievement） */
 export const whichWayAchievement = {
-	/** 成就 id 列表（顺序同展示顺序） */
-	ids: ACHIEVEMENT_IDS,
+	/** 成就 id 列表（顺序同展示顺序；getter 以反映注册表提交后的顺序） */
+	get ids() {
+		return listAllAchievementIds();
+	},
 	/** 取成就数据 */
 	get: getAchievement,
 	/** 成就系统是否开启 */
@@ -76,6 +79,8 @@ export const whichWayAchievement = {
 	reset: resetAchievements,
 	/** 注册入口（幂等） */
 	register: registerAchievements,
+	/** 注册一条成就（仅模块顶层声明式调用；提交后调用会抛错） */
+	add: addAchievement,
 };
 
 /**
@@ -102,8 +107,8 @@ export function registerAchievements(): boolean {
 		fn: () => {
 			resetSettlementState();
 			ensureAchievementStorage();
-			if (!isAchievementEnabled()) return;
-			registerAchievementSkills();
+			// 按当前开关与联机状态同步：启动 → 挂载成就技能并安装结算覆写；未启动 → 卸载技能（不写入 lib.skill）
+			if (!registerAchievementSkills()) return;
 			installAchievementSettlement();
 		},
 	});
@@ -127,8 +132,9 @@ export function registerAchievements(): boolean {
 //模块被 import 时即完成注册
 registerAchievements();
 
-export { ACHIEVEMENTS, getAchievement, ACHIEVEMENT_IDS, LOCKED_IMAGE, UNLOCK_POPUP_IMAGE, UNLOCK_SOUND } from "./data.ts";
+export { getAchievement, listAllAchievements, listAllAchievementIds, LOCKED_IMAGE, UNLOCK_POPUP_IMAGE, UNLOCK_SOUND } from "./data.ts";
+export { addAchievement } from "./registry.ts";
 export { ACHIEVEMENT_STORAGE_KEY, ACHIEVEMENT_ENABLED_KEY, ensureAchievementStorage, isAchievementEnabled, isUnlocked, unlock, unlockedCount, totalCount, resetAchievements } from "./storage.ts";
-export { ACHIEVEMENT_SKILLS, ACHIEVEMENT_SKILL_IDS, registerAchievementSkills } from "./skills.ts";
+export { registerAchievementSkills } from "./skills.ts";
 export { installAchievementSettlement, resetSettlementState, noteZhuAtGameStart, identityRecordCount } from "./settlement.ts";
 export { unlockAchievement } from "./unlock.ts";

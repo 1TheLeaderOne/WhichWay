@@ -8,13 +8,15 @@
  * 这里改成串行：显示一条 → 自动消失 / 点击 → 间隔 260ms → 下一条。
  *
  * 挂载点为什么是 document.documentElement：游戏按「界面缩放」给 <body> 加 transform: scale(...)，
- * body 里的 position: fixed 会跟 body 一起缩放，右下角坐标会整体错位（详见
- * src/characterCard/panels/SkillPanel.vue 顶部浮窗注释）。挂到 <html> 下才是真正的视口坐标系。
+ * body 里的 position: fixed 会跟 body 一起缩放、固定坐标会整体错位（详见
+ * src/characterCard/panels/SkillPanel.vue 顶部浮窗注释）。挂到 <html> 下才是真正的视口坐标系；
+ * 提示组件再按 game.documentZoom 自行换算并缩放到旧版的右上角位置（right: 0; top: 100px）。
  */
-import { createApp, type App } from "vue";
+import type { App } from "vue";
+import { _status } from "noname";
 import { getAchievement, resolveAchievementAsset, UNLOCK_SOUND } from "./data.ts";
 import { isAchievementEnabled, isUnlocked, unlock } from "./storage.ts";
-import AchievementUnlock from "./AchievementUnlock.vue";
+
 
 /** 待展示的成就 id 队列 */
 const queue: string[] = [];
@@ -74,11 +76,11 @@ function closeCurrent(): void {
 	app = null;
 	currentApp.unmount();
 	if (layer) layer.innerHTML = "";
-	window.setTimeout(showNext, NEXT_DELAY_MS);
+	window.setTimeout(() => void showNext(), NEXT_DELAY_MS);
 }
 
-/** 展示队列里的下一条 */
-function showNext(): void {
+/** 展示队列里的下一条（Vue 组件按需加载，避免 packs chunk 静态引入 Vue 运行时） */
+async function showNext(): Promise<void> {
 	const id = queue.shift();
 	if (!id) {
 		showing = false;
@@ -93,6 +95,7 @@ function showNext(): void {
 	}
 	showing = true;
 	playUnlockSound();
+	const [{ createApp }, { default: AchievementUnlock }] = await Promise.all([import("vue"), import("./AchievementUnlock.vue")]);
 	app = createApp(AchievementUnlock, { achievement: info, onClose: closeCurrent });
 	app.mount(ensureLayer());
 }
@@ -114,11 +117,15 @@ export function unlockAchievement(id: string): boolean {
 	if (isUnlocked(id)) return false;
 	if (!unlock(id)) return false;
 	queue.push(id);
-	if (!showing) showNext();
+	if (!showing) void showNext();
 	return true;
 }
 
 /** 当前排队中（含正在展示）的成就数量，供调试与设置页提示用 */
 export function pendingUnlockCount(): number {
 	return queue.length + (showing ? 1 : 0);
+}
+/** 成就是否处于“启动”状态：开关开启且非联机模式（联机时只展示、不加载技能） */
+export function isAchievementActive(): boolean {
+	return isAchievementEnabled() && !_status.connectMode;
 }

@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_4139_papyrs", { pack: "epicSJZX", sex: "female", group: "samrfz", hp: 3, skills: ["lanjuanmrfz", "xinglumrfz"] });
 
@@ -231,3 +232,28 @@ translate({
 characterTitle("char_4139_papyrs", "<font color=#DC143C>读万卷致千里</font>");
 
 characterIntro("char_4139_papyrs", "莎草，本名阿娜特，曾任萨尔贡法尔贾万达巴德博物馆的代理馆长，怀揣着游历大地这一理想的她，在经历了博物馆的变故后踏上巡游大地的旅程。现以“莎草”为代号，作为外勤干员与罗德岛驻萨尔贡办事处展开合作，为罗德岛在当地的历史研究活动提供理论支持和指导。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "bolangujuanmrfz",
+	name: "博览古卷",
+	image: "ext:WhichWay/image/gloryroad/bolangujuan_mrfz.png",
+	condition: "使用莎草在身份模式中【览卷】至少记录了27个内容",
+	relation: "char_4139_papyrs",
+	order: 17,
+	skill: {
+		trigger: { player: "lanjuanmrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_4139_papyrs" || isUnlocked("bolangujuanmrfz")) return false;
+			if (event.player !== player) return false;
+			const record = player.storage?.lanjuanmrfz;
+			if (!record || typeof record !== "object") return false;
+			const count = Object.values(record).reduce((sum: number, list: any) => sum + (Array.isArray(list) ? list.length : 0), 0);
+			return count >= 27;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("bolangujuanmrfz");
+		},
+	},
+});

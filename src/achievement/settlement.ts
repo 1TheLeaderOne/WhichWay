@@ -1,25 +1,28 @@
 /**
- * src/achievement/settlement.ts —— 结算类成就（game.over 覆写）
+ * src/achievement/settlement.ts —— 结算类成就的统一执行器
  *
- * 对应旧版 content.js 173-268 的「成就检测」段：6 条成就里
- * win100 / lose120 / 无根之雨 / 徽章 / 独奏曲 / 总辖之愿都是在游戏结束时判定的。
- *
- * 覆写约定（与旧版一致）：
- * 1. **先调用原函数再判定** —— 原 game.over 末尾会 game.addRecord(resultbool)，
- *    战绩要先把本局记进去，第 100 胜才能在本局结束时就解锁；
- * 2. 只包一层（installed 标志），避免重复进入 content 钩子时一层层套娃；
- * 3. 旧代码里的明显 bug 不照抄，见下面各条注释。
+ * 6 条结算类成就（win100 / lose120 / 无根之雨 / 徽章 / 独奏曲 / 总辖之愿）的判定条件
+ * 已经随成就数据迁到各自的 check 字段（见 packs/base/achievement.ts 与对应干员文件）。
+ * 这里只保留：
+ * 1. game.over 覆写：先调原函数（让本局战绩先进 lib.config.gameRecord，第 100 胜才能当场解锁），
+ *    再对当前已注册、且带 check 的成就逐个求值；一局只判一次；
+ * 2. 供成就 check 复用的统计/存活/阵营辅助函数（identityRecordCount / sameCampTeammates / isDead 等）；
+ * 3. 安装幂等（installed 标志）与跨局状态复位（转发 runtime.ts）。
  */
 import { _status, game, lib } from "noname";
 import { isAchievementEnabled, isUnlocked } from "./storage.ts";
 import { unlockAchievement } from "./unlock.ts";
+import { listAchievements } from "./registry.ts";
+import {
+	getZhuAtGameStart,
+	hasSettledThisGame,
+	markSettledThisGame,
+	noteZhuAtGameStart,
+	resetAchievementRuntimeState,
+} from "./runtime.ts";
 
-/** 本局是否已经判过结算（game.over 可能被调用多次，重复判定会重复弹窗） */
-let settledThisGame = false;
-
-/** 本局开局时的主公：判定「作为主公开局」用玩家对象而不是身份字面量，
- * 因为中途可能被【造王】换掉身份 */
-let zhuAtGameStart: any = null;
+export { noteZhuAtGameStart };
+export { getZhuAtGameStart };
 
 /** game.over 是否已经被本模块包过 */
 let installed = false;
@@ -27,19 +30,18 @@ let installed = false;
 /** 原始 game.over（排错用） */
 let originalOver: any = null;
 
-/** 记录开局主公（由 _sjzxAch_zongxiazhiyuanmrfz 技能在 gameStart 调用） */
-export function noteZhuAtGameStart(player: any): void {
-	zhuAtGameStart = player;
-}
-
 /** 每局开始时复位 */
 export function resetSettlementState(): void {
-	settledThisGame = false;
-	zhuAtGameStart = null;
+	resetAchievementRuntimeState();
+}
+
+/** 名字沿用旧导出 */
+export function resetSettlementRuntime(): void {
+	resetSettlementState();
 }
 
 /** 身份 → 阵营：主公与忠臣同阵营（旧版直接比身份字面量，主公永远找不到队友） */
-function identityCamp(identity: string): string {
+export function identityCamp(identity: string): string {
 	switch (identity) {
 		case "zhu":
 		case "zhong":
@@ -55,18 +57,18 @@ function identityCamp(identity: string): string {
 }
 
 /** 场上 + 阵亡的所有角色 */
-function allPlayers(): any[] {
+export function allPlayers(): any[] {
 	return [...(game.players ?? []), ...(game.dead ?? [])];
 }
 
 /** 同一阵营的其他角色 */
-function sameCampTeammates(me: any): any[] {
+export function sameCampTeammates(me: any): any[] {
 	const camp = identityCamp(me.identity);
 	return allPlayers().filter(current => current !== me && identityCamp(current.identity) === camp);
 }
 
 /** 是否已阵亡 */
-function isDead(player: any): boolean {
+export function isDead(player: any): boolean {
 	if (!player) return false;
 	if (typeof player.isDead === "function") return player.isDead();
 	return (game.dead ?? []).includes(player);
@@ -99,44 +101,23 @@ export function identityRecordCount(kind: "win" | "lose"): number {
 }
 
 /**
- * 结算判定。
+ * 结算判定：逐个执行当前已注册成就的 check。
  * @param result game.over 的第一个参数（身份局单机是布尔值：true 胜 / false 负）
  */
 function checkSettlement(result: any): void {
-	if (settledThisGame) return;
-	settledThisGame = true;
+	if (hasSettledThisGame()) return;
+	markSettledThisGame();
 	if (!isAchievementEnabled() || _status.connectMode) return;
 	if (lib.config.mode !== "identity") return;
-	const me = game.me;
-	if (!me) return;
-
-	// ———— 胜场 / 败场 ————
-	//旧版写的是 if (whitherHelm.GameDataTotal("win", "identity"))：GameDataTotal 返回的是「场数」，
-	//当成布尔用正好等于「≥1 场就解锁」，与展示条件「累计100场/120场」完全不符。这里按场数比较。
-	if (identityRecordCount("win") >= 100) unlockAchievement("win100mrfz");
-	if (identityRecordCount("lose") >= 120) unlockAchievement("lose120mrfz");
-
-	// ———— 无根之雨：缪尔赛思作为内奸获胜 ————
-	if (result === true && me.name === "char_249_mlyss" && me.identity === "nei" && !isUnlocked("wugenzhiyumrfz")) {
-		unlockAchievement("wugenzhiyumrfz");
-	}
-
-	// ———— 徽章：涤火杰西卡获胜且自己与队友都活着 ————
-	if (result === true && me.name === "char_1034_jesca2" && me.identity !== "nei" && !isUnlocked("huizhangmrfz")) {
-		if (!isDead(me) && sameCampTeammates(me).every(teammate => !isDead(teammate))) unlockAchievement("huizhangmrfz");
-	}
-
-	// ———— 独奏曲：号角获胜时队友全灭 ————
-	//旧版这段有两个 bug：①循环条件用 game.players.length 却索引 game.dead（数组更短时 undefined.identity 直接 TypeError）；
-	//②判的是「没有队友阵亡」，与展示条件「队友均死亡」相反。这里按展示条件重写。
-	if (result === true && me.name === "char_4039_horn" && me.identity !== "nei" && !isUnlocked("duzouqumrfz")) {
-		const teammates = sameCampTeammates(me);
-		if (!isDead(me) && teammates.length > 0 && teammates.every(teammate => isDead(teammate))) unlockAchievement("duzouqumrfz");
-	}
-
-	// ———— 总辖之愿：克丽斯腾开局主公、自己死亡仍获胜 ————
-	if (result === true && me.name === "kelisitengmrfz" && !isUnlocked("zongxiazhiyuanmrfz")) {
-		if (isDead(me) && zhuAtGameStart === me) unlockAchievement("zongxiazhiyuanmrfz");
+	if (!game.me) return;
+	for (const achievement of listAchievements()) {
+		if (typeof achievement.check !== "function") continue;
+		if (isUnlocked(achievement.id)) continue;
+		try {
+			if (achievement.check(result)) unlockAchievement(achievement.id);
+		} catch (error) {
+			console.error(`[WhichWay][成就] 结算判定出错：${achievement.id}`, error);
+		}
 	}
 }
 

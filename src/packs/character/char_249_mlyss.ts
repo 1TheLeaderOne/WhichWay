@@ -1,5 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
 
 character("char_249_mlyss", { pack: "legendSJZX", sex: "female", group: "lymrfz", hp: 3, skills: ["yuanliumrfz", "shuilingmrfz", "xinjingshuimrfz"] });
 
@@ -186,3 +186,17 @@ translate({
 characterTitle("char_249_mlyss", "<font color=#6575f1>孑然水灵</font>");
 
 characterIntro("char_249_mlyss", "缪尔赛思，莱茵生命生态科主任，哥伦比亚生命科学与环境科学领域专家，在特里蒙事件中与罗德岛取得联系，后与罗德岛签订长期合作条款，与生物工程研究室开展多项联合科研项目，并作为先锋干员参与相关作战任务。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "wugenzhiyumrfz",
+	name: "无根之雨",
+	image: "ext:WhichWay/image/gloryroad/wugenzhiyu_mrfz.png",
+	condition: "使用缪尔赛思作为内奸获得一局游戏的胜利",
+	relation: "char_249_mlyss",
+	order: 9,
+	check(result: any) {
+		const me = game.me;
+		return result === true && me.name === "char_249_mlyss" && me.identity === "nei";
+	},
+});

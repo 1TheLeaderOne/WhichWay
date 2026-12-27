@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_4142_laios", { pack: "epicSJZX", sex: "male", group: "othermrfz", hp: 4, skills: ["shijianmrfz", "shimomrfz"] });
 
@@ -158,3 +159,33 @@ translate({
 characterTitle("char_4142_laios", '<font color="#8b008b">迷宫魔物专家</font>');
 
 characterIntro("char_4142_laios", "莱欧斯，莱欧斯小队的队长，拥有丰富的“迷宫”（注：我们也不知道所谓“迷宫”到底是什么）探索经验。虽然充满谜团，但是莱欧斯的贡献毋庸置疑。在执行野外任务时，他总能为罗德岛提供不少作战帮助。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "mowuzhuanjiamrfz",
+	name: "魔物专家",
+	image: "ext:WhichWay/image/gloryroad/mowuzhuanjiamrfz_mrfz.png",
+	condition: "使用莱欧斯在身份模式中【识魔】记录所有基本牌和普通锦囊牌",
+	relation: "char_4142_laios",
+	order: 18,
+	skill: {
+		trigger: { player: "shimomrfzAfter" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_4142_laios" || isUnlocked("mowuzhuanjiamrfz")) return false;
+			if (event.player !== player) return false;
+			const record = player.storage?.shimomrfz;
+			if (!record || typeof record !== "object") return false;
+			const names = Object.keys(record);
+			if (!names.length) return false;
+			//旧版这里写的是 needs.isSubset(...)：非无名杀本体的 API，由本扩展 src/nonameEx/jsExt/ArrayExt.js 补的，
+			//语义就是 every(includes)；不依赖原型注入，直接写 every 更稳。
+			const pile = Array.isArray(lib.inpile) ? lib.inpile : [];
+			const needs = pile.filter((name: string) => ["basic", "trick"].includes(get.type2(name)));
+			return needs.length > 0 && needs.every((name: string) => names.includes(name));
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("mowuzhuanjiamrfz");
+		},
+	},
+});

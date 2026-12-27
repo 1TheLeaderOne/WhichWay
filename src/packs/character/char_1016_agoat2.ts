@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_1016_agoat2", { pack: "legendSJZX", sex: "female", group: "laimrfz", hp: 3, skills: ["lvmengmrfz", "rechenmrfz"] });
 
@@ -335,3 +336,26 @@ translate({
 characterTitle("char_1016_agoat2", "<font color=#DC143C>登山者</font>");
 
 characterIntro("char_1016_agoat2", "艾雅法拉，火山学家，天灾信使。近年参与拍摄多部火山纪录片，并参与撰写出版火山相关书籍。现于罗德岛继续接受治疗，并视需求参与包括天灾研究在内的多项活动。");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "yesezhongdediyibumrfz",
+	name: "夜色中的第一步",
+	image: "ext:WhichWay/image/gloryroad/yesezhongdediyibu.png",
+	condition: "使用纯烬艾雅法拉在一回合内使用至少八张牌。",
+	intro: ["地幔缓慢移动，岩石与大地彼端的岩石碰撞，","它们相隔数百公里，却有着同一种炽热的生命。","经过漫长的黑暗，它们迎来辉煌的一瞬。 "],
+	relation: "char_1016_agoat2",
+	order: 21,
+	skill: {
+		trigger: { player: "phaseEnd" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player)) return false;
+			if (player.name !== "char_1016_agoat2" || isUnlocked("yesezhongdediyibumrfz")) return false;
+			if (event.player !== player) return false;
+			return player.getHistory("useCard").length >= 8;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("yesezhongdediyibumrfz");
+		},
+	},
+});

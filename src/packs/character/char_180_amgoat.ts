@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, addAchievement } from "../hooks.ts";
+import { recording, isLocalPlayer, inIdentityMode, damageStat, isUnlocked, unlockAchievement } from "../../achievement/helpers.ts";
 
 character("char_180_amgoat", { pack: "legendSJZX", sex: "female", group: "laimrfz", hp: 3, skills: ["qingyanmrfz", "luanhuomrfz", "dianranmrfz"] });
 
@@ -191,3 +192,25 @@ translate({
 characterIntro("char_180_amgoat", "艾雅法拉，火山学家，天灾信使。于高等源石技艺、高能量法术释放等领域展现出了卓越的天赋。现于罗德岛接受治疗，同时为罗德岛提供天灾研究、环境观察与评估、危险地形航行保障等相关服务。");
 
 characterTitle("char_180_amgoat", "学者之心");
+
+// ———— 光荣之路成就 ————
+addAchievement({
+	id: "huoshanmrfz",
+	name: "火山",
+	image: "ext:WhichWay/image/gloryroad/huoshan_mrfz.png",
+	condition: "使用艾雅法拉于身份模式在一回合内造成至少5点伤害",
+	relation: "char_180_amgoat",
+	order: 15,
+	skill: {
+		trigger: { player: "phaseEnd" },
+		filter(event: any, player: any) {
+			if (!recording() || !isLocalPlayer(player) || !inIdentityMode()) return false;
+			if (player.name !== "char_180_amgoat" || isUnlocked("huoshanmrfz")) return false;
+			if (event.player !== player) return false;
+			return damageStat(player) >= 5;
+		},
+		async content(event, trigger, player) {
+			unlockAchievement("huoshanmrfz");
+		},
+	},
+});

@@ -1,31 +1,29 @@
 <template>
-	<div class="achUnlock" @click="handleClose" @mouseenter="pause" @mouseleave="resume">
-		<div class="achUnlockBanner" :style="bannerStyle"></div>
-		<div class="achUnlockContent">
-			<img class="achUnlockEmblem" :src="imageUrl" :alt="achievement.name" />
-			<div class="achUnlockBody">
-				<div class="achUnlockName">{{ achievement.name }}</div>
-				<div class="achUnlockText">{{ description }}</div>
-			</div>
+	<div class="achUnlock" :style="rootStyle" @click="handleClose" @mouseenter="pause" @mouseleave="resume">
+		<img class="achUnlockEmblem" :src="imageUrl" :alt="displayName" />
+		<div class="achUnlockBody">
+			<div class="achUnlockLabel">获得蚀刻章：</div>
+			<div class="achUnlockName">{{ displayName }}</div>
 		</div>
-		<div class="achUnlockHint">点击关闭</div>
 	</div>
 </template>
 
 <script setup>
 /**
- * 成就解锁弹窗（Vue3）。
+ * 成就解锁提示（Vue3）。
  *
- * 只负责画一张卡片：数据、排队、音效、挂载容器都在 ../unlock.ts 里。
+ * 只负责画一张提示条：数据、排队、音效、挂载容器都在 ../unlock.ts 里。
  * 位置由外层（unlock.ts）的挂载层决定 —— 挂载层在 <html> 下，
  * 因为游戏会按界面缩放给 <body> 加 transform，body 里的 position: fixed 会跟着缩放错位。
  *
- * 版式说明：旧版把 200×50 的「获得蚀刻章」横幅整张拉伸成卡片背景，再把成就名压在上面，
- * 横幅自带的标题字和成就名会叠在一起（看起来就是「文字糊成一团」）。这里把横幅裁成顶部
- * 一条装饰带（只露蓝色标题条），内容区独立排布，两者不再互相遮挡。
+ * 版式（对齐旧版 ShowGetAch 的位置与需求图示）：
+ * - 画面右上角，贴右边缘（right: 0），距顶部 100px（按界面缩放换算）；
+ * - 左侧是成就蚀刻章（icon），右侧两行：灰色「获得蚀刻章：」+ 成就名；
+ * - 旧版「及其它X枚蚀刻章」一行不需要（这里本来就要展示全部成就）。
  */
 import { computed, onBeforeUnmount, onMounted } from "vue";
-import { UNLOCK_POPUP_IMAGE, getAchievementImageUrl, getAchievementPlainIntro, resolveAchievementAsset } from "./data.ts";
+import { game } from "noname";
+import { getAchievementImageUrl } from "./data.ts";
 
 const props = defineProps({
 	/** 成就数据（AchievementUnlock 只管展示） */
@@ -39,14 +37,22 @@ const AUTO_CLOSE_MS = 6000;
 
 const imageUrl = computed(() => getAchievementImageUrl(props.achievement.id));
 
-/** 横幅底图（只用于顶部装饰带，见下面 .achUnlockBanner 的裁剪说明） */
-const bannerStyle = computed(() => ({ backgroundImage: `url("${resolveAchievementAsset(UNLOCK_POPUP_IMAGE)}")` }));
+/** 成就名可能带 <font> 之类的标签，展示只取纯文本；与设置页一致用 『』 包裹 */
+const displayName = computed(() => {
+	const name = String(props.achievement.name ?? "").replace(/<[^>]+>/g, "");
+	return name.startsWith("『") ? name : `『${name}』`;
+});
 
-/** 优先展示文案（旧版 tooltip 同口径：有 intro 用 intro，没有才用 condition） */
-const description = computed(() => {
-	const intro = getAchievementPlainIntro(props.achievement).join(" ");
-	if (intro) return intro;
-	return typeof props.achievement.condition === "string" ? props.achievement.condition : "";
+/**
+ * 定位与缩放。
+ *
+ * 旧版把提示直接 append 到 <body>（受 body 的 scale(zoom) 影响），写的是 right: 0; top: 100px。
+ * 现在挂在 <html> 下不受 body transform 影响，因此手动按 game.documentZoom 换算：
+ * 视觉 top = 100px × zoom，整体以右上角为原点等比缩放，保证与旧版/界面缩放后的位置一致。
+ */
+const rootStyle = computed(() => {
+	const zoom = Number(game?.documentZoom) || 1;
+	return { top: `${100 * zoom}px`, transform: `scale(${zoom})` };
 });
 
 let timer = null;
@@ -72,55 +78,41 @@ onBeforeUnmount(clearTimer);
 </script>
 
 <style scoped>
-/* 引擎 layout.css 的全局 `div { position: absolute; display: inline-block }` 会把弹窗内部
-   的横幅 / 内容区 / 文案一起抽成绝对定位（宽度塌成 0、文字叠在一起），这里统一恢复普通流；
-   需要绝对定位的 .achUnlockHint 用更高特异性单独写回。 */
+/* 引擎 layout.css 的全局 `div { position: absolute; display: inline-block }` 会把提示条内部
+   的文字块一起抽成绝对定位，这里统一恢复普通流。 */
 .achUnlock div {
 	position: static;
 }
 
 .achUnlock {
 	position: fixed;
-	right: 24px;
-	bottom: 24px;
-	width: 380px;
+	right: 0;
+	/* top 由 script 的 rootStyle 按界面缩放给出（100px × zoom） */
+	top: 100px;
+	transform-origin: top right;
+	display: flex;
+	align-items: center;
+	gap: 10px;
 	box-sizing: border-box;
-	display: block;
+	min-width: 220px;
+	max-width: 320px;
+	padding: 10px 16px 10px 10px;
 	overflow: hidden;
-	border: 1px solid rgba(120, 200, 255, 0.5);
-	border-radius: 6px;
-	background-color: rgba(10, 14, 22, 0.92);
-	box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+	border-left: 2px solid rgba(120, 200, 255, 0.65);
+	border-radius: 6px 0 0 6px;
+	background: linear-gradient(90deg, rgba(12, 16, 24, 0.94), rgba(12, 16, 24, 0.82));
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
 	cursor: pointer;
 	z-index: 30;
-	animation: achUnlockIn 0.28s ease-out;
-}
-
-/* 横幅裁成顶部装饰带：背景按宽度缩放（200×50 → 380×95），只露最上面的标题条 */
-.achUnlockBanner {
-	display: block;
-	width: 100%;
-	height: 32px;
-	background-repeat: no-repeat;
-	background-position: center top;
-	background-size: 100% auto;
-	border-bottom: 1px solid rgba(120, 200, 255, 0.25);
-}
-
-.achUnlockContent {
-	display: flex;
-	align-items: flex-start;
-	gap: 12px;
-	padding: 10px 12px 12px;
+	animation: achUnlockFade 0.28s ease-out;
 }
 
 .achUnlockEmblem {
-	width: 64px;
-	height: 64px;
+	width: 60px;
+	height: 60px;
 	flex-shrink: 0;
 	object-fit: contain;
-	margin-top: -22px;
-	filter: drop-shadow(0 0 6px rgba(120, 200, 255, 0.55));
+	filter: drop-shadow(0 0 6px rgba(120, 200, 255, 0.35));
 }
 
 .achUnlockBody {
@@ -128,44 +120,31 @@ onBeforeUnmount(clearTimer);
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 2px;
 	color: #ffffff;
+}
+
+.achUnlockLabel {
+	font-size: 13px;
+	line-height: 1.35;
+	letter-spacing: 0.5px;
+	color: #a9adb6;
 }
 
 .achUnlockName {
 	font-family: dy_sjzx, sans-serif;
-	font-size: 18px;
+	font-size: 20px;
 	font-weight: bold;
-	line-height: 1.25;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	line-height: 1.3;
 	color: #ffffff;
+	word-break: break-word;
 }
 
-.achUnlockText {
-	font-size: 12px;
-	line-height: 1.45;
-	max-height: 52px;
-	overflow: hidden;
-	color: rgba(255, 255, 255, 0.86);
-}
-
-.achUnlock .achUnlockHint {
-	position: absolute;
-	right: 10px;
-	bottom: 5px;
-	font-size: 10px;
-	color: rgba(255, 255, 255, 0.45);
-}
-
-@keyframes achUnlockIn {
+@keyframes achUnlockFade {
 	from {
-		transform: translateY(24px);
 		opacity: 0;
 	}
 	to {
-		transform: translateY(0);
 		opacity: 1;
 	}
 }
