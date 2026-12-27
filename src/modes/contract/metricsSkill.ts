@@ -24,7 +24,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return this.level > 0 && !event.contaminatePlusTriggered;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.contaminatePlusTriggered = true;
 			game.log(player, "因为", "#g【合约指标】，", "#b活性源石风暴", "流失的体力值+1");
 			trigger.num++;
@@ -40,7 +40,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.isSide() && this.level > 0 && !event.covertOperationsTriggered;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.covertOperationsTriggered = true;
 			let level = lib.skill.covertOperations.level;
 			let prompt = "【合约指标】:请令一名友方角色受到一点伤害";
@@ -64,7 +64,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return !player.isSide() && this.level > 0;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			player.changeHujia();
 		},
 	},
@@ -79,7 +79,7 @@ const primevalSkills: any = {
 			if (event.name === "damage") return true;
 			return this.level > 0 && !player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			if (trigger.name === "damage") {
 				player.addTempSkill("dexterous_damaged", { global: "roundStart" });
 			} else {
@@ -105,7 +105,7 @@ const primevalSkills: any = {
 				filter(event: any, player: any) {
 					return !player.isSide() && player.name === "boss_lingzhangmrfz" && this.level > 1;
 				},
-				async content(event: any, trigger: any, player: any) {
+				async content(event, trigger, player) {
 					player.addSkill("tianbian");
 				},
 			},
@@ -121,7 +121,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return !player.isSide() && player.name === "boss_hunlingwoliumrfz" && this.level > 0;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			player.maxHp += 1;
 			player.hp += 1;
 			game.log(player, "因为", "#g【合约指标】", "将体力值和体力上限调整至", player.hp);
@@ -144,7 +144,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.name === "boss_aiguozhemrfz" && this.level > 0 && player.influencedTyphoon();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.num++;
 			game.log(player, "因为", "#g【合约指标】", "造成的伤害+1");
 		},
@@ -158,7 +158,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.name === "boss_aiguozhemrfz" && this.level > 0;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			player.maxHp += 1;
 			player.hp += 1;
 			game.log(player, "因为", "#g【合约指标】", "将体力值和体力上限调整至", player.hp);
@@ -171,7 +171,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.name === "boss_aiguozhemrfz" && this.level > 0 && player.influencedTyphoon();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			let card = game.createCard("zhangba", "spade", 1);
 			if (!player.storage.synthesis_destroy) player.storage.synthesis_destroy = [];
 			player.storage.synthesis_destroy.add(card);
@@ -197,7 +197,7 @@ const primevalSkills: any = {
 			return false;
 		},
 		// 旧版是无 步骤 标签的 Step Content（单个 step），这里改为 Async Content
-		content: async function (event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			var cards = [];
 			var storage = player.storage.synthesis_destroy;
 			for (var i of trigger.cards) {
@@ -218,7 +218,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return this.level > 0 && !event.stormLethalTriggered;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.stormLethalTriggered = true;
 			game.typhoon.setRange(game.typhoon.range + 1);
 			game.log("因为", "#g【合约指标】", "#b活性源石风暴", "影响范围+1");
@@ -231,7 +231,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return this.level > 0 && !player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.num += 2;
 			game.log(player, "因为", "#g【合约指标】", "摸牌阶段额定摸牌数+2");
 		},
@@ -245,7 +245,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return this.level >= 1 && !event.banSkillTagTriggered;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.banSkillTagTriggered = true;
 			let banSkillTag = ["persevereSkill"].concat(lib.skill.dispatch.level > 1 ? ["juexingji"] : []);
 			game.metricsBuff.banSkillTag.add(...banSkillTag);
@@ -263,7 +263,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.dataset.position == 0 && this.level >= 2;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			game.restRound++;
 			game.log("因为", "#g【合约指标】", "友方角色休整轮数+1");
 		},
@@ -274,7 +274,7 @@ const primevalSkills: any = {
 				filter(event: any, player: any) {
 					return player.isSide() && this.level >= 3;
 				},
-				async content(event: any, trigger: any, player: any) {
+				async content(event, trigger, player) {
 					player.die();
 					game.log(player, "因为", "#g【合约指标】", "跳过濒死阶段");
 				},
@@ -286,7 +286,7 @@ const primevalSkills: any = {
 				filter(event: any, player: any) {
 					return player.isSide() && this.level >= 1;
 				},
-				async content(event: any, trigger: any, player: any) {
+				async content(event, trigger, player) {
 					player.hujia = 0;
 					trigger.cancel();
 					game.log(player, "因为", "#g【合约指标】", "护甲始终为0");
@@ -301,7 +301,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			["equip2"].concat(this.level === 1 ? [] : ["equip4"]).forEach((item: string) => {
 				player.disableEquip(item);
 			});
@@ -316,7 +316,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return [2, 3].includes(this.level) && player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			trigger.num--;
 			game.log(player, "因为", "#g【合约指标】", "摸牌阶段额定摸牌数-1");
 		},
@@ -327,7 +327,7 @@ const primevalSkills: any = {
 				filter(event: any, player: any) {
 					return player.isSide() && [1, 3].includes(this.level);
 				},
-				async content(event: any, trigger: any, player: any) {
+				async content(event, trigger, player) {
 					player.chooseToDiscard(true, "【合约指标】:请弃置一张手牌");
 				},
 			},
@@ -341,7 +341,7 @@ const primevalSkills: any = {
 			let position = this.level === 1 ? ["h"] : ["h", "e"];
 			return position.some((pos: string) => event.player.countCards(pos) < 1) && !player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			(this.level === 1 ? ["h"] : ["h", "e"]).forEach((pos: string) => {
 				if (trigger.player.countCards(pos) < 1) {
 					trigger.num++;
@@ -359,7 +359,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return !player.isSide();
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			let per = this.level === 1 ? 0.2 : 0.5;
 			let num = Math.ceil(player.hp * per);
 			player.maxHp += num;
@@ -375,7 +375,7 @@ const primevalSkills: any = {
 		filter(event: any, player: any) {
 			return player.isSide() && player.hp > 1;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			let per = this.level === 1 ? 0.2 : 0.5;
 			let num = Math.ceil(player.hp * per);
 			player.hp = Math.min(player.hp - 1, num);
@@ -393,7 +393,7 @@ const primevalSkills: any = {
 			if (!player.isSide() || !player.isPhaseUsing()) return false;
 			return event.card && types.some((type: string) => get.type2(event.card, player) === type) && player.getHistory("useCard", (evt: any) => types.some((type: string) => get.type2(evt.card) === type)).indexOf(event) === 0;
 		},
-		async content(event: any, trigger: any, player: any) {
+		async content(event, trigger, player) {
 			game.log();
 			game.log(player, "使用的", "#y" + get.translation(trigger.card), "因为", "#g【合约指标】", "失效了");
 			trigger.cancel();

@@ -114,7 +114,7 @@ export const whichWayInit = async () => {
 			},
 		},
 
-		//————————————模式：旧版恢复（危机合约 / 矢量突破）————————————//
+		//————————————模式：旧版恢复（危机合约 / 矢量突破 / 泰拉大典）————————————//
 		// 必须早于引擎构建启动页：lib.config.all.mode 决定轮播里有哪些模式。
 		// optional：单个模式注册失败不应阻断整个扩展的启动。
 		{
@@ -123,20 +123,7 @@ export const whichWayInit = async () => {
 			load: async () => {
 				const { registerAllWhichWayModes } = await import("./modes/index.js");
 				const ids = registerAllWhichWayModes();
-				if (ids.length) console.info(`[WhichWay] 旧版模式已注册：${ids.join("、")}`);
-			},
-		},
-
-		//————————————模式选择界面：泰拉大典————————————//
-		// 旧版 mode/ 的「泰拉大典」选模式界面，注册为引擎启动页样式
-		// （选项 → 外观 → 启动页样式），并注册「泰拉大典启动页」开关。
-		// optional：界面出问题不应阻断扩展本体。
-		{
-			name: "modes-splash(泰拉大典)",
-			optional: true,
-			load: async () => {
-				const { registerTerraSplash } = await import("./modes/terra/index.js");
-				registerTerraSplash();
+				if (ids.length) console.info(`[WhichWay] 模式已注册：${ids.join("、")}`);
 			},
 		},
 

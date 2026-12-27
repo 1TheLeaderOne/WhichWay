@@ -21,10 +21,10 @@
 
 <script setup>
 /**
- * 泰拉大典 · 启动页外框（旧版 `mode/App.vue` 的 Vue3 移植）。
+ * 泰拉大典 · 模式界面外框（旧版 `mode/App.vue` 的 Vue3 移植）。
  *
- * 由 `modes/terra/index.ts` 挂到引擎启动页节点上：选择模式后回调 `onPick`，
- * 由外层写 `lib.config.mode` 并 `resolve(mode)` 交给引擎加载。
+ * 由 `modes/terra/mode.ts`（terraEncyclopedia 模式本体）挂到全屏容器上：
+ * 选择模式后回调 `onPick`，由外层保存 `lib.config.mode` 并 `game.reload()` 进入。
  *
  * 同样注意全局 `div { position: absolute; display: inline-block }`：
  * 每个 class 都显式声明了 position / display。

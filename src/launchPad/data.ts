@@ -1,4 +1,5 @@
 import { lib, get } from "noname";
+import { getModeMeta, isModeHiddenInSelectors } from "../modes/framework.js";
 
 /** 轮播素材目录：所有「内置模式」的主视觉、以及任何模式的兜底图都取自这里 */
 const CAROUSEL_ART = "ext:WhichWay/image/splash/carousel/";
@@ -77,7 +78,9 @@ function modeCover(mode: string, order: number): string {
  */
 export function buildLaunchPadItems(): LaunchPadItem[] {
 	const modes = Array.isArray(lib.config.all.mode) ? (lib.config.all.mode as string[]) : [];
-	return modes
+	// 大典内的子模式（hideInModeSelectors）不出现在轮播里——它们只能在大典界面中选择
+	const visibleModes = modes.filter(mode => !isModeHiddenInSelectors(mode));
+	return visibleModes
 		.map((mode, i) => {
 			let title = "";
 			try {
@@ -91,7 +94,7 @@ export function buildLaunchPadItems(): LaunchPadItem[] {
 				mode,
 				serial: String(i + 1).padStart(2, "0"),
 				title,
-				desc: MODE_DESC[mode] || (stock ? "选择此模式开始游戏" : "WhichWay 提供的自定义玩法"),
+				desc: MODE_DESC[mode] || getModeMeta(mode)?.desc || (stock ? "选择此模式开始游戏" : "WhichWay 提供的自定义玩法"),
 				art: cover,
 				thumb: cover,
 			};

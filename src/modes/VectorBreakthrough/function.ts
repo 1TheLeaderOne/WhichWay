@@ -41,25 +41,25 @@ export const dataVbt: Record<string, any> = {
 		normalBuff:{
 			0:{
 				intro:["每名武将体力上限-1","通关后友方游戏开始时摸3张牌"],
-				content:(event,trigger,player,emeries)=>{
+				content: async (event, trigger, player, emeries) => {
 					for(let char of emeries){
-						char.loseMaxHp();
+						await char.loseMaxHp();
 					}
 				},
 			},
 			1:{
 				intro:["每名武将体力上限-1","每名武将均拥有标英姿","随机一名角色拥有界龙胆"],
-				content:(event,trigger,player,emeries)=>{
+				content: async (event, trigger, player, emeries) => {
 					emeries.randomGet().addSkill("ollongdan");
 					for(let char of emeries){
 						char.addSkill("yingzi");
-						char.loseMaxHp();
+						await char.loseMaxHp();
 					}
 				},
 			},
 			2:{
 				intro:["每名武将均拥有飞扬、跋扈","通关后友方初始体力+1"],
-				content:(event,trigger,player,emeries)=>{
+				content: async (event, trigger, player, emeries) => {
 					for(let char of emeries){
 						char.addSkill(["feiyang","bahu"]);
 					}
@@ -67,7 +67,7 @@ export const dataVbt: Record<string, any> = {
 			},
 			3:{
 				intro:"每名武将均拥有卫境、飞扬、跋扈",
-				content:function(event,trigger,player,emeries){
+				content: async function (event, trigger, player, emeries) {
 					for(let char of emeries){
 						char.addSkill(["feiyang","bahu","weijing"]);
 					}
@@ -75,7 +75,7 @@ export const dataVbt: Record<string, any> = {
 			},
 			4:{
 				intro:["每名武将均拥有飞扬、跋扈","随机一名角色拥有同协"],
-				content:function(event,trigger,player,emeries){
+				content: async function (event, trigger, player, emeries) {
 					emeries.randomGet().addSkill("tongxie");
 					for(let char of emeries){
 						char.addSkill(["feiyang","bahu"]);
@@ -89,7 +89,7 @@ export const dataVbt: Record<string, any> = {
 					"其中一名武将获得 ol忍戒 和 ol极略",
 					"每名武将游戏开始时弃置两张手牌",
 				],
-				content:function(event,trigger,player,emeries){
+				content: async function (event, trigger, player, emeries) {
 					let flag = false;
 					for(let char of emeries.randomSort()){
 						if(!flag){
@@ -97,9 +97,9 @@ export const dataVbt: Record<string, any> = {
 							flag = true;
 						}
 						char.addSkill(["feiyang","bahu","zhiheng"]);
-						char.gainMaxHp(2);
-						char.recover(2);
-						char.chooseToDiscard(true,2);
+						await char.gainMaxHp(2);
+						await char.recover(2);
+						await char.chooseToDiscard(true,2);
 					}
 				},
 			},
@@ -108,7 +108,7 @@ export const dataVbt: Record<string, any> = {
 					"击败虚实之握·迷迭香！",
 					"拥有卫境和标制衡、飞扬、跋扈"
 				],
-				content:function(event,trigger,player,emeries){
+				content: async function (event, trigger, player, emeries) {
 					let flag = false;
 					for(let char of emeries.randomSort()){
 						char.addSkill(["feiyang","bahu","zhiheng","weijing"]);
@@ -136,16 +136,16 @@ export const dataVbt: Record<string, any> = {
 		},
 		loseMaxHp:{
 			intro:"敌方体力上限-1",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getEnemies();
 				for(let char of targets){
-					char.loseMaxHp();
+					await char.loseMaxHp();
 				}
 			},
 		},
 		drawDecreased:{
 			intro:"敌方额定摸牌数-1",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getEnemies();
 				for(let char of targets){
 					char.addSkill("drawDecreased_buff");
@@ -154,7 +154,7 @@ export const dataVbt: Record<string, any> = {
 		},
 		usedShaDecreased:{
 			intro:"敌方使用杀的次数-1",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getEnemies();
 				for(let char of targets){
 					char.addSkill("usedShaDecreased_buff");
@@ -163,7 +163,7 @@ export const dataVbt: Record<string, any> = {
 		},
 		discardBydamage:{
 			intro:"敌方造成伤害后须弃置一张手牌",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getEnemies();
 				for(let char of targets){
 					char.addSkill("discardBydamage_buff");
@@ -193,7 +193,7 @@ export const dataVbt: Record<string, any> = {
 		},
 		drawIncreased:{
 			intro:"友方额定摸牌数+1",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getFriends();
 				for(let char of targets){
 					char.addSkill("drawIncreased_buff");
@@ -203,16 +203,16 @@ export const dataVbt: Record<string, any> = {
 		drawInStart:{
 			intro:"游戏开始时，所有友方角色摸3张牌",
 			choose:false,
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getFriends();
 				for(let char of targets){
-					char.draw(3);
+					await char.draw(3);
 				}
 			},
 		},
 		gainSklllGroup1:{
 			intro:"友方获得界英姿",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getFriends();
 				for(let char of targets){
 					char.addSkill("reyingzi");
@@ -221,7 +221,7 @@ export const dataVbt: Record<string, any> = {
 		},
 		gainSklllGroup2:{
 			intro:"友方获得标谦逊",
-			content(event,trigger,player){
+			async content(event, trigger, player) {
 				let targets = game.vbtUT.getFriends();
 				for(let char of targets){
 					char.addSkill("qianxun");

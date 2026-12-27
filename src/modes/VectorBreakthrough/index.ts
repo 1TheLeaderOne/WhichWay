@@ -1366,7 +1366,7 @@ export const vbtRosetta = {
 				let buff = game.vbtUT.getHurdles().buff;
 				let num = game.vbtUT.getHurdles().num - 1;
 				if(buff[num]){
-					buff[num].content(event,trigger,player,enemies);
+					await buff[num].content(event,trigger,player,enemies);
 				}
 				// 过载训练
 				if(whichWayUtil.config("vbtDif")===true){
@@ -1412,7 +1412,7 @@ export const vbtRosetta = {
 			trigger:{
 				player:"gameDrawAfter",
 			},
-			async content(){
+			async content(event, trigger, player) {
 				game.vbtUI2.updateDecadeUI();
 			},
 		},

@@ -32,7 +32,7 @@ const primevalPackage: any = {
 					.set("ai", (target: any) => get.attitude2(target) < 0)
 					.forResult();
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				let target = event.targets[0];
 				// 疑似旧 bug 原样保留：await GameEvent 恒为 undefined（本扩展已将其它处统一改为 .forResult()）
 				const { result } = await player.chooseToCompare(target);
@@ -49,7 +49,7 @@ const primevalPackage: any = {
 			filter(event: any, player: any) {
 				return player.next === event.player;
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				let target = trigger.player;
 				if (target.name === "boss_teleixiyamrfz") {
 					player.die();
@@ -104,7 +104,7 @@ const primevalPackage: any = {
 			filter(event: any, player: any) {
 				return player.storage.boss_wanxumrfz < 2 || !player.storage.boss_wanxumrfz;
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				if (!player.storage.boss_wanxumrfz) player.storage.boss_wanxumrfz = 0;
 				await player.revive(player.maxHp);
 				player.draw(3);
@@ -139,7 +139,7 @@ const primevalPackage: any = {
 				else if (event.name === "phase") return true;
 				return false;
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				if (trigger.name === "damage") {
 					trigger.num--;
 				} else if (trigger.name === "phaseJudge") {
@@ -176,7 +176,7 @@ const primevalPackage: any = {
 						let judgeCards = game.filterPlayer((i: any) => i.name === "boss_teleixiyamrfz")[0]?.getCards("j");
 						return judgeCards && judgeCards.length > 0 && judgeCards.some((card: any) => player.canAddJudge(card));
 					},
-					async content(event: any, trigger: any, player: any) {
+					async content(event, trigger, player) {
 						const target = game.filterPlayer((i: any) => i.name === "boss_teleixiyamrfz")[0];
 						const links = await player
 							.choosePlayerCard(true, "j", target)
@@ -210,7 +210,7 @@ const primevalPackage: any = {
 					return target !== player && canDisable.length > 0;
 				});
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				player.recover();
 				const targets = await player
 					.chooseTarget()
@@ -251,7 +251,7 @@ const primevalPackage: any = {
 					})
 					.forResult();
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				let target = event.targets[0];
 				let canDisable = ["equip1", "equip2", "equip3", "equip4", "equip5"].filter((i: string) => !target.isDisabled(i));
 				async function func() {
@@ -276,7 +276,7 @@ const primevalPackage: any = {
 					trigger: {
 						player: "phaseBegin",
 					},
-					async content(event: any, trigger: any, player: any) {
+					async content(event, trigger, player) {
 						player.damage();
 						player.skipList.add(...lib.phaseName);
 					},
@@ -296,7 +296,7 @@ const primevalPackage: any = {
 					return player.hp >= 3;
 				} else return player.hp < 3 && event.card && get.name(event.card) === "sha";
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				if (trigger.name === "phaseDraw") {
 					trigger.num += 2;
 				} else {
@@ -320,7 +320,7 @@ const primevalPackage: any = {
 			selectTarget: 1,
 			selectCard: 1,
 			position: "he",
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				event.targets[0].damage(2);
 			},
 			ai: {

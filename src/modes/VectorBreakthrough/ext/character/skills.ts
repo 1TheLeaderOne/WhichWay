@@ -158,7 +158,7 @@ const skillsx: Record<string, any> = {
 		},
 		forced: true,
 		filter: event => !event.numFixed,
-		async content(event, trigger) {
+		async content(event, trigger, player) {
 			trigger.num += 2;
 		},
 		mod: {

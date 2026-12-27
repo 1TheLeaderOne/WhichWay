@@ -45,6 +45,14 @@ export interface WhichWayModeMeta {
 	cover?: string;
 	/** 启动页背景；缺省回落 cover */
 	splash?: string;
+	/**
+	 * 是否在普通「模式选择入口」里隐藏本模式。
+	 *
+	 * 用于从属于某个入口模式的子模式（如泰拉大典里的危机合约#1 / 矢量突破）：
+	 * 它们仍写入 `lib.config.all.mode` 供引擎加载，但不出现在启动页 / 轮播 /
+	 * 开始菜单等选择入口，由所属模式内部选择进入。
+	 */
+	hideInModeSelectors?: boolean;
 	/** 模式配置项（选模式 → 配置） */
 	config?: Record<string, any>;
 	/** 模式本体加载器（动态 import，保证本体不随扩展入口求值） */
@@ -164,6 +172,19 @@ export function getModeMeta(id: string): WhichWayModeMeta | undefined {
 	return WHICHWAY_MODE_METAS.find(m => m.id === id);
 }
 
+/** 泰拉大典模式的 id（旧版 `terraEncyclopedia`） */
+export const TERRA_MODE_ID = "terraEncyclopedia";
+
+/** 该模式是否应在普通模式选择入口里隐藏 */
+export function isModeHiddenInSelectors(id: string): boolean {
+	return WHICHWAY_MODE_METAS.some(meta => meta.id === id && meta.hideInModeSelectors === true);
+}
+
+/** 需要在普通模式选择入口里隐藏的模式 id（泰拉大典里的子模式） */
+export function getHiddenModeSelectorIds(): string[] {
+	return WHICHWAY_MODE_METAS.filter(meta => meta.hideInModeSelectors === true).map(meta => meta.id);
+}
+
 /**
  * WhichWay 恢复的模式清单。
  *
@@ -176,6 +197,7 @@ export const WHICHWAY_MODE_METAS: WhichWayModeMeta[] = [
 		name: "危机合约#1",
 		desc: "面对天灾，我们并非无计可施",
 		cover: "ext:WhichWay/mode/contract/image/cover.png",
+		hideInModeSelectors: true,
 		load: () => import("./contract/index.js") as any,
 	},
 	{
@@ -183,6 +205,17 @@ export const WHICHWAY_MODE_METAS: WhichWayModeMeta[] = [
 		name: "矢量突破",
 		desc: "迎接精英干员的挑战",
 		cover: "ext:WhichWay/mode/VectorBreakthrough/image/background/vbt_BG.png",
+		hideInModeSelectors: true,
 		load: () => import("./VectorBreakthrough/index.js") as any,
+	},
+	{
+		//旧版「泰拉大典」本来就是作为普通模式（terraEncyclopedia）挂进模式列表的；
+		//这里按同样的定位恢复：主页多一个模式入口，点进去才是大典选模式界面。
+		id: TERRA_MODE_ID,
+		name: "泰拉大典",
+		desc: "选择要游玩的模式",
+		cover: "ext:WhichWay/mode/start/image/bg.jpg",
+		splash: "ext:WhichWay/mode/start/image/bg.jpg",
+		load: () => import("./terra/mode.js") as any,
 	},
 ];

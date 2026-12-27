@@ -212,7 +212,7 @@ const contractData = {
 				if (_status.auto || player.isUnderControl(true)) return false;
 				return player.isSide(game.me);
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				game.swapPlayerAuto(player);
 			},
 		},
@@ -240,7 +240,7 @@ const contractData = {
 				if (event.name === "phase") return Object.keys(game.restCharacters).length > 0;
 				return player.isSide(game.me);
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				if (trigger.name === "phase") {
 					game.dead.forEach((target: any) => {
 						if (target.isSide(game.me) && Object.keys(game.restCharacters).includes(target.name)) {
@@ -276,7 +276,7 @@ const contractData = {
 			filter(event: any, player: any) {
 				return !event.beaconCheckTriggered && !game.findPlayer((c: any) => c.countCards("e", "contract_xiying") > 0);
 			},
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				trigger.beaconCheckTriggered = true;
 				game.generateBeacon();
 			},
@@ -347,7 +347,7 @@ const contractData = {
 			filterTarget: (card: any, player: any, target: any) => player == target && target.canEquip(card, true),
 			modTarget: true,
 			allowMultiple: false,
-			async content(event: any, trigger: any, player: any) {
+			async content(event, trigger, player) {
 				const { card, target } = event;
 				if (!card?.cards.some((c: any) => get.position(c, true) !== "o")) {
 					await target.equip(card);

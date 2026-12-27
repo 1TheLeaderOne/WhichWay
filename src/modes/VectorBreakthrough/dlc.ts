@@ -18,7 +18,7 @@ export const dlcData: Record<string, any> = {
 		chars:["char_332_archet","char_300_phenxi","char_219_meteo"],
 		effect:{
 			intro:["使用【杀】的次数+1","敌方所有角色获得“武圣”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
 					char.addSkill("wusheng");
 					char.addSkill("usableShaRosetta");
@@ -32,7 +32,7 @@ export const dlcData: Record<string, any> = {
 		chars:["char_427_vigil","char_1502_crosly","char_4011_lessng"],
 		effect:{
 			intro:["使用【杀】的次数+1","敌方所有角色获得“武圣”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
 					char.addSkill("wusheng");
 					char.addSkill("usableShaRosetta");
@@ -46,7 +46,7 @@ export const dlcData: Record<string, any> = {
 		chars:["char_2024_chyue","char_4082_qiubai"],
 		effect:{
 			intro:["使用【杀】的次数+1","敌方所有角色获得“卫境”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
 					char.addSkill("weijing");
 					char.addSkill("usableShaRosetta");
@@ -60,10 +60,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_206_gnosis","char_4116_blkkgt"],
 		effect:{
 			intro:["使用【杀】的次数+1","初始手牌+2","敌方获得技能兴邦"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
 					char.addSkill("new_xinbangmrfz");
-					char.draw(2);
+					await char.draw(2);
 					char.addSkill("usableShaRosetta");
 				}
 			}
@@ -75,11 +75,11 @@ export const dlcData: Record<string, any> = {
 		chars:["char_1016_agoat2","char_180_amgoat"],
 		effect:{
 			intro:["初始体力+2","使用【杀】的次数+1","初始手牌+4"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp(2);
-					char.recover(2);
-					char.draw(4);
+					await char.gainMaxHp(2);
+					await char.recover(2);
+					await char.draw(4);
 					char.addSkill("usableShaRosetta");
 				}
 			}
@@ -91,10 +91,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_1035_wisdel","char_4133_logos"],
 		effect:{
 			intro:["初始体力+1","使用【杀】的次数+1","拥有“智迟”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp();
-					char.recover();
+					await char.gainMaxHp();
+					await char.recover();
 					char.addSkill(["zhichi","usableShaRosetta"]);
 				}
 			}
@@ -106,10 +106,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_2012_typhon","char_4117_ray"],
 		effect:{
 			intro:["敌方所有角色获得“ol谮构”","初始体力+1","使用【杀】的次数+1"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp();
-					char.recover();
+					await char.gainMaxHp();
+					await char.recover();
 					char.addSkill(["zengou","usableShaRosetta"]);
 				}
 			}
@@ -121,7 +121,7 @@ export const dlcData: Record<string, any> = {
 		chars:["char_252_bibeak","char_4155_talr","teleixiyamrfz"],
 		effect:{
 			intro:["敌方所有角色获得“飞影”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
 					char.addSkill("feiying");
 				}
@@ -134,10 +134,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_002_amiya","char_1037_amiya3","char_1001_amiya2"],
 		effect:{
 			intro:["初始体力+1","敌方所有角色获得“界仁德”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp();
-					char.recover();
+					await char.gainMaxHp();
+					await char.recover();
 					char.addSkill("rerende");
 				}
 			}
@@ -149,9 +149,9 @@ export const dlcData: Record<string, any> = {
 		chars:["char_222_bpipe","char_4039_horn"],
 		effect:{
 			intro:["拥有技能“果决”","初始手牌+2"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.draw(2);
+					await char.draw(2);
 					char.addSkill("guojueRosetta");
 				}
 			}
@@ -163,9 +163,9 @@ export const dlcData: Record<string, any> = {
 		chars:["teleixisimrfz"],
 		effect:{
 			intro:["拥有技能“果决”、“贤望”","初始手牌+3"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.draw(3);
+					await char.draw(3);
 					char.addSkill(["guojueRosetta","xianwang"]);
 				}
 			}
@@ -177,7 +177,7 @@ export const dlcData: Record<string, any> = {
 		chars:["char_4142_laios","char_4141_marcil","char_4143_sensi","char_4144_chilc"],
 		effect:{
 			intro:"敌方随机一名角色获得‘同协’",
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				emeries.randomGet().addSkill("tongxie");
 			}
 		},
@@ -188,10 +188,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_4026_vulpis","char_358_lisa"],
 		effect:{
 			intro:["初始体力+1","敌方所有角色获得“无双”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp();
-					char.recover();
+					await char.gainMaxHp();
+					await char.recover();
 					char.addSkill("wushuang");
 				}
 			}
@@ -203,10 +203,10 @@ export const dlcData: Record<string, any> = {
 		chars:["teleixiyamrfz","char_1037_amiya3"],
 		effect:{
 			intro:"初始体力+1",
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp();
-					char.recover();
+					await char.gainMaxHp();
+					await char.recover();
 				}
 			}
 		},
@@ -217,10 +217,10 @@ export const dlcData: Record<string, any> = {
 		chars:["char_4009_irene"],
 		effect:{
 			intro:["体力上限+3","拥有技能“果决”"],
-			content(event,trigger,player,emeries){
+			async content(event, trigger, player, emeries) {
 				for(let char of emeries){
-					char.gainMaxHp(3);
-					char.recover(3);
+					await char.gainMaxHp(3);
+					await char.recover(3);
 					char.addSkill("guojueRosetta");
 				}
 			}

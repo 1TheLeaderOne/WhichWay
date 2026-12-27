@@ -1,5 +1,6 @@
 import { onContent } from "../hooks/index.js";
 import { ensureWhichWayModeLoaders, registerWhichWayModes, WHICHWAY_MODE_METAS } from "./framework.js";
+import { installModeSelectorVisibility } from "./selectorVisibility.js";
 
 export { WHICHWAY_MODE_METAS, getModeMeta, registerWhichWayMode, ensureWhichWayModeLoaders } from "./framework.js";
 export type { WhichWayModeMeta, WhichWayModeBody } from "./framework.js";
@@ -7,15 +8,18 @@ export type { WhichWayModeMeta, WhichWayModeBody } from "./framework.js";
 export { modeManager } from "./manager.js";
 
 /**
- * 注册 WhichWay 恢复的全部旧版模式（危机合约 / 矢量突破）。
+ * 注册 WhichWay 恢复的全部旧版模式（危机合约 / 矢量突破 / 泰拉大典）。
  *
  * 由 src/init.js 的「modes(旧版模式)」阶段调用，必须早于引擎构建启动页
  * （lib.config.all.mode 决定轮播里有哪些模式）。
+ * 注册完成后，再把大典内的子模式从所有「模式选择入口」里隐藏。
  *
  * @returns 本次新注册的模式 id
  */
 export function registerAllWhichWayModes(): string[] {
-	return registerWhichWayModes(WHICHWAY_MODE_METAS);
+	const ids = registerWhichWayModes(WHICHWAY_MODE_METAS);
+	installModeSelectorVisibility();
+	return ids;
 }
 
 /**
