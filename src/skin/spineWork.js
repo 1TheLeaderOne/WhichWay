@@ -804,9 +804,11 @@ class SpineWorker {
 	 * 1. `SceneRenderer.resize()` 每次都会 `canvas.width = canvas.clientWidth` 重置缓冲，
 	 *    而渲染循环**每帧**都会调用 `resize(ResizeMode.Expand)` ⇒ 缓冲必须在 resize 里放大，
 	 *    在外面写一次会被下一帧覆盖；
-	 * 2. `SpinePlayer.draw()` 用 `zoom = 视口宽 / scale(视口, 缓冲)` 设相机，缓冲放大 k 倍
-	 *    会让 zoom 变成 1/k（画面被放大裁切）⇒ 在 `begin()`（相机 update 之前）把 zoom 乘回 k，
-	 *    画面几何就与不放大时**完全一致**，区别只有缓冲像素更多 ⇒ 更清晰。
+	 * 2. `SpinePlayer.drawFrame()` 用 `zoom = 视口宽 / scale(视口, 缓冲)` 设相机，缓冲放大 k 倍
+	 *    会让 zoom 变成 1/k（画面被放大裁切）⇒ 把相机视口也同步为缓冲尺寸即可：zoom 与视口宽
+	 *    之积保持不变，画面几何就与不放大时**完全一致**，区别只有缓冲像素更多 ⇒ 更清晰。
+	 *    ⚠️ 不要在 `begin()` 里把 zoom 乘回 k：加载遮罩每帧都会调用 `begin()` 且从不重置 zoom，
+	 *    连乘会让 zoom 指数放大，最终相机矩阵在 Float32 下退化并抛 `non-invertible matrix`。
 	 *
 	 * @param {any} player SpinePlayer
 	 */
@@ -821,7 +823,6 @@ class SpineWorker {
 		renderer.__whichWaySupersampled = true;
 
 		const rawResize = renderer.resize;
-		const rawBegin = renderer.begin;
 
 		renderer.resize = function (mode) {
 			rawResize.call(this, mode);
@@ -841,15 +842,13 @@ class SpineWorker {
 				canvas.width = bufferWidth;
 				canvas.height = bufferHeight;
 			}
-			//rawResize 会把 viewport 设成 CSS 尺寸，这里每帧都要改回缓冲尺寸
+			//rawResize 会把相机视口与 GL viewport 设成 CSS 尺寸，这里每帧都要改回缓冲尺寸。
+			//相机视口必须同步为缓冲尺寸：drawFrame 算出的 zoom 与缓冲尺寸成反比，二者相乘后
+			//投影宽度仍等于原视口宽，画面几何不变。不要改成在 begin() 里累乘 zoom ——
+			//LoadingScreen 在资源加载期间每帧都会调用 begin() 且不重置 zoom，连乘会指数放大，
+			//最终在 Float32 下让相机矩阵退化并抛 non-invertible matrix。
 			this.context.gl.viewport(0, 0, canvas.width, canvas.height);
-		};
-
-		renderer.begin = function () {
-			const camera = this.camera;
-			//库的 zoom 与缓冲尺寸成反比，乘回 density 即可还原原本的画面几何
-			if (camera) camera.zoom *= player.__whichWayDensity || 1;
-			rawBegin.call(this);
+			this.camera?.setViewport?.(canvas.width, canvas.height);
 		};
 
 		renderer.resize(spine.webgl?.ResizeMode?.Expand ?? 1);
@@ -860,7 +859,7 @@ class SpineWorker {
 		const [width, height] = spineWorker.getDycFitSize(parent);
 
 		//骨骼坐标活在**容器尺寸**空间里：超采样只增加画布缓冲像素，
-		//相机 zoom 会按「缓冲 / 视口」同步修正（见 enableSupersampling），
+		//相机 zoom 与视口宽按「缓冲 / 显示」同步（见 enableSupersampling），
 		//所以这里不需要、也不能再乘缓冲比例。
 		let index = [width / 120, height / 180];
 
@@ -1334,7 +1333,7 @@ class SpineWorker {
 
 		/**
 		 * 屏幕位移 → 骨骼坐标：1 CSS 像素位移 = 1 骨骼单位。
-		 * 相机视口宽 = 容器宽、`zoom` 已被超采样逻辑修正，所以两者是 1:1。
+		 * 相机 `zoom` 与相机视口宽的乘积 = 容器宽（见 enableSupersampling），所以两者是 1:1。
 		 * 注意不能用 `canvas.width / rect.width`：那是「缓冲 / 显示」比例（= 超采样系数），
 		 * 会把拖拽幅度放大 density 倍。
 		 */
