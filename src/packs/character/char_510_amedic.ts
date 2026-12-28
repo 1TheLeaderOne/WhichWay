@@ -226,6 +226,7 @@ register("char_510_amedic", {
 			skillName: "悯生",
 			info: "锁定技，场上有角色体力值发生变化后，若使此变化发生的是唯一实体牌且其位于中央区，则你将此牌置入“仁”区；否则你将牌堆顶X张牌置入“仁”区（X为此变化体力值）。",
 			skill: {
+				audio: ["部署1", "作战中2"],
 				forced: true,
 				locked: true,
 				init(player) {
@@ -260,6 +261,7 @@ register("char_510_amedic", {
 			skillName: "还初",
 			info: "出牌阶段或你受到伤害时，你可以将“仁”区的所有黑色牌/红色牌，视为无次数限制的【杀】/【桃】使用。若只有一张牌因此离开仁区，你将其交给一名其他角色。",
 			skill: {
+				audio: ["选中干员1", "作战中3"],
 				enable: "phaseUse",
 				filter(event, player) {
 					return getHuanchuChoices(player).length > 0;
@@ -314,6 +316,7 @@ register("char_510_amedic", {
 			skillName: "蕴药",
 			info: "锁定技，“仁”区中的牌不因使用而离开“仁”区时，你摸等量的牌。",
 			skill: {
+				audio: ["选中干员2", "作战中4"],
 				forced: true,
 				locked: true,
 				trigger: { global: ["gainAfter", "cardsDiscardAfter"] },
