@@ -326,7 +326,8 @@ register("char_510_amedic", {
 				audio: ["选中干员2", "作战中4"],
 				forced: true,
 				locked: true,
-				trigger: { global: "from_renkuBegin" },
+				// 引擎的事件名是 `from_${fromName}`，而仁区的 fromName 为 "fromRenku"，故实际为 from_fromRenkuBegin
+				trigger: { global: "from_fromRenkuBegin" },
 				filter(event, player) {
 					// 因使用而离开仁区的牌会走 cardsGotoOrdering / use 流程，不应触发蕴药；
 					// 其余途径（获得、弃置、溢出等）按实际离开仁区的牌数触发。
