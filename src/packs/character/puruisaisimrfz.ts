@@ -10,33 +10,57 @@ skill({
 		trigger: { player: ["chooseToUseBegin", "chooseToRespondBegin"] },
 		getResAndUseCard(event, player) {
 			let result: string[] = [];
+			if (typeof event?.filterCard !== "function") return result;
 			for (let name of lib.inpile) {
 				if (event.filterCard && event.filterCard({ name: name, suit: "none", number: null }, player, event)) result.add(name);
 			}
 			return result;
 		},
 		hiddenCard(player, name) {
-			return player.countCards("h") > 0;
+			return name === "wuxie" && player.countCards("h") > 0;
 		},
 		filter(event, player) {
-			return ((event.respondTo && event.respondTo[0] !== player) || event.type === "wuxie") && player.countCards("h") > 0 && lib.skill.qianmianmrfz.getResAndUseCard(event, player).length > 0;
+			if (!((event.respondTo && event.respondTo[0] !== player) || event.type === "wuxie")) return false;
+			if (player.countCards("h") < 1) return false;
+			return lib.skill.qianmianmrfz.getResAndUseCard(event, player).length > 0;
 		},
 		forced: true,
+		mod: {
+			cardname(card, player) {
+				//只改写手牌实体牌；VCard/事件里的虚拟牌必须保持原牌名，否则会和 filterCard 互相递归
+				if (get.itemtype(card) !== "card") return;
+				if (get.position(card, true) !== "h") return;
+				let evt = get.event();
+				while (evt) {
+					const data = evt.qianmianmrfz;
+					if (data && data.player === player) return data.name;
+					evt = typeof evt.getParent === "function" ? evt.getParent() : null;
+				}
+			},
+		},
 		async content(event, trigger, player) {
-			let names = lib.skill.qianmianmrfz.getResAndUseCard(trigger, player);
-			let cardx = trigger.card;
-			if (names.length === 1) {
-				player
-					.when({ player: ["chooseToUseAfter", "chooseToRespondAfter"] })
-					.step(async (event, trigger, player) => {})
-					.assign({
-						mod: {
-							cardname(card:Card, player, name) {
-								if (card.name !== cardx.name) return names[0];
-							},
-						},
-					});
+			const names = lib.skill.qianmianmrfz.getResAndUseCard(trigger, player);
+			if (!names.length) return;
+			let name = names[0];
+			if (names.length > 1) {
+				const result = await player
+					.chooseControl({
+						controls: names.map(n => get.translation(n)),
+						prompt: "千面：请选择你要将所有手牌视为的牌名",
+						ai: () => 0,
+					})
+					.forResult();
+				if (typeof result?.index === "number" && names[result.index]) name = names[result.index];
 			}
+			//标记在这次响应事件上：事件在栈上期间，mod.cardname 会把手牌视为 name，直到本次用牌/响应结算完毕
+			trigger.qianmianmrfz = { player, name };
+		},
+		ai: {
+			respondSha: true,
+			respondShan: true,
+			skillTagFilter(player) {
+				return player.countCards("h") > 0;
+			},
 		},
 	},
 	neihuamrfz: {
