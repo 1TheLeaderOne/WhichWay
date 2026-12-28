@@ -181,7 +181,8 @@ const giveHuanchuCard = async (player: Player, card: Card): Promise<void> => {
 	if (!target) return;
 	// 若此牌刚被【悯生】放回仁区，这里也一并从仁区取走；本次交给属于【还初】使用结算的一部分，
 	// 不按“非因使用离开仁区”触发【蕴药】。
-	await target.gain({ cards: [card], source: player, animate: "giveAuto" });
+	//仁区不是可见的牌源，用「给牌」动画会凭空冒出；改为摸牌（draw）动画，让牌从牌堆方向飞入目标手牌
+	await target.gain({ cards: [card], source: player, animate: "draw" });
 };
 
 /** 执行还初选中的一项：使用牌，并在仅一张牌离开仁区时完成交付 */
