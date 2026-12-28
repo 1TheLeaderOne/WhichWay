@@ -38,6 +38,7 @@ let closed = false;
  * 未列出的文件会落到「其他」，摘要取文档头首行——新增脚本不会漏，只是没那么顺眼。
  */
 const CATALOG = {
+	"update-all.mjs": { group: "一键更新", summary: "一键按顺序更新：JSON 数据 → 干员立绘 → 静态皮肤 → 动态皮肤 → 清缓存 → 完整构建" },
 	"release.bat": { group: "发布 / 打包", summary: "构建并发布：release 全流程 / dev 同步 / pack 本地压包 / core 版本差分核心包（--password 加密）" },
 	"update-arknight-data.bat": { group: "游戏数据", summary: "一键更新 json/arknight 的五张明日方舟数据表" },
 	"find-arkid.bat": { group: "游戏数据", summary: "干员中文名 / id 片段 → 干员id 查询" },
@@ -52,7 +53,7 @@ const CATALOG = {
 	"rename-to-arkid.mjs": { group: "一次性迁移", summary: "干员id → 明日方舟uid 批量改名（默认只检查，--apply 才落盘）" },
 	"make-core-index.cjs": { group: "内部", summary: "给 release.bat 生成 output-core 的 index-info，一般不单独跑" },
 };
-const GROUP_ORDER = ["发布 / 打包", "游戏数据", "立绘 / 图片", "一次性迁移", "内部", "其他"];
+const GROUP_ORDER = ["一键更新", "发布 / 打包", "游戏数据", "立绘 / 图片", "一次性迁移", "内部", "其他"];
 
 /**
  * 把控制台代码页切到 UTF-8，退出时还原。和 find-arkid.mjs 同理：这件事必须在 node 侧做，
