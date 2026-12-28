@@ -179,10 +179,10 @@ const giveHuanchuCard = async (player: Player, card: Card): Promise<void> => {
 		.forResult();
 	const target = result?.targets?.[0];
 	if (!target) return;
-	// 若此牌刚被【悯生】放回仁区，这里也一并从仁区取走；本次交给属于【还初】使用结算的一部分，
-	// 不按“非因使用离开仁区”触发【蕴药】。
+	// 用还初使用牌后，若此牌刚被【悯生】放回仁区，这里从仁区取走并交给目标；这是“非因使用离开仁区”，
+	// 必须带上 fromRenku 来源标记，才能在 gainAfter 上触发【蕴药】。
 	//仁区不是可见的牌源，用「给牌」动画会凭空冒出；改为摸牌（draw）动画，让牌从牌堆方向飞入目标手牌
-	await target.gain({ cards: [card], source: player, animate: "draw" });
+	await target.gain({ cards: [card], source: player, animate: "draw", areaNames: ["fromRenku"] });
 };
 
 /** 执行还初选中的一项：使用牌，并在仅一张牌离开仁区时完成交付 */
@@ -328,7 +328,8 @@ register("char_510_amedic", {
 				locked: true,
 				trigger: { global: ["gainAfter", "cardsDiscardAfter"] },
 				filter(event, player) {
-					// 核心在“非使用”途径取出仁区牌时会带上 fromRenku（获得：gain，弃置/溢出：cardsDiscard）；
+					// 从仁区取出牌的非使用途径会带上 fromRenku（获得：gain，弃置/溢出：cardsDiscard；
+					// 还初交牌在 target.gain 里通过 areaNames: ["fromRenku"] 传入）；
 					// 还初使用牌走 cardsGotoOrdering / 使用流程，不带该标记，故不会触发蕴药。
 					return (event as any).fromRenku === true;
 				},
