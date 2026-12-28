@@ -36,6 +36,7 @@ register("char_4240_roland", {
 			skillName: "引津",
 			info: "出牌阶段限一次，你可以摸三张牌，将三张牌交给一名其他角色，然后其选择使用其中一张牌（目标须合法）并弃置因此获得的牌，若其使用的牌指定过与你体力值相同的角色，此技能视为未发动。",
 			skill: {
+				audio: ["任命队长", "行动出发"],
 				enable: "phaseUse",
 				usable: 1,
 				filter(event, player) {
@@ -131,6 +132,7 @@ register("char_4240_roland", {
 			skillName: "行津",
 			info: "每回合限一次，当有角色在任意角色出牌阶段弃置手牌后，你可以弃置一张与其弃置牌点数之和相同点数的牌，然后你获得其的弃置牌。",
 			skill: {
+				audio: ["进驻设施", "闲置"],
 				trigger: { global: "loseAfter" },
 				usable: 1,
 				filter(event, player) {
