@@ -245,6 +245,8 @@ register("char_510_amedic", {
 
 					const causedCard = getCausedPhysicalCard(trigger);
 					if (causedCard && inCentralArea(causedCard)) {
+						// 中央区 → 仁区：用引擎的“获得”动画（从牌桌中央飞向触痕），与牌堆摸牌动画区分
+						player.$gain(causedCard, false);
 						await game.cardsGotoSpecial([causedCard], "toRenku");
 						return;
 					}
@@ -252,7 +254,11 @@ register("char_510_amedic", {
 					const x = Math.abs(Math.round(changed));
 					if (x <= 0) return;
 					const cards = get.cards(x);
-					if (cards?.length) await game.cardsGotoSpecial(cards, "toRenku");
+					if (cards?.length) {
+						// 牌堆顶 → 仁区：用标准摸牌动画（牌从牌堆飞出，背面朝上，不泄露牌面）
+						player.$draw(cards.length);
+						await game.cardsGotoSpecial(cards, "toRenku");
+					}
 				},
 			},
 		},
