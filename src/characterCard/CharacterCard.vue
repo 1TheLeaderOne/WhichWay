@@ -375,6 +375,13 @@ const LLM_icon = computed(() => {
 	max-height: 100%;
 }
 
+/* 武将卡挂在 body 下、不在引擎的 #window 容器里，引擎的 `#window noname-poptip` 规则命不中；
+   这里默认给卡片内的 poptip 提示加上加粗和下划线，明确提示它可以点击查看。 */
+.container-CC-SJZX :deep(noname-poptip) {
+	font-weight: bolder;
+	text-decoration: underline;
+}
+
 .UseLLMTips-wrapper {
 	display: flex;
 	align-items: center;

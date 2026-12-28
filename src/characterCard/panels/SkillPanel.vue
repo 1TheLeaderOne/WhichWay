@@ -950,6 +950,14 @@ onUnmounted(() => {
 	font-family: SJZX_youyuan;
 }
 
+/* 浮窗模式的衍生区会被 Teleport 到 <html> 下，不在 .container-CC-SJZX 内；这里单独补上同样的
+   poptip 加粗 + 下划线提示。内嵌与浮窗共用这段 DOM，不依赖是否 Teleport。 */
+.skillInfo :deep(noname-poptip),
+.derivationInfo :deep(noname-poptip) {
+	font-weight: bolder;
+	text-decoration: underline;
+}
+
 /* ---------- 衍生浮窗（设置「衍生技能/卡牌展示方式」选「浮窗展示」时） ---------- */
 /* 与内嵌共用同一段 DOM：浮窗只是把承载它的 .derivationBody 从内嵌布局换成 fixed 定位，
    所以条目内部的样式（试听 / 台词 / 自动发动 / 牌面）完全不用再写一份。
