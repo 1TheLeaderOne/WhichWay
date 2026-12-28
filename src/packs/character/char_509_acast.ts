@@ -284,6 +284,7 @@ register("char_509_acast", {
 				audio: ["部署2", "作战中1"],
 				audioname:{
 					lvzemrfz:"default",
+					char_510_amedic:["部署2", "作战中1"],
 				},
 				clanSkill: true,
 				trigger: { global: "useCardToTargeted" },
