@@ -182,7 +182,7 @@ const giveHuanchuCard = async (player: Player, card: Card): Promise<void> => {
 	// 若此牌刚被【悯生】放回仁区，这里从仁区取走并交给目标；是否属于“非因使用离开仁区”
 	// 由引擎实际产生的 from_renku 事件判断（见【蕴药】），这里不能无条件声明来源。
 	//仁区不是可见的牌源，用「给牌」动画会凭空冒出；改为摸牌（draw）动画，让牌从牌堆方向飞入目标手牌
-	await target.gain({ cards: [card], source: player, animate: "draw" });
+	await target.gain({ cards: [card], source: player, animate: "draw"});
 };
 
 /** 执行还初选中的一项：使用牌，并在仅一张牌离开仁区时完成交付 */
@@ -215,6 +215,7 @@ register("char_510_amedic", {
 		skills: ["minshengmrfz", "huanchumrfz", "yunyaomrfz", "dishimrfz"],
 		pack: "plotSJZX",
 		llm: "DeepSeek-4.1-Flash",
+		designer:["白缪缪.ovo"]
 	},
 	characterTranslate: "触痕",
 	title: "#g返本还源#",
