@@ -179,10 +179,10 @@ const giveHuanchuCard = async (player: Player, card: Card): Promise<void> => {
 		.forResult();
 	const target = result?.targets?.[0];
 	if (!target) return;
-	// 用还初使用牌后，若此牌刚被【悯生】放回仁区，这里从仁区取走并交给目标；这是“非因使用离开仁区”，
-	// 必须带上 fromRenku 来源标记，才能在 gainAfter 上触发【蕴药】。
+	// 若此牌刚被【悯生】放回仁区，这里从仁区取走并交给目标；是否属于“非因使用离开仁区”
+	// 由引擎实际产生的 from_renku 事件判断（见【蕴药】），这里不能无条件声明来源。
 	//仁区不是可见的牌源，用「给牌」动画会凭空冒出；改为摸牌（draw）动画，让牌从牌堆方向飞入目标手牌
-	await target.gain({ cards: [card], source: player, animate: "draw", areaNames: ["fromRenku"] });
+	await target.gain({ cards: [card], source: player, animate: "draw" });
 };
 
 /** 执行还初选中的一项：使用牌，并在仅一张牌离开仁区时完成交付 */
@@ -326,15 +326,23 @@ register("char_510_amedic", {
 				audio: ["选中干员2", "作战中4"],
 				forced: true,
 				locked: true,
-				trigger: { global: ["gainAfter", "cardsDiscardAfter"] },
+				trigger: { global: "from_renkuBegin" },
 				filter(event, player) {
-					// 从仁区取出牌的非使用途径会带上 fromRenku（获得：gain，弃置/溢出：cardsDiscard；
-					// 还初交牌在 target.gain 里通过 areaNames: ["fromRenku"] 传入）；
-					// 还初使用牌走 cardsGotoOrdering / 使用流程，不带该标记，故不会触发蕴药。
-					return (event as any).fromRenku === true;
+					// 因使用而离开仁区的牌会走 cardsGotoOrdering / use 流程，不应触发蕴药；
+					// 其余途径（获得、弃置、溢出等）按实际离开仁区的牌数触发。
+					const type = (event as any).type;
+					return !["cardsGotoOrdering", "use", "useCard", "respond", "respondCard"].includes(type);
 				},
 				async content(event, trigger, player) {
-					const count = Array.isArray((trigger as any).cards) ? (trigger as any).cards.length : 0;
+					const cards: Card[] = Array.isArray((trigger as any).cards) ? (trigger as any).cards : [];
+					// Begin 时 removeHandeler 还没执行，_status.renku 里仍然是即将离开的牌。
+					let count = cards.filter(card => _status.renku.includes(card)).length;
+					if (count === 0) {
+						// 溢出的牌会先从 _status.renku splice 掉，再以带 fromRenku 标记的 cardsDiscard 移出，
+						// 此时不再存在于 _status.renku，按父事件声明的 fromRenku 来源计数。
+						const parent = (trigger as any).getParent?.();
+						if (parent?.fromRenku === true) count = cards.length;
+					}
 					if (count > 0) await player.draw(count);
 				},
 			},
