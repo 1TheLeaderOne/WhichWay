@@ -497,6 +497,13 @@ class WhichWayAudio {
 			for (const skill of skills) this.applySkillAudio(skill, name);
 		}
 
+		//共享技能的 info.audio 只有一份（语言目录取最后一个处理干员的），但台词是按干员各自的语言
+		//目录登记的。不同语言干员共用同一技能时（如砥石：精术髓/触痕走 CN_MANDARIN，精律则走 CUSTOM），
+		//只按 info.audio 查台词会让其他干员显示「无台词」，这里统一把台词补到最终目录。
+		for (const [name, skills] of characters) {
+			for (const skill of skills) this.mirrorSkillLinesToGlobalPath(skill, name);
+		}
+
 		//获取所有附属技能
 		function getAffiliates(skills: string[]): string[] {
 			const result = new Set<string>();
@@ -962,6 +969,35 @@ class WhichWayAudio {
 		if (suffix) {
 			this.copyLine(`#${skill}`, `#${dir}${skill}${suffix}`);
 			for (let i = 1; i <= count; i++) this.copyLine(`#${skill}${i}`, `#${dir}${skill}${suffix}${i}`);
+		}
+	}
+
+	/**
+	 * 共享技能跨配音语言时的台词兜底。
+	 *
+	 * `lib.skill[skill].audio` 只能写一个语言目录（实际是最后一个处理干员的语言），而引擎
+	 * `get.Audio.skill({ skill, player })` 永远按这个全局路径查 `#ext:WhichWay/audio/{语言}/{技能}_{干员}{i}`。
+	 * 干员自己的台词是由 `mirrorSkillLines` / `fillOnlineLines` 写在其本人语言目录下的，于是
+	 * 最后一个干员语言不同的共享技能（如砥石）会让其他干员的台词全部查不到（武将卡显示「无台词」，
+	 * 语音却仍能通过在线音源播放）。这里在初始化收尾时把每位干员自己语言下的台词再补一份到
+	 * 当前全局路径；只补空位、不覆盖已有键，重复调用幂等。
+	 */
+	private mirrorSkillLinesToGlobalPath(skill: string, char: string): void {
+		const target = this.getReferSkill(skill);
+		const targetInfo = lib.skill[target];
+		if (!targetInfo || typeof targetInfo.audio !== "string") return;
+		const matched = targetInfo.audio.match(/^(.*):(\d+)$/);
+		if (!matched) return;
+		const [, globalDir, countText] = matched;
+		const count = Number(countText);
+		if (!Number.isFinite(count) || count <= 0) return;
+
+		const ownLang = this.getSkillLang(skill, char);
+		const ownDir = `ext:WhichWay/audio/${ownLang}/`;
+		if (ownDir === `${globalDir}/`) return;
+		const base = this.getAudioBaseName(skill, char);
+		for (let i = 1; i <= count; i++) {
+			this.copyLine(`#${ownDir}${base}${i}`, `#${globalDir}/${base}${i}`);
 		}
 	}
 
