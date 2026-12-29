@@ -64,15 +64,13 @@ skill({
 					const targets = [event.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(event.card, i, false, true));
 					return `你可以对${get.translation(targets)}中的一名角色视为使用一张${get.translation(get.name(event.card))}`;
 				},
-				check() {
-					const event = get.event();
-					const player = get.player();
+				check(event, player) {
 					const { card, player: target } = event;
-					const targets = [target, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(event.card, i, false, true));
+					const targets = [target, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(card, i, false, true));
 					return targets.some(t => get.effect(t, card, player, player) > 0);
 				},
 				async content(event, trigger, player) {
-					const targets = [trigger.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(event.card, i, false, true));
+					const targets = [trigger.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(trigger.card, i, false, true));
 					const card = get.autoViewAs({ name: get.name(trigger.card) });
 					await player.chooseUseTarget({
 						forced: true,
