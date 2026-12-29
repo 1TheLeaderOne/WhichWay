@@ -7,10 +7,10 @@ import "./jiwangkailai.ts";
  *
  * 【观物】围绕牌堆顶的三张牌与牌堆底展开：
  * - 获得其中一张，可以将其中的另一张交给一名其他角色，其余按原相对顺序置于牌堆底；
- * - 若获得的牌与「置底后牌堆最底下的那张牌」类别不同，且本次结算没有任何牌新进入弃牌堆，
+ * - 若获得的牌与「置底后牌堆最底下的那张牌」类别不同，且仅有一张牌置于牌堆底，
  *   获得一张【继往开来】；
  * - 否则，若本次结算有牌进入弃牌堆（例如交给目标后因技能效果被弃置），获得这些牌并视为【杀】。
- *   若只是类别相同而没有牌进入弃牌堆，则没有后续效果。
+ *   若只是条件不满足而没有牌进入弃牌堆，则没有后续效果。
  *
  * 注意【继往开来】是斗地主模式的附属卡牌，只有斗地主模式才会由 mode/doudizhu.js 注入 lib.card。
  * 因此不在这里做顶层检查；真正需要它时（arenaReady 阶段模式牌已载入）再由同目录的
@@ -47,7 +47,7 @@ register("char_4241_renatu", {
 		/* -------------------------------- 观物 -------------------------------- */
 		guanwumrfz: {
 			skillName: "观物",
-			info: "出牌阶段限一次，你可以展示牌堆顶的三张牌，然后你获得其中一张牌、可以将其中一张交给一名其他角色并将其余置于牌堆底。若你获得的牌与牌堆底牌的类别不一致且没有牌因此进入弃牌堆，你获得一张【继往开来】，反之你获得因此进入弃牌堆的牌且此牌视为【杀】。",
+			info: "出牌阶段限一次，你可以展示牌堆顶的三张牌，然后你获得其中一张牌、可以将其中一张交给一名其他角色并将其余置于牌堆底。若你获得的牌与牌堆底的类别不一致且仅有一张牌置于牌堆底，你获得一张【继往开来】，反之你获得因此进入弃牌堆的牌且此牌视为【杀】。",
 			skill: {
 				audio: ["作战中1", "作战中4"],
 				enable: "phaseUse",
@@ -63,6 +63,15 @@ register("char_4241_renatu", {
 					await player.showCards(cards, "观物：展示牌堆顶的三张牌");
 					await game.cardsGotoOrdering(cards);
 
+					/** 将牌置于牌堆底，并用 $throw 展示置底的牌。返回实际置底的牌。 */
+					const gotoBottom = async (toBottom: Card[]): Promise<Card[]> => {
+						if (!toBottom.length) return [];
+						await game.cardsGotoPile(toBottom);
+						const placed = toBottom.filter(card => get.position(card, true) === "c");
+						if (placed.length) player.$throw(placed, 1000);
+						return placed;
+					};
+
 					const remain = cards.slice();
 					const gainResult = await player
 						.chooseCardButton({
@@ -77,7 +86,7 @@ register("char_4241_renatu", {
 					const gained: Card | undefined = gainResult?.links?.[0];
 					if (!gained) {
 						// 正常不会走到这里；兜底把牌放回牌堆底，避免滞留在处理区。
-						await game.cardsGotoPile(cards.filter(isPending));
+						await gotoBottom(cards.filter(isPending));
 						return;
 					}
 					remain.remove(gained);
@@ -114,13 +123,13 @@ register("char_4241_renatu", {
 
 					// 其余牌保持原来的相对顺序置于牌堆底；若其中某张已因其他效果进入弃牌堆，则不再移动它。
 					const rest = remain.filter(card => get.position(card, true) !== "d");
-					if (rest.length) await game.cardsGotoPile(rest);
+					const placed = await gotoBottom(rest);
 
 					const discarded = (Array.from(ui.discardPile.childNodes) as Card[]).filter(card => !beforeDiscard.has(card));
 					const bottom = ui.cardPile.lastChild as Card | null;
 					const differentType = !!bottom && get.type2(gained) !== get.type2(bottom);
 
-					if (differentType && discarded.length === 0) {
+					if (differentType && placed.length === 1) {
 						// 非斗地主模式由同目录的 jiwangkailai.ts 在 arenaReady 时按需载入。
 						const reward = game.createCard("jiwangkailai");
 						await player.gain({ cards: [reward], animate: "gain2" });
