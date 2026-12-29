@@ -17,7 +17,8 @@ import "./jiwangkailai.ts";
  * `jiwangkailai.ts` 统一按「lib.card 中不存在才加载」处理。
  *
  * 【稚梦】的「每回合首次」以 game.phaseNumber 作为回合标识：第一次成为其他角色使用的伤害牌
- * 目标时即消耗本回合的首次，即使随后因手牌数条件不满足而未令此牌无效，也不会顺延到下一次。
+ * 目标时即消耗本回合的首次；若其手牌数不大于你则令此牌对你无效，否则将你的手牌补至手牌上限
+ * （至多为 5），两种情况都不会顺延到下一次。
  */
 
 const SHA_TAG = "guanwumrfz_sha";
@@ -85,42 +86,29 @@ register("char_4241_renatu", {
 					const beforeDiscard = new Set<Card>(Array.from(ui.discardPile.childNodes) as Card[]);
 					await player.gain({ cards: [gained], animate: "gain2" });
 
-					// 可以将其中一张交给一名其他角色（可选）。
+					// 可以将其中一张交给一名其他角色（可选）：用 chooseButtonTarget 一步完成选牌与选人。
 					if (remain.length && game.hasPlayer(current => current !== player && current.isAlive())) {
-						const targetResult = await player
-							.chooseTarget({
+						const giveResult = await player
+							.chooseButtonTarget({
+								createDialog: ["观物：你可以将其中一张牌交给一名其他角色（取消则不交出）", remain.slice()],
+								selectButton: 1,
+								selectTarget: 1,
 								filterTarget(card, owner, target) {
 									return target !== owner && target.isAlive();
 								},
-								selectTarget: 1,
-								prompt: "观物：你可以将其中一张牌交给一名其他角色（取消则不交出）",
-								ai(target) {
+								ai1(button) {
+									return 10 - get.value(button.link, get.player());
+								},
+								ai2(target) {
 									return get.attitude(get.player(), target);
 								},
 							})
 							.forResult();
-						const target: Player | undefined = targetResult?.targets?.[0];
-						if (target) {
-							let giveCard: Card | undefined;
-							if (remain.length === 1) {
-								giveCard = remain[0];
-							} else {
-								const chooseResult = await player
-									.chooseCardButton({
-										cards: remain.slice(),
-										prompt: `观物：选择交给${get.translation(target)}的一张牌`,
-										forced: true,
-										ai(button) {
-											return -get.value(button.link, get.player());
-										},
-									})
-									.forResult();
-								giveCard = chooseResult?.links?.[0];
-							}
-							if (giveCard) {
-								remain.remove(giveCard);
-								await player.give(giveCard, target);
-							}
+						const giveCard: Card | undefined = giveResult?.links?.[0];
+						const target: Player | undefined = giveResult?.targets?.[0];
+						if (giveResult?.bool && giveCard && target) {
+							remain.remove(giveCard);
+							await player.give(giveCard, target);
 						}
 					}
 
@@ -133,7 +121,7 @@ register("char_4241_renatu", {
 					const differentType = !!bottom && get.type2(gained) !== get.type2(bottom);
 
 					if (differentType && discarded.length === 0) {
-						// 需要确保【继往开来】已经可用（非斗地主模式由 card/jiwangkailai.ts 在此前载入）。
+						// 非斗地主模式由同目录的 jiwangkailai.ts 在 arenaReady 时按需载入。
 						const reward = game.createCard("jiwangkailai");
 						await player.gain({ cards: [reward], animate: "gain2" });
 						game.log(player, "获得了", reward);
@@ -167,7 +155,7 @@ register("char_4241_renatu", {
 		/* -------------------------------- 稚梦 -------------------------------- */
 		zhimengmrfz: {
 			skillName: "稚梦",
-			info: "锁定技，你的手牌上限始终为4；当你每回合首次成为其他角色使用的伤害牌的目标时，若其手牌数不大于你，此牌对你无效。",
+			info: "锁定技，你的手牌上限始终为4；当你每回合首次成为其他角色使用的伤害牌的目标时，若其手牌数不大于你，此牌对你无效，反之你将手牌补至手牌上限（至多为5）。",
 			skill: {
 				audio: ["作战中2", "作战中3"],
 				forced: true,
@@ -184,9 +172,18 @@ register("char_4241_renatu", {
 					player.storage.zhimengmrfz_turn = game.phaseNumber;
 					const source = trigger.player;
 					if (!source?.isIn()) return;
-					if (source.countCards("h") > player.countCards("h")) return;
-					trigger.getParent()?.excluded.add(player);
-					game.log(trigger.card, "对", player, "无效");
+					if (source.countCards("h") <= player.countCards("h")) {
+						trigger.getParent()?.excluded.add(player);
+						game.log(trigger.card, "对", player, "无效");
+						return;
+					}
+					// 反之：将手牌补至手牌上限，至多为 5。
+					const limit = Math.min(player.getHandcardLimit(), 5);
+					const num = limit - player.countCards("h");
+					if (num > 0) {
+						await player.draw(num);
+						game.log(player, "将手牌补至", get.cnNumber(limit), "张");
+					}
 				},
 				onremove: true,
 				mod: {
