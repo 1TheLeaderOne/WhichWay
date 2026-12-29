@@ -5,6 +5,7 @@ class WhichWayArknightRedirect {
 		奇尔查克: "齐尔查克",
 		紫野遥: "遥",
 		逻格斯: "逻各斯",
+		精逻格斯: "逻各斯",
 		行著: "行箸",
 		mon3tr: "Mon3tr",
 		ASH: "灰烬",
