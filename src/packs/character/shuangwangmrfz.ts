@@ -10,6 +10,83 @@ character("shuangwangmrfz", { pack: "plotSJZX",
 		});
 
 skill({
+	"chenkemrfz": {
+			extraSkills: [
+				"duwu",
+				"neifa",
+				"maihuo",
+				"spyanhuo",
+				"xinfu_sidao",
+				"dclibang",
+				"zengou",
+				"drlt_siyong",
+				"jiaozi",
+				"rewangzun",
+				"nzry_cunmu",
+				"jiuchi",
+				"benghuai",
+				"zhaoluan",
+				"wumo",
+				"taoluan",
+				"jishe",
+				"huisheng",
+				"shifei",
+				"huaiyi",
+				"oltuishi",
+				"olxiaofan",
+				"oljuanxia",
+				"olgoude",
+				"dcwujie",
+			],
+			getNegative(player) {
+				let banSkills = ["nscesuan", "zhaohuo", "rekurou"];
+				let skillTemps = [];
+				let arrs = Object.keys(lib.skill);
+				let hasSkills = Object.values(lib.character)
+					.map(i => i[3])
+					.flat();
+				for (let key of arrs) {
+					if (banSkills.includes(key)) continue;
+					if (
+						hasSkills.includes(key) &&
+						lib.translate[key] &&
+						!player.hasSkill(key) &&
+						(lib.skill.chenkemrfz.extraSkills.includes(key) || get.skillRank(key) < 0)
+					)
+						skillTemps.push(key);
+				}
+				return skillTemps.randomGet();
+			},
+			init(player) {
+				player.storage.chenkemrfz = ["chenke1mrfz", "chenke2mrfz", "chenke3mrfz", "gujimrfz", "jiangqingmrfz"];
+			},
+			audio: 2,
+			forced: true,
+			firstDo: true,
+			trigger: { global: "roundStart" },
+			// @ts-ignore
+			async content(event, trigger, player) {
+				const skill = lib.skill.chenkemrfz.getNegative(player);
+				if (!skill) return;
+				await player.addSkill(skill);
+				player.storage.chenkemrfz ??= [];
+				if (!player.storage.chenkemrfz.includes(skill)) player.storage.chenkemrfz.push(skill);
+				// @ts-ignore
+				game.broadcastAll(
+					// @ts-ignore
+					function (list) {
+						game.expandSkills(list);
+						for (const i of list) {
+							const info = lib.skill[i];
+							if (!info) continue;
+							if (!info.audioname2) info.audioname2 = {};
+							info.audioname2.shuangwangmrfz = "chenkemrfz";
+						}
+					},
+					[skill]
+				);
+			},
+		},
 	"chenke1mrfz": {
 			audio: "chenkemrfz",
 		},
@@ -330,6 +407,8 @@ skill({
 
 translate({
 	"shuangwangmrfz": "特蕾西娅&特雷西斯",
+	"chenkemrfz": "沉疴",
+	"chenkemrfz_info": "锁定技，每轮开始时，你随机获得一个技能名是贬义的技能；此技能和因此技能获得的技能不参与技能数的计算。",
 	"gujimrfz": "痼疾",
 	"gujimrfz_info": "锁定技，第五轮开始时，你失去武将牌上的所有技能和因“将倾”获得的技能并获得“崩解”，然后你将武将性别改为男；当你失去此技能后，你的所有技能均参与技能数的计算；此技能不参与技能数的计算。",
 	"jiangqingmrfz": "将倾",
