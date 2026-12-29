@@ -23,7 +23,7 @@ onMounted(() => {
 	const pending = (dataManager.get("list") as [string, string][]).map(i => [
 		i[0],
 		i[1],
-		whichWayFile.compilePath(`img:skill/qushimrfz/${i[0].replace("wangmrfz_", "")}.png`),
+		whichWayFile.compilePath(`img:skill/qushimrfz/${i[0].replace("char_2027_wang_", "")}.png`),
 	]);
 
 	list.value = pending as [string, string, string][];

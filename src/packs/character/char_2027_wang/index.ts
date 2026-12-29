@@ -310,6 +310,7 @@ for (const key in years) {
 skill({
 	qushimrfz: {
 		audio: ["作战中1", "作战中2", "作战中3", "作战中4", "部署1", "部署2", "行动出发", "行动开始"],
+		forced: true,
 		trigger: {
 			player: "useCardBegin",
 		},
