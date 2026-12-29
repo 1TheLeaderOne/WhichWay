@@ -459,12 +459,8 @@ class WhichWayAudio {
 		const characters: Array<[string, string[]]> = [];
 		const owners = new Map<string, string[]>();
 		for (const name of window.whichWaySave.allCharacters) {
-			const skills_org = get.character(name)?.skills;
-			if (!skills_org?.length) continue;
-			const skills = skills_org.slice();
-
-			const expanded = getAffiliates(skills);
-			if (expanded.length > 0) skills.push(...expanded);
+			const skills = this.getAudioSkills(name);
+			if (!skills.length) continue;
 
 			characters.push([name, skills]);
 			for (const skill of skills) {
@@ -503,29 +499,55 @@ class WhichWayAudio {
 		for (const [name, skills] of characters) {
 			for (const skill of skills) this.mirrorSkillLinesToGlobalPath(skill, name);
 		}
+	}
 
-		//获取所有附属技能
-		function getAffiliates(skills: string[]): string[] {
-			const result = new Set<string>();
-			const expanded = new Set<string>();
-			const stack = [...skills];
+	/**
+	 * 一个干员参与音频初始化的技能清单：武将技能 + `whichway.affiliates` 附属技 + 本扩展的 `derivation` 派生技。
+	 *
+	 * `derivation` 里可能混有本体 / 其他扩展的技能（如 `char_1012_skadi2` 的 `duwu`），只收已在本扩展注册
+	 * （`allSkills` 有记录）的派生技；这些派生技可能只用于武将卡展示、从不进入 `char.skills`，若不在这里收集，
+	 * `applySkillAudio` 就不会改写它们的 `audio`，既没有配音也没有台词镜像（如霍尔海雅的羽神 / 诳语 / 昙现）。
+	 * 不要把派生技塞进 `whichway.affiliates`，那是实际加入技能栏的觉醒 / 变身技。
+	 */
+	private getAudioSkills(char: string): string[] {
+		const base = get.character(char)?.skills;
+		if (!base?.length) return [];
 
-			while (stack.length > 0) {
-				const skill = stack.pop()!;
-				if (expanded.has(skill)) continue;
-				expanded.add(skill);
+		const result = base.slice();
+		const seen = new Set(result);
+		const expanded = new Set<string>();
+		const stack = [...base];
 
-				const affiliates = (lib.skill[skill] as ExtendedSkill | undefined)?.whichway?.affiliates;
-				if (!affiliates?.length) continue;
+		while (stack.length > 0) {
+			const skill = stack.pop()!;
+			if (expanded.has(skill)) continue;
+			expanded.add(skill);
 
+			const info = lib.skill[skill] as ExtendedSkill | undefined;
+			const affiliates = info?.whichway?.affiliates;
+			if (affiliates?.length) {
 				for (const aff of affiliates) {
-					result.add(aff);
+					if (!seen.has(aff)) {
+						seen.add(aff);
+						result.push(aff);
+					}
 					if (!expanded.has(aff)) stack.push(aff);
 				}
 			}
-
-			return [...result];
+			if (info?.derivation) {
+				const derivations = Array.isArray(info.derivation) ? info.derivation : [info.derivation];
+				for (const extra of derivations) {
+					if (typeof extra !== "string" || !window.whichWaySave.hasSkill(extra)) continue;
+					if (!seen.has(extra)) {
+						seen.add(extra);
+						result.push(extra);
+					}
+					if (!expanded.has(extra)) stack.push(extra);
+				}
+			}
 		}
+
+		return result;
 	}
 
 	/**
@@ -1459,15 +1481,15 @@ class WhichWayAudio {
 		const tasks: Array<{ type: "skill" | "die"; skill?: string; char: string; urls: string[]; lang: string }> = [];
 
 		for (const char of window.whichWaySave.allCharacters) {
-			const charData = get.character(char);
-			if (!charData?.skills) continue;
+			const skills = this.getAudioSkills(char);
+			if (!skills.length) continue;
 
 			const avaiableLangs = whichWayArknight.getAviableLangs(char) || [];
 			const defaultLang = this.getCharacterLang(char);
 			const langsToCheck = allLangs ? avaiableLangs.filter(l => l !== "CUSTOM") : [defaultLang];
 			if (!langsToCheck.length) continue;
 
-			for (const skill of charData.skills) {
+			for (const skill of skills) {
 				if (!window.whichWaySave.hasSkill(skill)) continue;
 				const base = this.getAudioBaseName(skill, char);
 				//标题与语音库必须成对取自同一份归一化结果：
@@ -2083,7 +2105,7 @@ class WhichWayAudio {
 		}
 
 		await this.ensureAudioCache();
-		for (const skill of skills) {
+		for (const skill of this.getAudioSkills(char)) {
 			this.applySkillAudio(skill, char);
 		}
 		this.initDieAudio(get.character(char), char);
