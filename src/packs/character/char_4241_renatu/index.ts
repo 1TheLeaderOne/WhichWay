@@ -1,5 +1,6 @@
 import { game, get, ui } from "noname";
-import { register } from "../hooks.ts";
+import { register } from "../../hooks.ts";
+import "./jiwangkailai.ts";
 
 /**
  * 初旬（Renature）—— 维多利亚五星医疗干员（咒愈师），本名露希拉·奥帕尔。
@@ -12,8 +13,8 @@ import { register } from "../hooks.ts";
  *   若只是类别相同而没有牌进入弃牌堆，则没有后续效果。
  *
  * 注意【继往开来】是斗地主模式的附属卡牌，只有斗地主模式才会由 mode/doudizhu.js 注入 lib.card。
- * 因此不在这里做顶层检查；真正需要它时（arenaReady 阶段模式牌已载入）再由
- * ../card/jiwangkailai.ts 统一按「lib.card 中不存在才加载」处理。
+ * 因此不在这里做顶层检查；真正需要它时（arenaReady 阶段模式牌已载入）再由同目录的
+ * `jiwangkailai.ts` 统一按「lib.card 中不存在才加载」处理。
  *
  * 【稚梦】的「每回合首次」以 game.phaseNumber 作为回合标识：第一次成为其他角色使用的伤害牌
  * 目标时即消耗本回合的首次，即使随后因手牌数条件不满足而未令此牌无效，也不会顺延到下一次。

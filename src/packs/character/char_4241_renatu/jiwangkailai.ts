@@ -1,5 +1,5 @@
 import { lib, game, get, _status } from "noname";
-import { onArenaReady } from "../../hooks/index.js";
+import { onArenaReady } from "../../../hooks/index.js";
 
 /**
  * 【继往开来】是斗地主模式的附属卡牌，定义在 `apps/core/mode/doudizhu.js` 的 `card` 字段中。
@@ -14,8 +14,9 @@ import { onArenaReady } from "../../hooks/index.js";
  * 不会重复加载；其他模式下 `lib.card` 里没有它，才补上一份与斗地主模式一致的卡牌定义。
  * 直接写 `lib.card` / `lib.translate`（不经卡牌包），也不加入牌堆或卡牌包，不改变现有牌堆构成。
  *
- * 本模块与干员注册文件同处 `src/packs/character/`，会随干员模块一起求值并注册 `arenaReady` 钩子；
- * 后续为干员技能添加 `derivation` 引用【继往开来】时，可直接复用这里导出的加载入口与卡牌信息。
+ * 本模块与干员入口 `index.ts` 同处 `src/packs/character/char_4241_renatu/`，由入口文件引入后
+ * 随干员模块一起求值并注册 `arenaReady` 钩子；后续为干员技能添加 `derivation` 引用【继往开来】时，
+ * 可直接复用这里导出的加载入口与卡牌信息。
  */
 const CARD_TRANSLATE: Record<string, string> = {
 	jiwangkailai: "继往开来",
