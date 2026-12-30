@@ -34,6 +34,41 @@ const markXiyanUsed = (player: Player, length: number): void => {
 /** 手牌中的花色数（只统计有花色的牌） */
 const handSuits = (player: Player): number => new Set(player.getCards("h").map(card => get.suit(card)).filter(Boolean)).size;
 
+/**
+ * 取牌名字数。
+ *
+ * 引擎运行时实现同时接受牌名（string）、Card 与 VCard，但类型声明只写了 `Card`，
+ * 这里统一收窄参数类型，避免调用处出现 `string/VCard not assignable to Card` 的类型报错。
+ */
+const cardNameLength = (card: Card | VCard | string): number => get.cardNameLength(card as Card);
+
+/** 取牌的类型（运行时同样支持牌名 string；类型声明只写了 `Card`） */
+const cardType = (card: Card | VCard | string): string => get.type(card as Card);
+
+/** 手牌中数量严格最多的花色；空手或并列最多时返回 null */
+const uniqueMaxSuit = (player: Player): string | null => {
+	const counts: Record<string, number> = {};
+	for (const card of player.getCards("h")) {
+		const suit = get.suit(card);
+		if (!suit) continue;
+		counts[suit] = (counts[suit] || 0) + 1;
+	}
+	let max = 0;
+	let maxSuit: string | null = null;
+	let tied = false;
+	for (const suit in counts) {
+		const count = counts[suit];
+		if (count > max) {
+			max = count;
+			maxSuit = suit;
+			tied = false;
+		} else if (count === max) {
+			tied = true;
+		}
+	}
+	return maxSuit && !tied ? maxSuit : null;
+};
+
 /* ================================== 咒缚 ================================== */
 
 interface ZhoufuState {
@@ -72,14 +107,14 @@ const zhoufuDisabled = (player: Player): boolean => zhoufuState(player).disable 
 
 /** 是否为“即时牌”（基本牌或普通锦囊牌） */
 const isInstantCard = (name: string): boolean => {
-	const type = get.type(name);
+	const type = cardType(name);
 	return type === "basic" || type === "trick";
 };
 
 /** 某个牌名在当前时机是否可用作咒缚的视为牌 */
 const zhoufuAvailable = (player: Player, event: GameEvent, name: string, nature?: string): boolean => {
 	if (zhoufuDisabled(player) || !isInstantCard(name)) return false;
-	const length = get.cardNameLength(name);
+	const length = cardNameLength(name);
 	if (length < 1 || length > player.countCards("h") || zhoufuUsed(player, length)) return false;
 	const card: any = { name, isCard: true };
 	if (nature) card.nature = nature;
@@ -93,7 +128,7 @@ const zhoufuHasOption = (player: Player, event: GameEvent): boolean => {
 	if (hand < 1) return false;
 	for (const name of lib.inpile) {
 		if (!isInstantCard(name)) continue;
-		const length = get.cardNameLength(name);
+		const length = cardNameLength(name);
 		if (length < 1 || length > hand || zhoufuUsed(player, length)) continue;
 		if (zhoufuAvailable(player, event, name)) return true;
 		if (name === "sha" && lib.inpile_nature.some((nature: string) => zhoufuAvailable(player, event, "sha", nature))) return true;
@@ -115,6 +150,7 @@ register("clan_logosmrfz", {
 		clans: ["RhodesElite"],
 		llm: "DeepSeek-4.1-Flash",
 		designer: ["白缪缪o.v.o"],
+		mixedBackground:true
 	},
 	characterTranslate: "精逻格斯",
 	characterNamePrefix: "精",
@@ -131,20 +167,20 @@ register("clan_logosmrfz", {
 				trigger: { player: ["useCard", "respond"] },
 				filter(event, player) {
 					if (!event.card) return false;
-					const x = get.cardNameLength(event.card);
+					const x = cardNameLength(event.card);
 					if (!x || x < 1) return false;
 					if (xiyanUsed(player, x)) return false;
 					return player.countCards("h") > 0;
 				},
 				prompt(event, player) {
-					const x = get.cardNameLength(event.card);
+					const x = cardNameLength(event.card);
 					return `析言：是否展示所有手牌？（当前花色数：${get.cnNumber(handSuits(player))}，需要${get.cnNumber(x)}种）`;
 				},
 				check(event, player) {
-					return handSuits(player) === get.cardNameLength(event.card);
+					return handSuits(player) === cardNameLength(event.card);
 				},
 				async content(event, trigger, player) {
-					const x = get.cardNameLength(trigger.card);
+					const x = cardNameLength(trigger.card);
 					if (!x || x < 1) return;
 					markXiyanUsed(player, x);
 					const cards = player.getCards("h");
@@ -172,7 +208,7 @@ register("clan_logosmrfz", {
 				onremove: true,
 				hiddenCard(player, name) {
 					if (zhoufuDisabled(player) || !isInstantCard(name)) return false;
-					const length = get.cardNameLength(name);
+					const length = cardNameLength(name);
 					return length >= 1 && length <= player.countCards("h") && !zhoufuUsed(player, length);
 				},
 				filter(event, player) {
@@ -183,7 +219,7 @@ register("clan_logosmrfz", {
 						const list: any[] = [];
 						for (const name of lib.inpile) {
 							if (!isInstantCard(name)) continue;
-							const type = get.type(name);
+							const type = cardType(name);
 							if (name === "sha") {
 								if (zhoufuAvailable(player, event, "sha")) list.push(["基本", "", "sha"]);
 								for (const nature of lib.inpile_nature) {
@@ -197,6 +233,7 @@ register("clan_logosmrfz", {
 					},
 					filter(button, player) {
 						const evt = _status.event.getParent();
+						if (!evt) return false;
 						return zhoufuAvailable(player, evt, button.link[2], button.link[3]);
 					},
 					check(button) {
@@ -212,7 +249,7 @@ register("clan_logosmrfz", {
 					backup(links, player) {
 						const name = links[0][2] as string;
 						const nature = links[0][3] as string | undefined;
-						const need = get.cardNameLength(name);
+						const need = cardNameLength(name);
 						const viewAs: any = { name, storage: { zhoufumrfz: true } };
 						if (nature) viewAs.nature = nature;
 						return {
@@ -234,7 +271,7 @@ register("clan_logosmrfz", {
 					prompt(links, player) {
 						const name = links[0][2];
 						const nature = links[0][3];
-						const need = get.cardNameLength(name);
+						const need = cardNameLength(name);
 						return `咒缚：将不少于${get.cnNumber(need)}张手牌视为${nature ? get.translation(nature) : ""}【${get.translation(name)}】使用`;
 					},
 				},
@@ -272,7 +309,7 @@ register("clan_logosmrfz", {
 							if (card?.storage?.zhoufumrfz) {
 								// 因咒缚而使用的虚拟牌：记录本回合已用过的牌名字数；
 								// 若牌名字数等于实体牌数 X，则技能失效，还需再使用/打出 X 张牌。
-								const length = get.cardNameLength(card);
+								const length = cardNameLength(card);
 								markZhoufuUsed(player, length);
 								const cards = trigger.cards || card.cards || [];
 								const x = Array.isArray(cards) && cards.length ? cards.length : 1;
@@ -298,28 +335,18 @@ register("clan_logosmrfz", {
 				forced: true,
 				locked: true,
 				mod: {
-					maxHandcard(player, num) {
-						const counts: Record<string, number> = {};
-						for (const card of player.getCards("h")) {
-							const suit = get.suit(card);
-							if (!suit) continue;
-							counts[suit] = (counts[suit] || 0) + 1;
-						}
-						let max = 0;
-						let maxSuit: string | null = null;
-						let tied = false;
-						for (const suit in counts) {
-							const count = counts[suit];
-							if (count > max) {
-								max = count;
-								maxSuit = suit;
-								tied = false;
-							} else if (count === max) {
-								tied = true;
-							}
-						}
-						if (!maxSuit || tied) return num;
-						return num - max;
+					// 参照本体内诸葛果【羽化】的写法：真正让这些牌“不计入手牌上限”，
+					// 而不是修改 getHandcardLimit() 的数值。
+					// ignoredHandcard：计算弃牌阶段的应弃牌数时排除这些牌；
+					// cardDiscardable：弃牌阶段的选择中这些牌不可被弃置。
+					ignoredHandcard(card, player) {
+						const suit = uniqueMaxSuit(player);
+						if (suit && get.suit(card) === suit) return true;
+					},
+					cardDiscardable(card, player, name) {
+						if (name !== "phaseDiscard") return;
+						const suit = uniqueMaxSuit(player);
+						if (suit && get.suit(card) === suit) return false;
 					},
 				},
 			},
