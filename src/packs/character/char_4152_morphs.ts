@@ -752,20 +752,15 @@ const ZHIMENG_UI_HTML = `
 </div>
 `;
 
-/** 技能条目的纯文本描述（去掉技能描述里的 HTML 标签与多余空白） */
+/**
+ * 技能条目的技能描述 HTML。
+ * 保留引擎的富文本标记（例如 <noname-poptip> 术语解释标签、颜色标签、换行等），不要剥离或转义标签。
+ */
 function zhimengSkillDescription(skill: string, owner: any): string {
 	try {
-		let raw = String(get.skillInfoTranslation(skill, owner, false) || "");
-		if (!raw) raw = String(lib.translate[`${skill}_info`] || "");
-		return raw
-			.replace(/<br\s*\/?>/gi, " ")
-			.replace(/<[^>]*>/g, " ")
-			.replace(/&nbsp;/gi, " ")
-			.replace(/&amp;/gi, "&")
-			.replace(/&lt;/gi, "<")
-			.replace(/&gt;/gi, ">")
-			.replace(/\s+/g, " ")
-			.trim();
+		const raw = String(get.skillInfoTranslation(skill, owner, false) || "");
+		if (raw) return raw.trim();
+		return String(lib.translate[`${skill}_info`] || "").trim();
 	} catch (e) {
 		return "";
 	}
@@ -941,10 +936,16 @@ function chooseZhimengByUI(player: any, target: any, ownSkills: string[], target
 			nameEl.textContent = get.translation(skill);
 			const descEl = document.createElement("span");
 			descEl.className = "wwmz-skill-desc";
-			descEl.textContent = `：${desc || "（无技能描述）"}`;
+			// 描述本身可能包含 <noname-poptip> 等原生富文本标签，需要按 HTML 渲染
+			descEl.innerHTML = `：${desc || "（无技能描述）"}`;
 			btn.appendChild(nameEl);
 			btn.appendChild(descEl);
 			btn.addEventListener("click", ev => {
+				// 点击术语解释标签只查看 poptip，不触发技能选择，也不让事件继续冒泡干扰游戏事件
+				if ((ev.target as Element | null)?.closest?.("noname-poptip")) {
+					ev.stopPropagation();
+					return;
+				}
 				ev.preventDefault();
 				ev.stopPropagation();
 				onChoice(role, skill);
