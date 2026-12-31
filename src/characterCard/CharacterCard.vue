@@ -56,7 +56,9 @@
 		<div class="charName-wrapper">
 			<!-- 称号与武将名都允许 HTML：称号里的 `<font color=...>` 就是靠它上色的（原实现用的 innerHTML） -->
 			<div class="charNameTitleWrapper"><div class="charNameTitle" v-html="charTitle"></div></div>
-			<div class="charNameTextWrapper"><div class="charNameText" v-html="charText"></div></div>
+			<!-- 名字用 get.slimNameHorizontal 生成：前缀会被包进引擎的 prefixSpan（带 lib.namePrefix 的颜色 / data-nature），
+				 否则「精逻格斯」的「精」只会是一段普通白字；宽度不够时由 fitCharName 缩小字号，不再横向滚动裁切。 -->
+			<div ref="charNameWrapperEl" class="charNameTextWrapper"><div ref="charNameTextEl" class="charNameText" v-html="charText"></div></div>
 			<div class="hpWrapper">
 				<template v-if="hp.maxHp + hp.hujia > 6">
 					<div class="hpNumWrapper">
@@ -126,7 +128,7 @@
  * - 关闭（返回键）时调用 `onClose`，由外部卸载 Vue 应用、复原界面并 `game.resume2()`；
  * - 默认展示「技能」面板（与原实现打开后调用 `click.skill()` 一致）。
  */
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { lib, get } from "noname";
 import { whichWayFile } from "../file.js";
 import { whichWayUtil } from "../utill.js";
@@ -202,11 +204,68 @@ const camp = computed(() => {
 
 /** 称号 / 名字 / 体力 */
 const charTitle = computed(() => lib.characterTitle[props.name] || "");
-const charText = computed(() => get.translation(props.name));
+/**
+ * 武将显示名（允许 HTML）：
+ * 不能直接用 `get.translation()` —— 它只返回纯文本「精逻格斯」，前缀不会着色。
+ * `get.slimNameHorizontal()` 是引擎给玩家名用的同一套渲染：把 `_prefix` 匹配的前缀拆出来，
+ * 逐个交给 `get.prefixSpan()`（内部读 `lib.namePrefix` 的 color / nature，并尊重
+ * `buttoncharacter_prefix` 的 默认 / 不显示颜色 / 不显示前缀 三档设置）。
+ */
+const charText = computed(() => get.slimNameHorizontal(props.name) || get.translation(props.name));
 const hp = computed(() => {
 	const { maxHp = 0, hp = 0, hujia = 0 } = get.character(props.name) || {};
 	return { maxHp, hp, hujia };
 });
+
+/* ============================ 武将名自适应缩放 ============================ */
+
+/** 名字的基础字号，与样式里 `.charNameText` 的 font-size 保持一致 */
+const CHAR_NAME_MAX_FONT_SIZE = 52;
+/** 名字再长也保留的下限字号（只为避免除零 / 负字号；正常武将名远达不到这个下限） */
+const CHAR_NAME_MIN_FONT_SIZE = 1;
+
+const charNameWrapperEl = ref(null);
+const charNameTextEl = ref(null);
+/** @type {ResizeObserver | null} */
+let charNameResizeObserver = null;
+
+/**
+ * 按 `.charNameTextWrapper` 的实际宽度调整 `.charNameText` 的字号：
+ * 能放下就保持 52px，放不下就按 自然宽度 / 可用宽度 的比例缩小，保证整段名字完整显示、不截断。
+ *
+ * 注意两个容易踩的坑：
+ * - 无名杀 `layout.css` 有全局 `div { display: inline-block; position: absolute; transition: all 0.5s; }`，
+ *   `.charNameText` 的样式里显式钉住 display / position 并写 `transition: none !important`，
+ *   否则改字号会触发过渡：刚写入的字号还没生效，量到的宽度就不对，而且用户会看到名字慢慢缩。
+ * - 量的是 `.charNameText` 自己的 `scrollWidth`（它 `width: max-content`，宽度只由文字决定），
+ *   不能量外层 wrapper —— wrapper 宽度固定，溢出时看不出文字真实长度。
+ */
+function fitCharName() {
+	const wrapper = charNameWrapperEl.value;
+	const text = charNameTextEl.value;
+	if (!wrapper || !text) return;
+	const available = wrapper.clientWidth;
+	if (!available) return;
+	// 先回到基准字号量一次自然宽度；字体变化 / 容器变宽时也能从基准重新估，字号不会被上次的结果锁死
+	text.style.fontSize = `${CHAR_NAME_MAX_FONT_SIZE}px`;
+	const naturalWidth = text.scrollWidth;
+	if (!naturalWidth) return;
+	let fontSize = CHAR_NAME_MAX_FONT_SIZE;
+	if (naturalWidth > available) {
+		fontSize = Math.max(CHAR_NAME_MIN_FONT_SIZE, (CHAR_NAME_MAX_FONT_SIZE * available) / naturalWidth);
+		// 向下取到两位小数，避免四舍五入后又超出一点点
+		fontSize = Math.floor(fontSize * 100) / 100;
+		text.style.fontSize = `${fontSize}px`;
+		// scrollWidth 是整数像素，按比例算出的字号可能仍因取整差 1px；继续微调直到真的不溢出
+		while (fontSize > CHAR_NAME_MIN_FONT_SIZE && text.scrollWidth > available) {
+			fontSize = Math.max(CHAR_NAME_MIN_FONT_SIZE, fontSize - 0.25);
+			text.style.fontSize = `${fontSize}px`;
+		}
+	}
+}
+
+//名字变化后（换武将等）重新适配
+watch(charText, () => nextTick(fitCharName));
 
 /** 顶部菜单：简介 / 技能 / 皮肤 / 模组（有模组才显示）/ 背景 */
 const menuButtons = computed(() => {
@@ -338,6 +397,17 @@ function close() {
 }
 
 onMounted(async () => {
+	//首屏立即适配一次（onMounted 同步执行，浏览器还没绘制，不会闪一下大字）
+	fitCharName();
+	//名字容器宽度随窗口 / 界面缩放变化：ResizeObserver 跟随重算（旧环境退回 resize 监听）
+	if (typeof ResizeObserver === "function") {
+		charNameResizeObserver = new ResizeObserver(() => fitCharName());
+		if (charNameWrapperEl.value) charNameResizeObserver.observe(charNameWrapperEl.value);
+	} else {
+		window.addEventListener("resize", fitCharName);
+	}
+	//dy_sjzx 是扩展自定义字体，晚于首次布局加载完成时字宽会变，加载完补算一次
+	document.fonts?.ready?.then(() => fitCharName());
 	//预检一次背景图：配置里的路径可能是旧目录的残留（或玩家改过存档），加载失败就退回默认背板
 	if (shownBackground.value !== DEFAULT_BACKGROUND) {
 		const probe = new Image();
@@ -348,6 +418,12 @@ onMounted(async () => {
 	}
 	refreshDynamicSkin();
 	await mountDyc();
+});
+
+onBeforeUnmount(() => {
+	charNameResizeObserver?.disconnect();
+	charNameResizeObserver = null;
+	window.removeEventListener("resize", fitCharName);
 });
 
 /** AI提示 */
@@ -674,12 +750,18 @@ const LLM_icon = computed(() => {
 	width: 100%;
 	height: 60px;
 	white-space: nowrap;
-	overflow-x: auto;
+	/* 不再横向滚动（原来是 overflow-x:auto，长名字会被裁掉一截）；缩字号交给脚本，这里只兜底防止溢出显示 */
+	overflow: hidden;
 	overflow-y: hidden;
+	/* 抵消引擎全局 div { transition: all 0.5s }，避免容器/字号变化出现滞后动画 */
+	transition: none;
 }
 
 .charName-wrapper > .charNameTextWrapper > .charNameText {
 	position: relative;
+	/* 引擎全局 `div` 是 inline-block + absolute：这里显式写死，宽度按内容自然撑开，供 fitCharName 量真实文字宽度 */
+	display: inline-block;
+	width: max-content;
 	font-size: 52px;
 	line-height: 60px;
 	font-family: dy_sjzx;
@@ -689,7 +771,9 @@ const LLM_icon = computed(() => {
 		2px -2px 0 rgba(0, 0, 0, 0.3),
 		-2px 2px 0 rgba(0, 0, 0, 0.3),
 		2px 2px 0 rgba(0, 0, 0, 0.3);
-	transition: all 0.3s ease-in-out;
+	/* 字号由脚本直接写内联样式，必须禁用过渡：否则全局 `transition: all` 会把缩字变成动画，
+	   测量时读到的还是过渡前的宽度，也会出现「先大再慢慢缩」的闪现 */
+	transition: none !important;
 	white-space: nowrap;
 }
 
