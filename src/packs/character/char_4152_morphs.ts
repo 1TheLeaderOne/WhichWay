@@ -1081,8 +1081,9 @@ register("char_4152_morphs", {
 					ensureRestoreHook();
 					ensureRevealHooks();
 				},
-				// triggerAfter：触发技（含静默技）结算完毕；useSkillAfter：主动技结算完毕
-				trigger: { global: ["triggerAfter", "useSkillAfter"] },
+				// triggerAfter：触发技（含静默技）结算完毕；useSkillAfter：主动技结算完毕；
+				// useCardAfter / respondAfter：转化技（如龙胆将闪当杀使用或把杀当闪打出）随牌使用、打出结算完毕
+				trigger: { global: ["triggerAfter", "useSkillAfter", "useCardAfter", "respondAfter"] },
 				filter(event, player) {
 					if (player.storage[RUNNING_FLAG]) return false;
 					if (!event?.player || !event.skill) return false;
