@@ -435,16 +435,25 @@ type ZhimengPick = {
 
 const ZHIMENG_UI_CSS = `
 .dialog.morphs-zhimeng-dialog {
-	/* 覆盖引擎 open() 时写入的内联尺寸与位置：居中显示，并位于操作栏之上 */
+	/*
+	 * 引擎会根据 documentZoom 给 body 加 transform: scale(...)，body 内部坐标已按缩放放大/缩小。
+	 * 这里用 fixed + 百分比（相对于缩放后的 body 可用区域），不使用 vw/vh，避免缩放后再次按视口尺寸计算而溢出屏幕。
+	 * 同时用 flex 布局让内容容器在高度受限时内部滚动。
+	 */
+	box-sizing: border-box !important;
+	position: fixed !important;
 	z-index: 10 !important;
 	left: 50% !important;
-	top: calc(50% - 40px) !important;
+	top: 50% !important;
 	transform: translate(-50%, -50%) !important;
-	width: min(1120px, 96vw) !important;
-	max-width: 96vw !important;
+	display: flex !important;
+	flex-direction: column !important;
+	width: 94% !important;
+	max-width: 1120px !important;
 	height: auto !important;
 	min-height: 0 !important;
-	max-height: 88vh !important;
+	max-height: 88% !important;
+	margin: 0 !important;
 	padding: 10px !important;
 	border: none !important;
 	border-radius: 8px !important;
@@ -454,9 +463,11 @@ const ZHIMENG_UI_CSS = `
 }
 .dialog.morphs-zhimeng-dialog .content-container {
 	position: relative !important;
+	flex: 1 1 auto !important;
 	width: 100% !important;
 	height: auto !important;
-	max-height: calc(88vh - 20px);
+	min-height: 0 !important;
+	max-height: none !important;
 	overflow-y: auto !important;
 	overflow-x: hidden !important;
 }
@@ -1074,16 +1085,27 @@ register("char_4152_morphs", {
 				filter(event, player) {
 					if (player.storage[RUNNING_FLAG]) return false;
 					if (!event?.player || !event.skill) return false;
-					const skill = get.sourceSkillFor(event) || event.skill;
+					const rawSkill = event.skill as string;
+					const skill = get.sourceSkillFor(event) || rawSkill;
 					if (!skill || skill === REVEAL_HOOK || skill.startsWith("_")) return false;
 					const info = lib.skill[skill] as any;
+					const rawInfo = lib.skill[rawSkill] as any;
 					// 引擎内部技能 / charlotte 辅助技不是可被观察的武将技能
-					if (!info || info.charlotte) return false;
+					if (!info || info.charlotte || rawInfo?.charlotte) return false;
+					// 装备技能不属于该角色的武将牌技能，不触发留真
+					if (info.equipSkill || rawInfo?.equipSkill) return false;
 					const user = event.player;
+					// 兜底：某些装备技能未必带 equipSkill 标记，按当前装备区实际提供的技能再判断一次
+					try {
+						const equipSkills = user.getVCards ? user.getVCards("e") || [] : [];
+						if (equipSkills.length && get.skillsFromEquips(equipSkills).includes(skill)) return false;
+					} catch (e) {
+						// ignore
+					}
 					// 此技能仍是该角色武将牌上的技能 → 不触发
 					if (user.skills?.includes(skill)) return false;
-					// 只观察真正属于该角色（含额外/临时/装备/子技能展开）的技能，排除 _discard 等全局内部技
-					const owned = hasRawSkill(user, skill) || game.expandSkills(user.getSkills("invisible", true, false) || []).includes(skill);
+					// 只观察真正属于该角色（含额外/临时/子技能展开）的技能，排除 _discard 等全局内部技
+					const owned = hasRawSkill(user, skill) || game.expandSkills(user.getSkills("invisible", false, false) || []).includes(skill);
 					if (!owned) return false;
 					// 原本印在武将牌上的技能，即使在自己结算途中被替换掉（如织梦替换自己）也不算「不是武将牌上的技能」
 					if (user.getStockSkills?.(true, true)?.includes(skill)) return false;
