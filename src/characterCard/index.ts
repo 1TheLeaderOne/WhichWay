@@ -8,6 +8,7 @@ import { whichWayAPIOverride } from "../override/index.js";
 import { BACKGROUND_SOURCE_CONFIG_NAME, backgroundSourceItems } from "./backgroundSource.ts";
 import { DERIVATION_DISPLAY_CONFIG_NAME } from "./derivationDisplay.ts";
 import { characterCardPrefixConfigVersion } from "./namePrefix.ts";
+import { loadCharCardPos } from "./charCardPos.ts";
 
 /** 武将卡样式开关：关闭 / 仅驶舰之向角色 / 所有角色 */
 export type CharacterCardStyleMode = "off" | "whichWay" | "all";
@@ -143,6 +144,10 @@ class WhichWayCharacterCard {
 	 */
 	async create(name: string, sourcenode?: any, noedit?: any, resume?: any, avatar?: any, audioName?: any) {
 		//避免重复打开
+		if (this.#app) this.close();
+		//先读 json/charCardPos.json 再挂载：首帧就带着已保存的位置 / 缩放，不会先显示默认位置再跳到存档位置
+		await loadCharCardPos();
+		//等待读盘期间可能又点开了一张卡，避免并存两个挂载容器
 		if (this.#app) this.close();
 		const container = document.createElement("div");
 		//挂载容器必须铺满全屏并成为定位上下文：武将卡根元素（`.container-CC-SJZX`）是 absolute + 100%×100%，

@@ -43,6 +43,7 @@ import AudioSetting from "./component/audioSetting.vue";
 import ModuleSetting from "./component/moduleSetting.vue";
 import SolicitForth from "./component/solicitForth.vue";
 import PortraitPosSetting from "./component/portraitPosSetting.vue";
+import CharacterCardPosSetting from "./component/charCardPosSetting.vue";
 import AchievementPanel from "./component/AchievementPanel.vue";
 import { buildConfigUIHelperChain, CONFIG_UI_HELPER_SEEN_KEY } from "./configUIhelper.js";
 import { whichWayUtil } from "../utill.js";
@@ -63,8 +64,13 @@ const panels = [
 	{ name: "模组切换", component: ModuleSetting },
 	//光荣之路（成就）：旧版设置界面里的「光荣之路」页
 	{ name: "成就", component: AchievementPanel },
-	//皮肤位置调整是开发者工具：普通玩家没有调 pos.json 的需求，误拖还会改坏别人的构图设定
-	...(whichWayUtil.isDeveloperMode() ? [{ name: "皮肤位置调整", component: PortraitPosSetting }] : []),
+	//皮肤位置调整 / 武将卡立绘调整都是开发者工具：普通玩家没有调 json 的需求，误拖还会改坏构图设定
+	...(whichWayUtil.isDeveloperMode()
+		? [
+				{ name: "皮肤位置调整", component: PortraitPosSetting },
+				{ name: "武将卡立绘调整", component: CharacterCardPosSetting },
+			]
+		: []),
 ];
 
 //当前面板

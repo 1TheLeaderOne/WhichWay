@@ -388,13 +388,13 @@ class SpineWorker {
 		return victims.length;
 	}
 
-	loadDyc(charName, skinName, target, config) {
+	loadDyc(charName, skinName, target, config, force = false) {
 		let data = dycSave.assets;
 		let dynamicName = `${charName}_${skinName}`;
 
-		if (this.banSkin?.[charName]?.[skinName] === true) return;
+		if (!force && this.banSkin?.[charName]?.[skinName] === true) return;
 		//千幻切成静皮了：`updateDyc` 会拦，但 `loadDyc` 也可能被别处直接调用，这里再兜一次
-		if (dynamicDisabledProbe?.(charName, skinName) === true) return;
+		if (!force && dynamicDisabledProbe?.(charName, skinName) === true) return;
 
 		dycSave.startFit = {
 			dycLoaded: false,
@@ -443,7 +443,9 @@ class SpineWorker {
 					jsonUrl: urlSkel.endsWith(".json") ? urlSkel : undefined,
 					atlasUrl: urlAtlas,
 					showControls: false,
-					animations: Array.isArray(options.action) ? options.action : [options.action],
+					//强制预览（开发面板）不把配置里的动作名交给 spine-player 做严格校验：旧素材常写出骨骼中不存在的动作名，
+					//校验的 showError 会触发失败清理。这里先不传列表，加载成功后由 playRandomAnimation 按真实骨骼过滤 options.action。
+					animations: force ? undefined : Array.isArray(options.action) ? options.action : [options.action],
 					weighting: Array.isArray(options.weighting) ? options.weighting : [options.weighting],
 					alpha: true,
 					backgroundColor: "#00000000",
@@ -483,7 +485,7 @@ class SpineWorker {
 						try {
 							//把配置里的 `action` 一并传过去：`weighting` 是与它逐项对齐的，
 							//而 `playRandomAnimation` 之前只拿全量动画随机，导致 `action` 根本不生效
-							spineWorker.playRandomAnimation(player.skeleton, player.animationState, player.config.weighting, false, player.config.animations);
+							spineWorker.playRandomAnimation(player.skeleton, player.animationState, player.config.weighting, false, force ? options.action : player.config.animations);
 						} catch (error) {
 							console.error("[WhichWay] 播放动皮动画失败", error);
 						}
@@ -1152,6 +1154,16 @@ class SpineWorker {
 
 		let skin = window.whichWaySave.skinConfig[name] || "经典形象.1145141919810";
 		let skinName = whichWayFile.removeExt(skin);
+		return this.updateDycBySkin(name, skinName, target, action, false);
+	}
+
+	/**
+	 * 按显式皮肤名更新动皮。
+	 *
+	 * `force` 为 true 时忽略全局动皮开关与单皮肤禁用：只给「武将卡立绘调整」面板强制预览动皮用，
+	 * 普通游戏内渲染仍由 `updateDyc` 走原有门控。
+	 */
+	async updateDycBySkin(name, skinName, target, action = "default", force = false) {
 		let dynamicName = `${name}_${skinName}`;
 
 		let cache = spineWorker.spineCache;
@@ -1197,7 +1209,7 @@ class SpineWorker {
 		//⚠️ 这里不能只 `return`：上面的清理循环按 `cacheKey === dynamicName` 跳过了同名桶
 		//（那是给下面的快路径复用留的），早退会把同名槽位里已经挂出去的实例全部漏掉 ——
 		//表现正是「武将卡里关了动皮，场上头像还在动」。
-		if (this.banSkin?.[name]?.[skinName] === true || dynamicDisabledProbe?.(name, skinName) === true) {
+		if (!force && (this.banSkin?.[name]?.[skinName] === true || dynamicDisabledProbe?.(name, skinName) === true)) {
 			spineWorker.disposeDyc(dynamicName);
 			return;
 		}
@@ -1217,9 +1229,9 @@ class SpineWorker {
 			if (cache.get(dynamicName) && Object.keys(cache.get(dynamicName)).length === 0) cache.delete(dynamicName);
 		}
 
-		if (skin) {
+		if (skinName) {
 			if (spineWorker.getSkinData(name, skinName)) {
-				spineWorker.loadDyc(name, skinName, target);
+				spineWorker.loadDyc(name, skinName, target, undefined, force);
 			}
 		}
 	}

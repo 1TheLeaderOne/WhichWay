@@ -1,14 +1,14 @@
 <template>
 	<div class="container-CC-SJZX" :style="backgroundStyle">
 		<!-- 势力 logo（明日方舟图标反色；没有图标就显示势力文字） -->
-		<div class="camplogo-wrapper">
+		<div v-if="!preview" class="camplogo-wrapper">
 			<div class="img-def" :class="{ arknightCamp: camp.useFilter }" :style="camp.logoUrl ? { backgroundImage: `url('${camp.logoUrl}')` } : null">
 				<div v-if="!camp.logoUrl && camp.text" class="group-text">{{ camp.text }}</div>
 			</div>
 		</div>
 
 		<!-- 顶部菜单 -->
-		<div class="topMenu-wrapper">
+		<div v-if="!preview" class="topMenu-wrapper">
 			<div class="btn-back" @click="close">
 				<div class="imageBox"><img :src="uiUrl('back.png')" alt="" /></div>
 			</div>
@@ -20,7 +20,7 @@
 		</div>
 
 		<!-- 皮肤名 / 作者 / 配音 -->
-		<div class="skinnameAudio-wrapper">
+		<div v-if="!preview" class="skinnameAudio-wrapper">
 			<div class="skinnameWrapper">
 				<div class="titleWrapper">
 					<div class="imageWrapper"><img :src="uiUrl('painter.png')" alt="" /></div>
@@ -53,7 +53,7 @@
 		</div>
 
 		<!-- 称号 / 武将名 / 体力 -->
-		<div class="charName-wrapper">
+		<div v-if="!preview" class="charName-wrapper">
 			<!-- 称号与武将名都允许 HTML：称号里的 `<font color=...>` 就是靠它上色的（原实现用的 innerHTML） -->
 			<div class="charNameTitleWrapper"><div class="charNameTitle" v-html="charTitle"></div></div>
 			<!-- 名字用 get.slimNameHorizontal 生成：前缀会被包进引擎的 prefixSpan（带 lib.namePrefix 的颜色 / data-nature），
@@ -83,21 +83,21 @@
 			- 否则 → 只渲染 .charImageWrapper，画静态立绘。
 			动皮挂载点换成 .charDyc 也让 spineCache 的键（非 Player 目标按 className 记）与静态立绘分开。
 		-->
-		<div v-if="dycShown" class="charDycWrapper">
+		<div v-if="dycShown" ref="charDycWrapperEl" class="charDycWrapper" :style="portraitTransformStyle">
 			<div ref="charDycEl" class="charDyc"></div>
 		</div>
-		<div v-else class="charImageWrapper" :class="{ 'charImageWrapper-plot': isPlotChar }">
+		<div v-else ref="charImageWrapperEl" class="charImageWrapper" :class="{ 'charImageWrapper-plot': isPlotChar }" :style="portraitTransformStyle">
 			<div ref="charImageEl" class="charImage" :style="charImageStyle"></div>
 		</div>
 		<!-- 动皮开关：与两个容器平级。放进 charDycWrapper 里会在关闭动皮时随它一起被卸载，按钮就没机会再打开了 -->
-		<div class="charSkinBottomUIWrapper" :style="{ display: hasDynamicSkin ? '' : 'none' }">
+		<div v-if="!preview" class="charSkinBottomUIWrapper" :style="{ display: hasDynamicSkin ? '' : 'none' }">
 			<div class="buttonWrapper" :class="{ 'buttonWrapper-enableSkinBG': dynamicEnabled }" @click="toggleDynamicSkin">
 				<div class="buttonText">{{ dynamicEnabled ? "关闭动皮" : "开启动皮" }}</div>
 			</div>
 		</div>
 
 		<!-- 右侧面板 -->
-		<div class="displayArenaSJZX">
+		<div v-if="!preview" class="displayArenaSJZX">
 			<SkillPanel v-if="panel === 'skill'" :name="name" />
 			<SkinPanel v-else-if="panel === 'skin'" :name="name" @skinChange="onSkinChange" />
 			<ModulePanel v-else-if="panel === 'mode'" :name="name" />
@@ -106,7 +106,7 @@
 		</div>
 
 		<!-- 使用AI提示 -->
-		<div v-if="llm" class="UseLLMTips-wrapper">
+		<div v-if="!preview && llm" class="UseLLMTips-wrapper">
 			<div class="LLM-wrapper">
 				<div class="LLM-Icon">
 					<img :src="LLM_icon" alt="" class="imageLimit" />
@@ -114,6 +114,32 @@
 				<div class="LLM-Text">{{ LLM_name }}</div>
 			</div>
 			<div class="LLM-Content">技能代码由AI生成</div>
+		</div>
+
+		<!-- 立绘调整模式（F 或开发面板的预览）：整卡透明层接管拖动 / 滚轮，HUD 浮在最上方 -->
+		<div
+			v-if="isAdjusting"
+			ref="adjustLayerEl"
+			class="charCardAdjustLayer"
+			@pointerdown="onAdjustPointerDown"
+			@pointermove="onAdjustPointerMove"
+			@pointerup="onAdjustPointerUp"
+			@pointercancel="onAdjustPointerUp"
+			@wheel.prevent="onAdjustWheel"
+			@contextmenu.prevent
+		>
+			<div class="charCardAdjustHud" @pointerdown.stop @wheel.stop>
+				<div class="charCardAdjustTitle">武将卡立绘调整 · {{ preview ? "面板预览" : "F 模式" }}</div>
+				<div class="charCardAdjustLine">{{ name }} · {{ skinName }} · {{ dycShown ? "动皮" : "静皮" }}</div>
+				<div class="charCardAdjustLine">
+					X {{ portraitPos.x.toFixed(3) }} · Y {{ portraitPos.y.toFixed(3) }} · 缩放 {{ portraitPos.scale.toFixed(2) }}×
+				</div>
+				<div class="charCardAdjustTip">拖动移动 · 滚轮缩放 · 方向键微调位置 · Shift+方向键大步 · +/- 缩放</div>
+				<div class="charCardAdjustButtons">
+					<button type="button" class="charCardAdjustBtn" @click.stop="resetCurrentPortrait">重置当前</button>
+					<button type="button" class="charCardAdjustBtn" @click.stop="exitAdjustMode">退出{{ preview ? "调整" : "（F）" }}</button>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
@@ -129,7 +155,7 @@
  * - 默认展示「技能」面板（与原实现打开后调用 `click.skill()` 一致）。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { lib, get } from "noname";
+import { lib, get, game } from "noname";
 import { whichWayFile } from "../file.js";
 import { whichWayUtil } from "../utill.js";
 import { whichWaySkin } from "../skin/index.ts";
@@ -146,13 +172,32 @@ import ModulePanel from "./panels/ModulePanel.vue";
 import ResumePanel from "./panels/ResumePanel.vue";
 import BackgroundPanel from "./panels/BackgroundPanel.vue";
 import { characterCardPrefixConfigVersion } from "./namePrefix.ts";
+import {
+	CHAR_CARD_POS_MAX_SCALE,
+	CHAR_CARD_POS_MIN_SCALE,
+	charCardPosVersion,
+	flushCharCardPos,
+	getCharCardPos,
+	resetCharCardPos,
+	setCharCardPos,
+} from "./charCardPos.ts";
 
 const props = defineProps({
 	/** 武将名（char id） */
 	name: { type: String, required: true },
 	/** 关闭回调：由 WhichWayCharacterCard 卸载应用并复原 */
 	onClose: { type: Function, default: null },
+	/** 预览模式：只保留背景与立绘/动皮，不挂载菜单、右侧面板、音频等交互，供开发面板复用同一张卡 */
+	preview: { type: Boolean, default: false },
+	/** 预览皮肤名（preview=true 时生效） */
+	previewSkin: { type: String, default: "" },
+	/** 预览是否展示动皮（preview=true 时生效；对应皮肤没有动皮数据时自动回退静皮） */
+	previewDynamic: { type: Boolean, default: false },
+	/** 预览模式下是否处于拖拽调整状态（由面板开关控制，避免预览卡自己抢 F 键） */
+	previewAdjust: { type: Boolean, default: false },
 });
+/** 预览卡里 HUD 的「退出调整」回传给开发面板，由面板关掉拖拽开关 */
+const emit = defineEmits(["exit-adjust"]);
 
 /**
  * 武将卡背景（存 `extension_WhichWay_characterCardBackground`，值为 `<scheme>:<file>`）。
@@ -285,19 +330,28 @@ const menuButtons = computed(() => {
 	return buttons;
 });
 
-/** 当前皮肤名 / 作者 / 立绘 */
-const skinName = ref(whichWaySkin.getCurentSkin(props.name));
+/** 当前皮肤名 / 作者 / 立绘（预览模式从 props 取，不改用户的全局皮肤选择） */
+const initialSkinName = props.preview ? props.previewSkin || whichWaySkin.getCurentSkin(props.name) : whichWaySkin.getCurentSkin(props.name);
+const skinName = ref(initialSkinName);
 const designers = computed(() => getDesigner(props.name).join("、"));
 const charImageEl = ref(null);
+/** 立绘 / 动皮外层框：调整的位移作用在这一层，缩放作用在内层画面 */
+const charImageWrapperEl = ref(null);
+const charDycWrapperEl = ref(null);
 /** 动皮挂载元素（在 charDycWrapper 内，只渲染动皮时存在） */
 const charDycEl = ref(null);
+/** 取某张皮肤的静态立绘路径；预览必须按「这张卡正在预览的皮肤」取，不能读玩家当前的全局皮肤 */
+function portraitPathFor(name, skin) {
+	if (!props.preview) return whichWaySkin.getCurrentSkinPath(name);
+	return whichWaySkin.getCharacterSkin(name, skin)?.path || whichWaySkin.getCurrentSkinPath(name);
+}
 /**
  * 立绘路径。皮肤配置存在扩展侧的普通对象里（不是响应式数据），
  * 所以用 ref 存路径、换肤后由 onSkinChange 手动同步：
  * 若直接用 computed 去读存储，它只在首次渲染算一次 —— 切到"没有动皮"的皮肤时立绘不更新，
  * 切到"有动皮"的皮肤时又被 spine 层盖住显得正常，表现出来就是"时灵时不灵"。
  */
-const skinPath = ref(whichWaySkin.getCurrentSkinPath(props.name));
+const skinPath = ref(portraitPathFor(props.name, initialSkinName));
 const charImageStyle = computed(() => {
 	//必须给 url() 加引号：皮肤名可以带空格（如「夏卉 FA075.png」），未加引号的 url() 是非法 CSS，整条声明会被丢掉（立绘显示不出来）
 	const url = skinPath.value;
@@ -317,23 +371,246 @@ const isPlotChar = computed(() => window.whichWaySave.hasChar(props.name) && !wh
 const hasDynamicSkin = ref(false);
 const dynamicEnabled = ref(false);
 function refreshDynamicSkin() {
-	const skin = whichWaySkin.getCurentSkin(props.name);
+	const skin = props.preview ? skinName.value : whichWaySkin.getCurentSkin(props.name);
 	hasDynamicSkin.value = !!spineWorker.getSkinData(props.name, skin);
-	dynamicEnabled.value = spineWorker.isEnabledSkin(props.name, skin);
+	dynamicEnabled.value = props.preview ? !!props.previewDynamic : spineWorker.isEnabledSkin(props.name, skin);
 }
 
 /**
  * 动皮此刻是否真的会画出来：有动皮数据、这张皮肤没被单独关掉、且动皮总开关是开的。
  * 为真时只渲染 charDycWrapper（静态立绘容器随之卸载），为假时反过来只渲染 charImageWrapper。
+ * 预览模式（开发面板）按面板选择的静/动皮强制渲染，不受玩家全局开关影响。
  */
-const dycShown = computed(() => hasDynamicSkin.value && dynamicEnabled.value && spineWorker.needEnable());
+const dycShown = computed(() => {
+	if (!hasDynamicSkin.value) return false;
+	if (props.preview) return !!props.previewDynamic;
+	return dynamicEnabled.value && spineWorker.needEnable();
+});
 /** 动皮的挂载点：动皮渲染时是 charDyc，否则是静态立绘元素（此时 updateDyc 只做清理，不会再挂新的动皮） */
 const dycMountEl = computed(() => (dycShown.value ? charDycEl.value : charImageEl.value));
 /** 把动皮挂到当前该显示的那个容器上；v-if 切换后要等 Vue 把 DOM 补出来才能拿到元素 */
 async function mountDyc() {
 	await nextTick();
+	if (props.preview) {
+		if (!dycShown.value || !charDycEl.value) return;
+		// 按显式皮肤名并忽略禁用开关强制加载：面板必须能预览任意动皮（包括当前被玩家关掉或非当前皮肤的）
+		await spineWorker.updateDycBySkin(props.name, skinName.value, charDycEl.value, "default", true);
+		return;
+	}
 	if (!dycMountEl.value) return;
 	await spineWorker.updateDyc(props.name, dycMountEl.value);
+}
+
+/** 开发面板切换预览武将 / 皮肤 / 静动皮时同步（普通打开武将卡不走这里，仍由 onSkinChange / toggleDynamicSkin 驱动） */
+watch(
+	() => [props.preview ? props.name : "", props.preview ? props.previewSkin : "", props.preview ? props.previewDynamic : false],
+	async () => {
+		if (!props.preview) return;
+		const nextSkin = props.previewSkin || whichWaySkin.getCurentSkin(props.name);
+		skinName.value = nextSkin;
+		skinPath.value = portraitPathFor(props.name, nextSkin);
+		refreshDynamicSkin();
+		await mountDyc();
+	}
+);
+
+/* ============================ 立绘位置 / 大小调整 ============================ */
+
+/**
+ * 持久化设定：干员 id + 皮肤名 → { x, y, scale }，存 json/charCardPos.json。
+ * x / y 是外层框宽高的比例，scale 是画面缩放倍率（1 为原始）。
+ *
+ * 为什么位移加在外层框、缩放加在内层画面：
+ * - 动皮 spineWorker 的 fit() 会用 getBoundingClientRect 回读 .sjzxDycWrapper 的渲染尺寸并与宿主
+ *   clientWidth/Height 对比；如果在外层框上套 scale，读数会被缩放放大、fit 误判为「没对齐」并空转重试。
+ *   把 scale 下放到 .spine-player / .charImage（内层，不改变容器几何），fit 的读数保持正确；
+ *   translate 只改变位置不改变宽高，放外层安全。两者组合与整框 translate+scale 的视觉效果一致。
+ * - 位移百分比相对外层框，所以同一份数据在不同分辨率 / 预览小舞台与全屏卡面上按比例一致。
+ */
+const portraitPos = computed(() => {
+	void charCardPosVersion.value;
+	return getCharCardPos(props.name, skinName.value);
+});
+const portraitTransformStyle = computed(() => {
+	const pos = portraitPos.value;
+	return {
+		transform: `translate(${(pos.x * 100).toFixed(4)}%, ${(pos.y * 100).toFixed(4)}%)`,
+		transformOrigin: "center center",
+		"--char-card-scale": String(pos.scale),
+	};
+});
+
+/** 普通打开武将卡时按 F 进入 / 退出调整；预览卡由面板的 previewAdjust 控制 */
+const adjustMode = ref(false);
+const isAdjusting = computed(() => (props.preview ? !!props.previewAdjust : adjustMode.value));
+const adjustLayerEl = ref(null);
+/** 当前按下的指针（支持双指捏合缩放）与上一次两指间距 */
+const adjustPointers = new Map();
+let adjustPinchDistance = 0;
+
+/** 当前真正显示立绘 / 动皮的外层框（v-if 二选一） */
+function activePortraitWrapper() {
+	return (dycShown.value ? charDycWrapperEl.value : charImageWrapperEl.value) || null;
+}
+
+function applyPortraitPos(next) {
+	setCharCardPos(props.name, skinName.value, next);
+}
+
+/** 屏幕像素位移 → 归一化的 x / y 增量（除以界面缩放与立绘框自身布局尺寸） */
+function movePortraitByScreenDelta(dxScreen, dyScreen) {
+	const wrapper = activePortraitWrapper();
+	if (!wrapper) return;
+	const width = wrapper.clientWidth;
+	const height = wrapper.clientHeight;
+	if (!width || !height) return;
+	const zoom = game.documentZoom || 1;
+	const pos = getCharCardPos(props.name, skinName.value);
+	applyPortraitPos({ x: pos.x + dxScreen / zoom / width, y: pos.y + dyScreen / zoom / height, scale: pos.scale });
+}
+
+/** 按倍率缩放当前立绘（结果自动夹进允许区间） */
+function zoomPortraitBy(factor) {
+	const pos = getCharCardPos(props.name, skinName.value);
+	const nextScale = Math.min(CHAR_CARD_POS_MAX_SCALE, Math.max(CHAR_CARD_POS_MIN_SCALE, pos.scale * factor));
+	if (nextScale === pos.scale) return;
+	applyPortraitPos({ x: pos.x, y: pos.y, scale: nextScale });
+}
+
+function currentPinchDistance() {
+	const points = [...adjustPointers.values()];
+	if (points.length < 2) return 0;
+	return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+}
+
+function onAdjustPointerDown(event) {
+	if (event.pointerType === "mouse" && event.button !== 0) return;
+	event.preventDefault();
+	event.stopPropagation();
+	adjustPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+	if (adjustPointers.size === 2) adjustPinchDistance = currentPinchDistance();
+	try {
+		event.currentTarget.setPointerCapture?.(event.pointerId);
+	} catch {}
+}
+
+function onAdjustPointerMove(event) {
+	const last = adjustPointers.get(event.pointerId);
+	if (!last) return;
+	event.preventDefault();
+	adjustPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+	// 双指：按两指间距变化缩放（不移动，避免捏合时画面乱跑）
+	if (adjustPointers.size >= 2) {
+		const nextDistance = currentPinchDistance();
+		if (adjustPinchDistance > 0 && nextDistance > 0) zoomPortraitBy(nextDistance / adjustPinchDistance);
+		adjustPinchDistance = nextDistance;
+		return;
+	}
+	movePortraitByScreenDelta(event.clientX - last.x, event.clientY - last.y);
+}
+
+function onAdjustPointerUp(event) {
+	if (!adjustPointers.has(event.pointerId)) return;
+	adjustPointers.delete(event.pointerId);
+	try {
+		event.currentTarget.releasePointerCapture?.(event.pointerId);
+	} catch {}
+	if (adjustPointers.size < 2) adjustPinchDistance = 0;
+	// 松手就落盘，不等防抖计时器
+	flushCharCardPos();
+}
+
+function onAdjustWheel(event) {
+	event.preventDefault();
+	const delta = Number(event.deltaY) || 0;
+	// 向上滚（deltaY<0）放大；指数映射保证每一格手感一致，每格约 ±10%~23%
+	const factor = Math.min(1.25, Math.max(0.8, Math.exp(-delta * 0.002)));
+	zoomPortraitBy(factor);
+	// 滚轮会连续触发几十次：这里只更新内存并交给 300ms 防抖合并落盘，退出 / 卸载时再 flush
+}
+
+/** 重置当前干员 + 皮肤的立绘设定为默认（0,0,1），同时删掉存档条目 */
+function resetCurrentPortrait() {
+	const existed = resetCharCardPos(props.name, skinName.value);
+	flushCharCardPos();
+	whichWayToast.showToast(existed ? `[驶舰之向] 已重置 ${skinName.value} 的立绘调整` : "[驶舰之向] 当前立绘已是默认位置 / 大小", 2000);
+}
+
+/** 退出调整：普通卡关掉 F 模式；预览卡通知面板把拖拽开关关掉 */
+function exitAdjustMode() {
+	adjustPointers.clear();
+	adjustPinchDistance = 0;
+	if (props.preview) {
+		flushCharCardPos();
+		emit("exit-adjust");
+		return;
+	}
+	if (!adjustMode.value) return;
+	adjustMode.value = false;
+	flushCharCardPos();
+}
+
+/** 是否正在输入框中打字（此时 F / 方向键 / 滚轮不抢键盘） */
+function isEditableTarget(target) {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target.isContentEditable) return true;
+	const tag = target.tagName;
+	return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+/** 全局快捷键：F 开关调整；调整中支持方向键微调位置、+/- 缩放、Esc 退出 */
+function onWindowKeyDown(event) {
+	if (props.preview || event.repeat) return;
+	if (isEditableTarget(event.target)) return;
+	const key = event.key;
+	if (!event.ctrlKey && !event.metaKey && !event.altKey && (key === "f" || key === "F")) {
+		event.preventDefault();
+		event.stopPropagation();
+		if (adjustMode.value) {
+			exitAdjustMode();
+		} else {
+			adjustMode.value = true;
+			whichWayToast.showToast("[驶舰之向] 已进入武将卡立绘调整：拖动改位置、滚轮缩放、方向键微调，再按 F 退出", 3200);
+		}
+		return;
+	}
+	if (!adjustMode.value) return;
+	if (key === "Escape") {
+		event.preventDefault();
+		event.stopPropagation();
+		exitAdjustMode();
+		return;
+	}
+	const step = event.shiftKey ? 0.02 : 0.005;
+	const pos = getCharCardPos(props.name, skinName.value);
+	switch (key) {
+		case "ArrowLeft":
+			event.preventDefault();
+			applyPortraitPos({ ...pos, x: pos.x - step });
+			break;
+		case "ArrowRight":
+			event.preventDefault();
+			applyPortraitPos({ ...pos, x: pos.x + step });
+			break;
+		case "ArrowUp":
+			event.preventDefault();
+			applyPortraitPos({ ...pos, y: pos.y - step });
+			break;
+		case "ArrowDown":
+			event.preventDefault();
+			applyPortraitPos({ ...pos, y: pos.y + step });
+			break;
+		case "+":
+		case "=":
+			event.preventDefault();
+			zoomPortraitBy(event.shiftKey ? 1.05 : 1.02);
+			break;
+		case "-":
+		case "_":
+			event.preventDefault();
+			zoomPortraitBy(event.shiftKey ? 1 / 1.05 : 1 / 1.02);
+			break;
+	}
 }
 
 /** 配音：当前语言 / 可选语言 / 折叠状态 */
@@ -355,6 +632,7 @@ async function selectLang(lang) {
 
 /** 换肤（皮肤面板发出）：更新立绘、动皮状态与场上玩家 */
 async function onSkinChange({ skinName: name, path }) {
+	if (props.preview) return;
 	skinName.value = name;
 	//立绘路径随选中的皮肤一起手动同步（见 skinPath 处的注释）
 	skinPath.value = whichWaySkin.getCurrentSkinPath(props.name);
@@ -385,6 +663,7 @@ function onBackgroundSelect(value) {
 
 /** 开关动皮 */
 async function toggleDynamicSkin() {
+	if (props.preview) return;
 	const skin = whichWaySkin.getCurentSkin(props.name);
 	await spineWorker.toggleDycSkin(props.name, skin);
 	refreshDynamicSkin();
@@ -422,6 +701,8 @@ onMounted(async () => {
 		};
 		probe.src = backgroundUrl.value;
 	}
+	//普通卡才监听 F：预览卡的调整开关由开发面板控制，避免面板里按 F 误改别的状态
+	if (!props.preview) window.addEventListener("keydown", onWindowKeyDown, true);
 	refreshDynamicSkin();
 	await mountDyc();
 });
@@ -430,7 +711,22 @@ onBeforeUnmount(() => {
 	charNameResizeObserver?.disconnect();
 	charNameResizeObserver = null;
 	window.removeEventListener("resize", fitCharName);
+	window.removeEventListener("keydown", onWindowKeyDown, true);
+	adjustPointers.clear();
+	//把 300ms 防抖内还没写完的位移 / 缩放立刻落盘（普通卡关闭、预览面板卸载都走这里）
+	flushCharCardPos();
 });
+
+//面板外部点了「关闭拖拽」等导致 previewAdjust 变 false 时，清掉可能残留的指针状态
+watch(
+	() => props.previewAdjust,
+	value => {
+		if (!value) {
+			adjustPointers.clear();
+			adjustPinchDistance = 0;
+		}
+	}
+);
 
 /** AI提示 */
 const llm = computed(() => getLLM(props.name))
@@ -812,6 +1108,9 @@ const LLM_icon = computed(() => {
     right: 32%;
     display: inline-block;
 	z-index: -1;
+	transform-origin: center center;
+	/* 位移随拖拽即时更新，绝不能走引擎全局 div 的 transition: all .5s */
+	transition: none !important;
 }
 
 /* 动皮容器：与 .charImageWrapper 等位等大的副本，二者由 v-if 互斥渲染。
@@ -823,6 +1122,7 @@ const LLM_icon = computed(() => {
 	width: 30%;
 	right: 42%;
 	display: inline-block;
+	transform-origin: center center;
 }
 
 /* 动皮挂载元素：尺寸锚点与 .charImage 一致（2/3 比例 + 铺满宽），
@@ -841,12 +1141,24 @@ const LLM_icon = computed(() => {
 	-webkit-mask-size: 100% 100%;
 }
 
+/* 立绘大小存在 --char-card-scale 上：缩放内层 .spine-player 而不是外层容器，
+   避免改变 .sjzxDycWrapper 的 getBoundingClientRect 让 spineWorker.fit() 误判尺寸。
+   与静态立绘一致：位移在外层 wrapper、缩放在内层画面，视觉上等价于整框 translate + scale。 */
+.charDycWrapper :deep(.spine-player) {
+	transform: scale(var(--char-card-scale, 1));
+	transform-origin: center center;
+}
+
 .charImageWrapper > .charImage {
 	width: 100%;
 	height: 100%;
 	background-size: contain;
 	background-position: center center;
 	background-repeat: no-repeat;
+	/* 与动皮一致：位移在外层 wrapper，缩放留在内层画面 */
+	transform: scale(var(--char-card-scale, 1));
+	transform-origin: center center;
+	transition: none !important;
 }
 
 /* 非实装干员（剧情 / 自创）：几何与遮罩**完全照搬 `.charDyc`**。
@@ -1041,5 +1353,97 @@ const LLM_icon = computed(() => {
 	object-position: center;
 	filter: drop-shadow(0 0 3px #000);
 	z-index: 1;
+}
+
+/* ============================ 立绘调整覆盖层 ============================ */
+/* 按 F（或开发面板开启拖拽）后整张卡面由透明层接管指针；HUD 在最上层显示读数与重置/退出按钮。
+   引擎全局给 div 设了 inline-block / absolute / transition all，所以每层都显式钉住布局与过渡。 */
+.charCardAdjustLayer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	z-index: 50;
+	cursor: move;
+	touch-action: none;
+	user-select: none;
+	background: rgba(10, 132, 255, 0.06);
+	box-shadow: inset 0 0 0 2px rgba(26, 194, 253, 0.85);
+	transition: none !important;
+}
+
+.charCardAdjustHud {
+	position: absolute;
+	left: 12px;
+	top: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: auto;
+	max-width: calc(100% - 24px);
+	padding: 10px 12px;
+	background: rgba(6, 16, 28, 0.92);
+	border: 1px solid rgba(26, 194, 253, 0.8);
+	border-radius: 6px;
+	color: #f5f5f5;
+	font-family: dy_sjzx, sans-serif;
+	font-size: 15px;
+	line-height: 1.4;
+	text-align: left;
+	box-sizing: border-box;
+	cursor: default;
+	transition: none !important;
+}
+
+.charCardAdjustTitle {
+	position: relative;
+	display: block;
+	font-size: 18px;
+	font-weight: bold;
+	color: #7fe3ff;
+}
+
+.charCardAdjustLine,
+.charCardAdjustTip {
+	position: relative;
+	display: block;
+	white-space: normal;
+	word-break: break-word;
+}
+
+.charCardAdjustTip {
+	font-size: 13px;
+	color: #c9d8e6;
+}
+
+.charCardAdjustButtons {
+	position: relative;
+	display: flex;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+.charCardAdjustBtn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
+	padding: 0 12px;
+	background: rgba(0, 151, 218, 0.35);
+	border: 1px solid rgba(26, 194, 253, 0.85);
+	border-radius: 3px;
+	color: #fff;
+	font-family: dy_sjzx, sans-serif;
+	font-size: 14px;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: none !important;
+}
+
+.charCardAdjustBtn:hover {
+	background: #1ac2fd;
+	color: #00121f;
 }
 </style>
