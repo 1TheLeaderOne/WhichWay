@@ -145,6 +145,7 @@ import SkinPanel from "./panels/SkinPanel.vue";
 import ModulePanel from "./panels/ModulePanel.vue";
 import ResumePanel from "./panels/ResumePanel.vue";
 import BackgroundPanel from "./panels/BackgroundPanel.vue";
+import { characterCardPrefixConfigVersion } from "./namePrefix.ts";
 
 const props = defineProps({
 	/** 武将名（char id） */
@@ -211,7 +212,12 @@ const charTitle = computed(() => lib.characterTitle[props.name] || "");
  * 逐个交给 `get.prefixSpan()`（内部读 `lib.namePrefix` 的 color / nature，并尊重
  * `buttoncharacter_prefix` 的 默认 / 不显示颜色 / 不显示前缀 三档设置）。
  */
-const charText = computed(() => get.slimNameHorizontal(props.name) || get.translation(props.name));
+const charText = computed(() => {
+	// `lib.config` 不是响应式对象：读一次版本号，让 `game.saveConfig` 修改「武将前缀」后，
+	// 已打开的卡也立即按最新设置重算（`off` 隐藏前缀 / `simple` 不显示颜色），并触发下面的字号重算。
+	void characterCardPrefixConfigVersion.value;
+	return get.slimNameHorizontal(props.name) || get.translation(props.name);
+});
 const hp = computed(() => {
 	const { maxHp = 0, hp = 0, hujia = 0 } = get.character(props.name) || {};
 	return { maxHp, hp, hujia };

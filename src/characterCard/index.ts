@@ -7,6 +7,7 @@ import { onConfig, onContent, onSetDev } from "../hooks/index.js";
 import { whichWayAPIOverride } from "../override/index.js";
 import { BACKGROUND_SOURCE_CONFIG_NAME, backgroundSourceItems } from "./backgroundSource.ts";
 import { DERIVATION_DISPLAY_CONFIG_NAME } from "./derivationDisplay.ts";
+import { characterCardPrefixConfigVersion } from "./namePrefix.ts";
 
 /** 武将卡样式开关：关闭 / 仅驶舰之向角色 / 所有角色 */
 export type CharacterCardStyleMode = "off" | "whichWay" | "all";
@@ -49,6 +50,12 @@ class WhichWayCharacterCard {
 							whichWayCharacterCard.create(name);
 							return false;
 						}
+					},
+				});
+				// 引擎「武将前缀」存在普通对象 lib.config 上，改完不会触发 Vue 更新；在落库后同步版本号
+				whichWayAPIOverride.appendHook("game.saveConfig", {
+					after: function (_result, key) {
+						if (key === "buttoncharacter_prefix") characterCardPrefixConfigVersion.value++;
 					},
 				});
 			},
