@@ -194,7 +194,7 @@ function drawZhimengSkills(player: any, target: any): string[] {
 	return shuffleArray(picked);
 }
 
-/* ============================ 织梦：记录与恢复钩子 ============================ */
+/* ============================ 织梦：记录与清理钩子 ============================ */
 
 function getGrantList(player: any): GrantRecord[] {
 	const list = player?.storage?.[GRANT_STORAGE];
@@ -239,14 +239,6 @@ function hasRawSkill(player: any, skill: string): boolean {
 	return false;
 }
 
-/** 把被替换掉的原技能重新放回武将牌技能栏 */
-function restoreOriginalSkill(player: any, original: string): boolean {
-	if (!original || !lib.skill[original]) return false;
-	if (player.skills.includes(original)) return false;
-	player.addSkillLog(original);
-	return true;
-}
-
 /** 按需准备内部辅助技（运行时注册，不进入 whichWaySave.allSkills 与技能池） */
 function ensureRevealHookSkill(): void {
 	if (lib.skill[REVEAL_HOOK]) return;
@@ -282,16 +274,16 @@ function releaseRevealHooksIfIdle(): void {
 
 /**
  * 织梦/留真相关技能的失去统一钩子：
- * - 因织梦获得的技能失去后，恢复被该技能替换掉的原技能；
+ * - 因织梦获得的技能失去后，只清理织梦记录，不返还被替换掉的原技能；
  * - 因留真临时获得的技能失去后（回合结束到期、被其他效果移除等），清理留真记录。
  *
  * 通过引擎的 removeSkillCheck 同步钩子捕获任意途径的失去（留真、其他角色移除技能、清空技能等）；
  * 只对「此刻确实已不再拥有该技能」的情况生效，避免同名技能还由其他来源持有时误触发。
  */
-function ensureRestoreHook(): void {
+function ensureGrantCleanupHook(): void {
 	const hooks = (lib as any).hooks;
-	if (!hooks || hooks.__whichWayMorphsRestoreChecked) return;
-	hooks.__whichWayMorphsRestoreChecked = true;
+	if (!hooks || hooks.__whichWayMorphsGrantCleanupChecked) return;
+	hooks.__whichWayMorphsGrantCleanupChecked = true;
 	if (!Array.isArray(hooks.removeSkillCheck)) hooks.removeSkillCheck = [];
 	hooks.removeSkillCheck.push((skill: string, player: any) => {
 		if (!player) return;
@@ -301,11 +293,10 @@ function ensureRestoreHook(): void {
 			const index = list.findIndex(record => record.skill === skill);
 			// 同名技能仍挂在身上（其他来源 / 未被真正移除）时不视为失去
 			if (index >= 0 && !hasRawSkill(player, skill)) {
-				const [record] = list.splice(index, 1);
+				list.splice(index, 1);
 				setGrantList(player, list);
 				const sourceList = player.additionalSkills?.[GRANT_SOURCE];
 				if (Array.isArray(sourceList) && !sourceList.length) delete player.additionalSkills[GRANT_SOURCE];
-				restoreOriginalSkill(player, record.original);
 				changed = true;
 			}
 		}
@@ -328,7 +319,7 @@ function ensureRestoreHook(): void {
  * - original 走 changeSkills 正常移出武将牌（触发失去技能相关事件与日志）；
  * - incoming 走 addAdditionalSkills 进入「额外技能」而非武将牌技能栏，因此不算其武将牌上的技能，
  *   也会被留真识别并清理；
- * - 登记记录，之后 incoming 失去时恢复 original。
+ * - 登记记录，用于后续织梦抽取排除；失去 incoming 时不返还 original。
  */
 async function applyZhimengReplacement(owner: any, original: string, incoming: string): Promise<void> {
 	await owner.changeSkills([], [original]);
@@ -341,7 +332,7 @@ async function applyZhimengReplacement(owner: any, original: string, incoming: s
 
 /**
  * 让场上所有角色失去因织梦和留真而获得的技能，返回因此实际失去的技能列表（可含同名，用于计算 X）。
- * 织梦获得的技能失去时由钩子自动恢复被替换的原技能；留真临时技能失去时只清理记录。
+ * 织梦获得的技能失去时只清理记录，不返还被替换的原技能；留真临时技能失去时同样只清理记录。
  */
 function stripAllObtainedSkills(): string[] {
 	const lostSkills: string[] = [];
@@ -351,9 +342,8 @@ function stripAllObtainedSkills(): string[] {
 		for (const record of records) {
 			// 用结构性持有判断：即使技能正被「封禁非锁定技」等效果暂时屏蔽，也仍然要真正移除它
 			if (!hasRawSkill(current, record.skill)) {
-				// 记录还在但技能已经不在身上（非正常路径）：只清理记录并补回原技能
+				// 记录还在但技能已经不在身上（非正常路径）：只清理记录，不返还原技能
 				removeGrantRecord(current, record);
-				restoreOriginalSkill(current, record.original);
 				continue;
 			}
 			current.removeSkillLog(record.skill);
@@ -1013,13 +1003,13 @@ register("char_4152_morphs", {
 	skillInfo: {
 		[ZHI_MENG]: {
 			skillName: "织梦",
-			info: "出牌阶段限一次，你可以选择一名其他角色，随机抽取三个不重复的技能。然后你分别选择你与其武将牌上的一个技能，再从这三个技能中选择两个不同的技能，分别替换你与其被选择的技能。当一名角色失去以此法获得的技能后，其获得被该技能替换的原技能。",
+			info: "出牌阶段限一次，你可以选择一名其他角色，随机抽取三个不重复的技能。然后你分别选择你与其武将牌上的一个技能，再从这三个技能中选择两个不同的技能，分别替换你与其被选择的技能。",
 			skill: {
 				audio: ["行动开始", "作战中4"],
 				enable: "phaseUse",
 				usable: 1,
 				init() {
-					ensureRestoreHook();
+					ensureGrantCleanupHook();
 				},
 				filter(event, player) {
 					return getCardSkills(player).length > 0 && game.hasPlayer(target => target !== player && getCardSkills(target).length > 0);
@@ -1078,7 +1068,7 @@ register("char_4152_morphs", {
 			skill: {
 				audio: ["部署1", "作战中3"],
 				init() {
-					ensureRestoreHook();
+					ensureGrantCleanupHook();
 					ensureRevealHooks();
 				},
 				// triggerAfter：触发技（含静默技）结算完毕；useSkillAfter：主动技结算完毕；
