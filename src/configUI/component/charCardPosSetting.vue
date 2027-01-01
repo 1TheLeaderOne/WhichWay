@@ -35,7 +35,7 @@
 				<div class="toolBtn" :class="{ toolBtnActive: dragOn }" @click="toggleDrag">{{ dragOn ? "关闭拖拽调整" : "开启拖拽调整" }}</div>
 				<div class="toolBtn" @click="resetCurrent">重置当前</div>
 				<div class="toolBtn" @click="copyPosJson">复制 charCardPos.json</div>
-				<div class="toolHint">右键{{ dragOn ? "" : " / 长按两秒" }}切到下一个干员</div>
+				<div class="toolHint">右键{{ dragOn ? "" : " / 长按两秒" }}切到下一个皮肤，没有则切到下一个干员</div>
 			</div>
 
 			<div class="skinRow">
@@ -267,7 +267,7 @@ function resetCurrent() {
 	);
 }
 
-/** 轮切：按当前搜索结果取下一个（到底回绕） */
+/** 轮切干员：按当前搜索结果取下一个（到底回绕） */
 function nextChar() {
 	const list = candidates.value.length ? candidates.value : names.value;
 	if (!list.length) return;
@@ -275,20 +275,34 @@ function nextChar() {
 	selected.value = list[index + 1 >= list.length ? 0 : index + 1];
 }
 
-/** 右键换下一个干员；拖拽调整中右键用于取消指针动作，不切人 */
-function onStageContextMenu() {
-	if (dragOn.value) return;
+/**
+ * 右键 / 长按轮切：先把当前干员的皮肤按列表顺序切到下一张；
+ * 已经是最后一张（或该干员没有皮肤数据）时，才切到下一名干员。
+ */
+function nextSkinOrChar() {
+	const skins = skinList.value;
+	const index = skins.findIndex(item => item.name === currentSkin.value);
+	if (index >= 0 && index + 1 < skins.length) {
+		currentSkin.value = skins[index + 1].name;
+		return;
+	}
 	nextChar();
 }
 
+/** 右键切下一个皮肤，皮肤已轮完则换下一名干员；拖拽调整中右键用于取消指针动作，不切换 */
+function onStageContextMenu() {
+	if (dragOn.value) return;
+	nextSkinOrChar();
+}
+
 /**
- * 长按舞台两秒切下一个：开着拖拽时长按是要拿来拖的，所以这时不启用。
- * 只在「按下不动」时触发，一旦移动立刻取消计时。
+ * 长按舞台两秒与右键一致：优先切当前干员的下一张皮肤，轮完再换下一名干员。
+ * 开着拖拽时长按是要拿来拖的，所以这时不启用；只在「按下不动」时触发，一旦移动立刻取消计时。
  */
 let holdTimer;
 function onStagePointerDown(event) {
 	if (dragOn.value || event.button !== 0) return;
-	holdTimer = setTimeout(nextChar, 2000);
+	holdTimer = setTimeout(nextSkinOrChar, 2000);
 }
 function onStagePointerUp() {
 	clearTimeout(holdTimer);
