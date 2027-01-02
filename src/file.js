@@ -305,25 +305,76 @@ class WhichWayFile {
 				}
 			: undefined;
 
-		try {
-			return new Promise((resolve, reject) => {
+		return new Promise(resolve => {
+			let settled = false;
+			const done = ok => {
+				if (settled) return;
+				settled = true;
+				resolve(ok);
+			};
+			try {
 				//@ts-ignore
 				game.download(
 					url,
 					fullPath,
-					() => resolve(true),
+					() => done(true),
 					err => {
-						console.warn(`Failed to download "${url}": ${err.message}`);
-						reject(false);
+						//引擎部分实现（如 init/node.js 的 createWriteStream 失败）会无参调用 onerror
+						console.warn(`Failed to download "${url}": ${err?.message ?? err ?? "unknown error"}`);
+						done(false);
 					},
 					undefined, // dev
 					wrappedOnProgress
 				);
-			});
-		} catch (e) {
-			//@ts-ignore
-			console.warn(`Failed to download "${url}": ${e.message}`);
+			} catch (e) {
+				console.warn(`Failed to download "${url}": ${e?.message ?? e}`);
+				done(false);
+			}
+		});
+	}
+
+	/**
+	 * 粗略校验下载下来的文件是否真的像音频。
+	 *
+	 * 引擎的 game.download 不检查 HTTP 状态码，404 的 HTML/空响应体也会被当成
+	 * 下载成功写入 .mp3；直接把这种文件记入缓存会让该配音永久静默。这里检查
+	 * 文件长度与常见音频头，发现 HTML/JSON/空文件时判为失败。
+	 */
+	async isLikelyAudioFile(path) {
+		path = this.compilePath(path);
+		try {
+			const data = await game.promises.readFile(path);
+			if (typeof data === "string") {
+				return data.startsWith("ID3");
+			}
+			let bytes;
+			if (data instanceof Uint8Array) bytes = data;
+			else if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+			else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+			else return false;
+			if (!bytes.length) return false;
+			//ID3 / MPEG frame sync / RIFF-WAVE / OggS
+			if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;
+			if (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return true;
+			if (bytes.length >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return true;
+			if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return true;
+			//M4A / MP4 容器
+			if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return true;
+			//未知格式一律拒绝，避免把 "Not Found" 之类的纯文本 / 错误页当音频
 			return false;
+		} catch (e) {
+			console.warn(`[WhichWayFile] 校验下载文件失败：${path}`, e);
+			return false;
+		}
+	}
+
+	/** 删除单个文件（失败只告警，不打断调用方） */
+	async removeFile(path) {
+		path = this.compilePath(path);
+		try {
+			await game.promises.removeFile(path);
+		} catch (e) {
+			console.warn(`[WhichWayFile] 删除文件失败：${path}`, e);
 		}
 	}
 
@@ -359,9 +410,11 @@ class WhichWayFile {
 		return new Promise((resolve, reject) => {
 			const protocol = url.startsWith("https") ? require("https") : require("http");
 			const req = protocol.request(url, { method: "HEAD", headers: { "User-Agent": "AppleWebkit" } }, res => {
+				res.resume();
 				const len = res.headers["content-length"];
 				resolve(len ? parseInt(len, 10) : null);
 			});
+			req.setTimeout?.(5000, () => req.destroy(new Error("HEAD request timeout")));
 			req.on("error", reject);
 			req.end();
 		});
@@ -470,7 +523,13 @@ class WhichWayFile {
 			while (true) {
 				const idx = cursor++;
 				if (idx >= folderNames.length) return;
-				subtrees[idx] = await this.scanDir(joinPath(path, folderNames[idx]), step - 1);
+				try {
+					subtrees[idx] = await this.scanDir(joinPath(path, folderNames[idx]), step - 1);
+				} catch (e) {
+					//单个子目录失败只降级该目录，不丢弃其它已正常扫描的结果
+					console.warn(`[WhichWayFile] Failed to scan subdirectory "${folderNames[idx]}": ${e?.message ?? e}`);
+					subtrees[idx] = { files: [], folders: [] };
+				}
 			}
 		});
 		await Promise.all(workers);
