@@ -22,21 +22,51 @@ export class VideoPlayer {
 
 	private viedo: HTMLVideoElement;
 
+	/** 收尾只允许执行一次，避免 error / abort / play rejection 重复触发 onEnded */
+	private finished = false;
+
 	constructor(options:VideoPlayerOption){
 		this.config = {
 			container: options.container || ui.create.div(".whichWay-auto-video-player",document.body),
 			src: options.src,
-			autoplay: options.autoplay || true,
-			loop: options.loop || false,
-			muted: options.muted || false,
-			fit: options.fit || "cover",
-			autoremove: options.autoremove || true,
-			width: options.width || "100%",
-			height: options.height || "100%",
+			autoplay: options.autoplay ?? true,
+			loop: options.loop ?? false,
+			muted: options.muted ?? false,
+			fit: options.fit ?? "cover",
+			autoremove: options.autoremove ?? true,
+			width: options.width ?? "100%",
+			height: options.height ?? "100%",
 			onEnded: options.onEnded || (() => Promise.resolve())
 		}
 
 		this.init();
+	}
+
+	/**
+	 * 正常结束或加载/播放失败时统一收尾。
+	 *
+	 * 调用方经常用 onEnded 恢复对局（例如先 game.pause2 再等视频结束 game.resume2），
+	 * 所以无论 ended 还是 error / abort / play() rejection 都必须执行一次，且不能重复执行。
+	 */
+	private async finish(): Promise<void> {
+		if (this.finished) return;
+		this.finished = true;
+		try {
+			await this.config.onEnded();
+		} catch (e) {
+			console.error("[WhichWayVideoPlayer] onEnded 回调执行失败", e);
+		} finally {
+			if (this.config.autoremove) {
+				try {
+					this.viedo.remove();
+					if (this.config.container.classList.contains("whichWay-auto-video-player")) {
+						this.config.container.remove();
+					}
+				} catch (e) {
+					console.warn("[WhichWayVideoPlayer] 清理视频容器失败", e);
+				}
+			}
+		}
 	}
 
 	private init(){
@@ -52,16 +82,22 @@ export class VideoPlayer {
 
 		this.config.container.appendChild(this.viedo);
 
-		this.viedo.addEventListener("ended", async () => {
-			await this.config.onEnded();
+		const finish = () => void this.finish();
+		this.viedo.addEventListener("ended", finish, { once: true });
+		//资源缺失、解码失败、加载中断等都不能让对局停在暂停状态
+		this.viedo.addEventListener("error", finish, { once: true });
+		this.viedo.addEventListener("abort", finish, { once: true });
 
-			if (this.config.autoremove) {
-				this.config.container.removeChild(this.viedo);
-				if(this.config.container.classList.contains("whichWay-auto-video-player")){
-					this.config.container.remove();
+		if (this.config.autoplay) {
+			try {
+				const playResult = this.viedo.play();
+				if (playResult && typeof playResult.catch === "function") {
+					playResult.catch(() => finish());
 				}
+			} catch (e) {
+				finish();
 			}
-		});
+		}
 	}
 }
 
