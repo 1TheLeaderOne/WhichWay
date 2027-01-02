@@ -229,6 +229,7 @@ let advanceTimer: number | null = null;
 let nudgeTimer: number | null = null;
 let relayoutRaf = 0;
 let relayoutRunning = false;
+let relayoutPending = false;
 let generation = 0;
 let abortController: AbortController | null = null;
 let targetObserver: ResizeObserver | null = null;
@@ -398,7 +399,10 @@ function notify(kind: "ready" | "layout"): void {
 }
 
 function scheduleRelayout(): void {
-	if (relayoutRaf) return;
+	if (relayoutRaf || relayoutRunning) {
+		if (relayoutRunning) relayoutPending = true;
+		return;
+	}
 	relayoutRaf = window.requestAnimationFrame(() => {
 		relayoutRaf = 0;
 		void relayout();
@@ -406,7 +410,11 @@ function scheduleRelayout(): void {
 }
 
 async function relayout(): Promise<void> {
-	if (relayoutRunning || !props.state.visible || !ready.value || !props.state.step) return;
+	if (relayoutRunning) {
+		relayoutPending = true;
+		return;
+	}
+	if (!props.state.visible || !ready.value || !props.state.step) return;
 	const currentGeneration = generation;
 	relayoutRunning = true;
 	try {
@@ -437,6 +445,10 @@ async function relayout(): Promise<void> {
 		notify("layout");
 	} finally {
 		relayoutRunning = false;
+		if (relayoutPending) {
+			relayoutPending = false;
+			scheduleRelayout();
+		}
 	}
 }
 

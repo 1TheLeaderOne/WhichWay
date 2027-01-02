@@ -25,7 +25,7 @@
 					{{ panel.name }}
 				</div>
 			</div>
-			<div class="displayArea">
+			<div ref="displayAreaRef" class="displayArea">
 				<!-- 控制显示内容 -->
 				<component :is="currentComponent" v-if="currentPanel" @loaded="handleContentLoaded" />
 			</div>
@@ -249,19 +249,9 @@ const hide = () => {
 };
 
 const toggle = () => {
-	const el = getCurrentEl();
-	const willHide = !!el && el.style.display !== "none";
-	if (willHide) {
-		clearAutoGuideTimer();
-		stopGuide();
-	}
-	if (el) {
-		el.style.display = el.style.display === "none" ? "" : "none";
-	}
-	configUIVisible.value = !configUIVisible.value;
-	if (!willHide) {
-		void nextTick().then(scheduleAutoGuide);
-	}
+	//与 show/hide 保持同一套暂停、恢复与自动导览行为
+	if (configUIVisible.value) hide();
+	else void show();
 };
 
 defineExpose({

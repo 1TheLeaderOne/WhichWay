@@ -246,6 +246,8 @@ interface P {
 let particles: P[] = [];
 let pRaf = 0;
 let pCtx: CanvasRenderingContext2D | null = null;
+let particleResize: (() => void) | null = null;
+let lastWheelAt = 0;
 function initParticles() {
 	const c = canvasEl.value;
 	if (!c) return;
@@ -258,6 +260,7 @@ function initParticles() {
 		pCtx!.setTransform(dpr, 0, 0, dpr, 0, 0);
 	};
 	resize();
+	particleResize = resize;
 	window.addEventListener("resize", resize);
 	particles = Array.from({ length: 40 }, () => ({
 		x: Math.random(),
@@ -298,6 +301,13 @@ function initParticles() {
 	loop();
 }
 function onWheel(e: WheelEvent) {
+	const now = performance.now();
+	//动画期间/连续触控板惯性事件只记时间不翻页，等手势真正停止后再响应下一次
+	if (animating.value || leaving.value || now - lastWheelAt < 250) {
+		lastWheelAt = now;
+		return;
+	}
+	lastWheelAt = now;
 	if (e.deltaY > 0) next();
 	else if (e.deltaY < 0) prev();
 }
@@ -333,6 +343,10 @@ onBeforeUnmount(() => {
 	window.removeEventListener("mousemove", onMove);
 	window.removeEventListener("keydown", onKey);
 	document.removeEventListener("wheel", onWheel);
+	if (particleResize) {
+		window.removeEventListener("resize", particleResize);
+		particleResize = null;
+	}
 });
 </script>
 

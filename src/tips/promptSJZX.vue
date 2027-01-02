@@ -115,7 +115,13 @@ onMounted(() => {
 		window.addEventListener("resize", fitAll);
 	}
 	//自定义字体晚于首次布局加载完成时字宽会变，补算一次（全局字体加载完成只触发一次）
-	document.fonts?.ready?.then(() => fitAll());
+	document.fonts?.ready?.then(() => {
+		//字体晚到：宽高与文本都没变，必须清掉 _fitKey 才会真正按新字体重量
+		for (const node of Array.from(wrapper.value?.children || [])) {
+			delete node._fitKey;
+		}
+		fitAll();
+	});
 });
 
 //提示内容变化后（等 DOM 更新完）重新适配

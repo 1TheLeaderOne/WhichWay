@@ -73,6 +73,15 @@ class ToastManager {
 
 		const existing = this.toastRegistry.get(toastId);
 		if (existing) {
+			//同一 id 被换位置复用：旧位置注册表与 DOM 必须先移除，再走新位置创建流程
+			const existingPosition = TOAST_POSITIONS.find(pos => this.toastRegistry[pos].some(item => item.toast === existing.toast));
+			if (existingPosition && existingPosition !== validPosition) {
+				if (existing.timeout !== null) clearTimeout(existing.timeout);
+				//立即移除旧节点与注册表项，避免 500ms 淡出期间新旧 toast 共用同一个 DOM id
+				existing.toast.remove();
+				this.toastRegistry[existingPosition] = this.toastRegistry[existingPosition].filter(item => item.toast !== existing.toast);
+				this._repositionToasts(existingPosition);
+			} else {
 			existing.toast.innerHTML = message;
 			if (existing.timeout !== null) {
 				clearTimeout(existing.timeout);
@@ -93,6 +102,7 @@ class ToastManager {
 				}
 				this._removeToast(validPosition, toastId, existing.toast);
 			};
+			}
 		}
 
 		// 创建新 toast

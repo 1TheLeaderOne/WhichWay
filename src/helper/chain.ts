@@ -276,6 +276,7 @@ function toJsonSafe(value: unknown, warnings: string[], path: string, seen: Weak
 			const converted = toJsonSafe(item, warnings, `${path}[${index}]`, seen);
 			if (converted !== undefined) list.push(converted);
 		});
+		seen.delete(value);
 		return list;
 	}
 	const result: Record<string, unknown> = {};
@@ -283,6 +284,7 @@ function toJsonSafe(value: unknown, warnings: string[], path: string, seen: Weak
 		const converted = toJsonSafe(item, warnings, `${path}.${key}`, seen);
 		if (converted !== undefined) result[key] = converted;
 	}
+	seen.delete(value);
 	return result;
 }
 
