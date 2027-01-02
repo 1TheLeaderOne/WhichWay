@@ -93,7 +93,7 @@
 			动皮挂载点换成 .charDyc 也让 spineCache 的键（非 Player 目标按 className 记）与静态立绘分开。
 		-->
 		<div v-if="dycShown" ref="charDycWrapperEl" class="charDycWrapper" :style="portraitTransformStyle">
-			<div ref="charDycEl" class="charDyc"></div>
+			<div ref="charDycEl" class="charDyc" data-dyc-fit="contain"></div>
 		</div>
 		<div v-else ref="charImageWrapperEl" class="charImageWrapper" :class="{ 'charImageWrapper-plot': isPlotChar }" :style="portraitTransformStyle">
 			<div ref="charImageEl" class="charImage" :style="charImageStyle"></div>
@@ -370,8 +370,9 @@ const charImageStyle = computed(() => {
  * 是否「驶舰之向角色，但不是明日方舟实装干员」（剧情干员 `plot_*`、自创干员 `*mrfz` 等）。
  *
  * 这类角色的立绘是社区/自制素材，**规格完全没统一**（长宽比从 1:2 到 1:1 都有、四周还常带底色），
- * 直接按实装干员那套 `.charImage`（50% 宽 + `contain`）画出来会比动皮大一圈、边缘也是硬切。
- * 为真时改用与动皮完全相同的几何与遮罩（见 `.charImageWrapper-plot` 的样式注释）。
+ * 直接按实装干员那套 `.charImage`（50% 宽 + `contain`）画出来会偏大、边缘也是硬切。
+ * 为真时保留收窄的框与径向遮罩（见 `.charImageWrapper-plot` 的样式注释）；
+ * 动皮不套这套限制，走自己的透明完整展示。
  */
 const isPlotChar = computed(() => window.whichWaySave.hasChar(props.name) && !whichWayArknight.isArknght(props.name));
 
@@ -681,10 +682,15 @@ function onBackgroundSelect(value) {
 	image.decoding = "async";
 	image.src = whichWayFile.compilePath(value);
 	const apply = () => {
-		if (background.value === value) shownBackground.value = value;
+		if (background.value !== value) return;
+		backgroundBroken.value = false;
+		shownBackground.value = value;
 	};
-	//decode() 在图片损坏/不支持时会 reject，此时照样切过去（不能让界面永远停在旧背景）
-	image.decode().then(apply, apply);
+	const fail = () => {
+		if (background.value === value) backgroundBroken.value = true;
+	};
+	//decode() 失败（图片损坏/已删除）时回退到默认背景，不能继续引用坏 URL
+	image.decode().then(apply, fail);
 }
 
 /** 开关动皮 */
@@ -1139,32 +1145,45 @@ const LLM_icon = computed(() => {
 	transition: none !important;
 }
 
-/* 动皮容器：与 .charImageWrapper 等位等大的副本，二者由 v-if 互斥渲染。
-   这里不放静态立绘 —— 有动皮时只画动皮。 */
+/* 动皮容器：横向仍以官方立绘中心（43%）为轴，但画布放大到 60% 宽 / 100% 高并垂直居中，
+   v-if 与静态立绘互斥。这里不放静态立绘 —— 有动皮时只画动皮。
+   不再沿用手上稿的 30% 窄框，也不再套遮罩：动皮要像官方静态皮肤一样透明、完整地展示。
+   真实内容尺寸由 spineWork 的 setSkeletonPosition 按骨骼包围盒等比缩进这个区域（留安全边距），
+   所以换屏/缩放后既不会顶出这个 60%×100% 的上限，也不会被裁掉。 */
 .charDycWrapper {
 	position: absolute;
-	height: 90%;
-	bottom: 0;
-	width: 30%;
-	right: 42%;
+	height: 100%;
+	top: 0;
+	width: 60%;
+	/* 中心仍落在画面 43% 处（与 .charImageWrapper 的视觉中心一致） */
+	right: 27%;
 	display: inline-block;
+	/* 与官方静态立绘 `.charImageWrapper` 同一层：压在皮肤名 / 右侧面板下面，
+	   避免放大后的完整动皮盖住面板文字（父层建立层叠上下文后，内部 spine 的 z-index 只在其中生效） */
+	z-index: -1;
 	transform-origin: center center;
 }
 
-/* 动皮挂载元素：尺寸锚点与 .charImage 一致（2/3 比例 + 铺满宽），
-   spineWorker 的 fit() 把动皮容器贴成这个元素的实际大小。
-   边缘模糊：立绘原先靠 radial-gradient 遮罩把四边渐隐（`mask-size:100%` 保证只糊边、不改变构图），
-   动皮是「画在立绘位置上的一层」，没有这层遮罩就会出现动皮边缘硬切、与背板对不上。
-   遮罩挂在本元素上，动皮容器是它的子元素，会连同 canvas 与 .bg 一起被裁掉边缘。 */
+/* 动皮挂载元素：铺满整个放大后的展示区域，不再固定 2:3，也不再带径向遮罩。
+   动皮容器由 spineWorker 贴成它的大小，画布本身是透明底（`backgroundColor: #00000000`），
+   骨骼由 `data-dyc-fit="contain"` 触发完整等比适配 —— 背景不加 `.bg` 场景图，直接露出动皮。 */
 .charDycWrapper > .charDyc {
 	width: 100%;
-	aspect-ratio: 2/3;
-	mask-image: radial-gradient(circle at center, rgba(255, 255, 255, 1) 60%, rgba(255, 255, 255, 0) 80%);
-	mask-repeat: no-repeat;
-	mask-size: 100% 100%;
-	-webkit-mask-image: radial-gradient(circle at center, rgba(255, 255, 255, 1) 60%, rgba(255, 255, 255, 0) 80%);
-	-webkit-mask-repeat: no-repeat;
-	-webkit-mask-size: 100% 100%;
+	height: 100%;
+	position: relative;
+}
+
+/* 无名杀的全局样式会给 div 加 `transition: all 0.5s`，主题/其它扩展也可能给 div / canvas 上滤镜；
+   动皮这几层显式复位，保证缩放立即生效、canvas 颜色不被滤镜或混合模式改变。 */
+.charDycWrapper,
+.charDycWrapper > .charDyc,
+.charDycWrapper :deep(.sjzxDycWrapper),
+.charDycWrapper :deep(.spine-player),
+.charDycWrapper :deep(.spine-player-canvas) {
+	transition: none !important;
+	animation: none !important;
+	filter: none !important;
+	mix-blend-mode: normal !important;
 }
 
 /* 立绘大小存在 --char-card-scale 上：缩放内层 .spine-player 而不是外层容器，
@@ -1173,6 +1192,11 @@ const LLM_icon = computed(() => {
 .charDycWrapper :deep(.spine-player) {
 	transform: scale(var(--char-card-scale, 1));
 	transform-origin: center center;
+}
+
+/* 兜底：即使有旧的 .bg 被创建，也不在武将卡里显示场景背景 */
+.charDycWrapper > .charDyc :deep(.sjzxDycWrapper .bg) {
+	display: none;
 }
 
 .charImageWrapper > .charImage {
@@ -1187,12 +1211,12 @@ const LLM_icon = computed(() => {
 	transition: none !important;
 }
 
-/* 非实装干员（剧情 / 自创）：几何与遮罩**完全照搬 `.charDyc`**。
+/* 非实装干员（剧情 / 自创）：保留收窄的 30% 立绘框与径向遮罩。
    理由：这类立绘是自制素材，长宽比与四周留白都不统一，实装干员那套「50% 宽 + contain」
-   画出来会比动皮明显大一圈，而且边缘是硬切（本色/白底直接露在背板上）。
-   这里把它收进动皮的框（30% 宽、right:42%、2/3 比例）并套同一个 radial-gradient：
+   画出来会明显偏大，而且边缘是硬切（本色/白底直接露在背板上）。
+   这里把它收进窄框（30% 宽、right:42%、2/3 比例）并套 radial-gradient：
    `contain` 保证整张图不裁掉（自制素材主体位置不固定，用 cover 会切头切脚），
-   渐变遮罩把四边吃掉，两张皮在武将卡里就长得一样了。 */
+   渐变遮罩把四边吃掉。注意：这是非官方静态皮肤专用的历史样式，动皮已不再套用它。 */
 .charImageWrapper-plot {
 	width: 30%;
 	right: 42%;
@@ -1200,7 +1224,7 @@ const LLM_icon = computed(() => {
 
 .charImageWrapper-plot > .charImage {
 	width: 100%;
-	/* 高度交给 aspect-ratio，与 `.charDyc` 的 2/3 对齐；父容器是 90% 高，这里不能再写 100% */
+	/* 高度交给 aspect-ratio 保持 2/3 比例；父容器是 90% 高，这里不能再写 100% */
 	height: auto;
 	aspect-ratio: 2/3;
 	background-size: contain;

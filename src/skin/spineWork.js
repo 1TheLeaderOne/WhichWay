@@ -108,6 +108,95 @@ function slotIdOf(node) {
 	return id;
 }
 
+/**
+ * 宿主是否要求「完整展示」动皮（目前只有武将卡 `.charDyc[data-dyc-fit="contain"]`）。
+ *
+ * 场上头像按配置里的 `scale/x/y` 取景（那套参数是给 120×180 头像框调的头像裁切）；
+ * 武将卡则要像官方静态皮肤那样把整张动皮透明贴出来，所以按骨骼真实包围盒等比缩放，
+ * 不再沿用头像的取景参数。
+ *
+ * @param {any} node 候选宿主元素
+ * @returns {boolean}
+ */
+function isContainDycHost(node) {
+	return !!(node?.dataset && node.dataset.dycFit === "contain");
+}
+
+/** 武将卡动皮完整展示时的安全边距比例（上下左右各留 4%，内容最大占宿主 92%） */
+const CONTAIN_DYC_MARGIN = 0.04;
+
+/**
+ * 量取动皮在**真实动画姿态**下的完整包围盒（配置里 `action` 指定的动作取并集）。
+ *
+ * 不能直接用 setup pose 包围盒：有些素材（例如阿米娅「溶溶月」）在 setup 姿态下
+ * 有未参与动作的槽位/骨骼躺在极远处，包围盒会宽出一倍以上，按它缩放会把人物缩得很小。
+ * 这里用独立的 AnimationState 在动作时间轴上采样 `getBounds`，取并集后再缩放，人物才能
+ * 在卡面上占满可用区域，同时保证各随机动作都不会被画布裁掉。
+ *
+ * 只读写传入的 player.skeleton，结束时恢复 setup pose 与原始变换；
+ * 返回的尺寸在单位变换下量得，与容器像素 / 页面缩放无关。
+ *
+ * @param {any} player Spine 实例
+ * @param {any} options 动皮配置（读取 `action`）
+ * @returns {{x:number,y:number,width:number,height:number}|null}
+ */
+function measureContainDycBounds(player, options) {
+	const skeleton = player?.skeleton;
+	const skeletonData = skeleton?.data;
+	if (!skeleton || !skeletonData) return null;
+	const actionOption = options?.action;
+	const actionNames = Array.isArray(actionOption) ? actionOption : actionOption ? [actionOption] : [];
+	const animations = actionNames.map(name => skeletonData.findAnimation?.(name)).filter(Boolean);
+	if (!animations.length) return null;
+
+	const backup = { x: skeleton.x, y: skeleton.y, scaleX: skeleton.scaleX, scaleY: skeleton.scaleY };
+	skeleton.x = 0;
+	skeleton.y = 0;
+	skeleton.scaleX = 1;
+	skeleton.scaleY = 1;
+
+	const state = new spine.AnimationState(new spine.AnimationStateData(skeletonData));
+	const offset = new spine.Vector2();
+	const size = new spine.Vector2();
+	let minX = Infinity;
+	let minY = Infinity;
+	let maxX = -Infinity;
+	let maxY = -Infinity;
+	try {
+		for (const animation of animations) {
+			const duration = Math.max(0, animation.duration || 0);
+			//短动作至少 8 段，长动作最多 16 段（约 1.5 秒一个采样点），避免每次开卡都长时间遍历网格
+			const steps = Math.min(16, Math.max(8, Math.ceil(duration / 1.5)));
+			for (let i = 0; i <= steps; i++) {
+				const time = (duration * i) / steps;
+				skeleton.setToSetupPose();
+				state.clearTracks();
+				const entry = state.setAnimation(0, animation.name, false);
+				entry.trackTime = time;
+				state.apply(skeleton);
+				skeleton.updateWorldTransform();
+				skeleton.getBounds(offset, size);
+				if (size.x > 0 && size.y > 0 && Number.isFinite(offset.x) && Number.isFinite(offset.y)) {
+					minX = Math.min(minX, offset.x);
+					minY = Math.min(minY, offset.y);
+					maxX = Math.max(maxX, offset.x + size.x);
+					maxY = Math.max(maxY, offset.y + size.y);
+				}
+			}
+		}
+	} finally {
+		skeleton.setToSetupPose();
+	}
+	if (!(maxX > minX && maxY > minY)) {
+		skeleton.x = backup.x;
+		skeleton.y = backup.y;
+		skeleton.scaleX = backup.scaleX;
+		skeleton.scaleY = backup.scaleY;
+		return null;
+	}
+	return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
 const dycSave = window.whichWaySave.dycSave;
 
 /** 「经典形象」的皮肤名（与 `skin/portraitPos.ts` 的 `DEFAULT_SKIN_NAME` 同值，避免反向 import） */
@@ -225,6 +314,16 @@ class SpineWorker {
 	dispose(player) {
 		if (player.disposed) return;
 		player.disposed = true;
+
+		//取消 onRemoved 注册的全局 MutationObserver，避免旧实例卸载后仍被监听
+		if (typeof player.__whichWayCancelOnRemoved === "function") {
+			try {
+				player.__whichWayCancelOnRemoved();
+			} catch (e) {
+				//忽略取消失败
+			}
+			player.__whichWayCancelOnRemoved = null;
+		}
 
 		//正在拖的就是这个实例：先把拖拽会话收掉。换肤/关动皮都会走到 dispose，
 		//不收的话 document 上的 mousemove/mouseup 会一直挂着，下次拖回来的还是上一份已销毁的骨骼
@@ -419,7 +518,6 @@ class SpineWorker {
 		if (data[charName] && data[charName][skinName]) {
 			let options = data[charName][skinName];
 			let urlSkel, urlAtlas;
-			let bgUrl = this.backgroundPath + options.background.split("/").pop();
 			const container = ui.create.div(".sjzxDycWrapper", target);
 			container.id = "sjzxDycWrapper-animation";
 			container.hide();
@@ -427,13 +525,54 @@ class SpineWorker {
 			//@ts-ignore
 			dycSave.startFit.container = container;
 
-			const bg = ui.create.div(".bg", container);
-			bg.style.backgroundImage = `url("${bgUrl}")`;
+			//武将卡要透明底直接展示动皮，不铺场景背景图；场上头像仍保留 `.bg`
+			if (!isContainDycHost(target)) {
+				let bgUrl = this.backgroundPath + options.background.split("/").pop();
+				const bg = ui.create.div(".bg", container);
+				bg.style.backgroundImage = `url("${bgUrl}")`;
+			}
 			if (options.name) {
 				if (options.json) urlSkel = this.getUrl(charName, skinName, options.name.split("/").pop(), "j");
 				else urlSkel = this.getUrl(charName, skinName, options.name.split("/").pop(), "s");
 				urlAtlas = this.getUrl(charName, skinName, options.name.split("/").pop(), "a");
 			}
+
+			let loadedPlayer = null;
+			let loadFailed = false;
+			const cleanupFailedLoad = p => {
+				try {
+					if (p && !p.disposed) spineWorker.dispose(p);
+				} catch (e) {
+					console.error("[WhichWay] 清理加载失败的动皮失败", e);
+				}
+				try {
+					const bucket = spineWorker.spineCache.get(dynamicName);
+					if (bucket) {
+						for (const key in bucket) {
+							const info = bucket[key];
+							if (!info || typeof info !== "object") continue;
+							let has = false;
+							for (const action in info) {
+								if (action !== "from" && action !== "host" && info[action] === p) has = true;
+							}
+							if (has) delete bucket[key];
+						}
+						if (Object.keys(bucket).length === 0) spineWorker.spineCache.delete(dynamicName);
+					}
+				} catch (e) {
+					console.error("[WhichWay] 清理动皮缓存失败", e);
+				}
+				try {
+					if (typeof p?.__whichWayCancelOnRemoved === "function") {
+						p.__whichWayCancelOnRemoved();
+						p.__whichWayCancelOnRemoved = null;
+					}
+					container?.__whichWayResizeObserver?.disconnect?.();
+					container?.remove?.();
+				} catch (e) {
+					console.error("[WhichWay] 清理动皮容器失败", e);
+				}
+			};
 
 			if (!config)
 				config = {
@@ -477,8 +616,11 @@ class SpineWorker {
 					container: target,
 					error: function (reason) {
 						console.error(reason);
+						loadFailed = true;
+						if (loadedPlayer) cleanupFailedLoad(loadedPlayer);
 					},
 					success: function (player) {
+						if (loadFailed) return;
 						//先把动画挂上：`animationState` 一旦没有 current entry，spine-player 的 `drawFrame()`
 						//就会每帧在 `getCurrent(0).animation` 上抛错，控制台表现为 `xxx.js.map 404` 刷屏
 						//（引擎 `util/error.ts` 的报错处理会去拉同源 js 的 sourcemap）。
@@ -501,7 +643,12 @@ class SpineWorker {
 
 			//@ts-ignore
 			const player = new spine.SpinePlayer(container, config);
+			loadedPlayer = player;
 			wrapSpinePlayerUnpack(player);
+			if (loadFailed) {
+				cleanupFailedLoad(player);
+				return player;
+			}
 
 			//供 fit() 重算骨骼位置
 			container.__whichWaySpinePlayer = player;
@@ -534,7 +681,7 @@ class SpineWorker {
 			const added = `removeAdded_${dynamicName}`;
 			if (watchNode?.dataset && typeof watchNode.onRemoved === "function" && watchNode.dataset[added] !== "true") {
 				watchNode.dataset[added] = "true";
-				watchNode.onRemoved(() => {
+				const cancelOnRemoved = watchNode.onRemoved(() => {
 					const bucket = cache.get(dynamicName);
 					const entry = bucket?.[slot];
 					if (entry) {
@@ -547,6 +694,7 @@ class SpineWorker {
 					if (cache.get(dynamicName)) delete cache.get(dynamicName)[slot];
 					if (cache.get(dynamicName) && Object.keys(cache.get(dynamicName)).length === 0) cache.delete(dynamicName);
 				});
+				if (typeof cancelOnRemoved === "function") player.__whichWayCancelOnRemoved = cancelOnRemoved;
 			}
 
 			if (get.itemtype(target) === "player") {
@@ -647,7 +795,13 @@ class SpineWorker {
 			//回读校验：容器实际渲染尺寸必须等于宿主尺寸，不一致就下一帧重试（最多 3 次）。
 			//这样无论夹在中间的是布局未稳定、UI 扩展改尺寸还是挂错宿主，最终状态都必然对齐。
 			const rect = container.getBoundingClientRect();
-			const aligned = Math.abs(rect.width - width) < 1 && Math.abs(rect.height - height) < 1;
+			//无名杀会按「界面缩放」给 body 整体套 transform: scale(documentZoom)：
+			//getBoundingClientRect 返回的是缩放后的视觉尺寸，而 clientWidth / 我们写入的 px 是布局尺寸。
+			//不除回 documentZoom 的话，只要界面缩放不是 100%，这里就会误判「没对齐」并空转 3 次重试。
+			const documentZoom = game.documentZoom || 1;
+			const renderedWidth = rect.width / documentZoom;
+			const renderedHeight = rect.height / documentZoom;
+			const aligned = Math.abs(renderedWidth - width) < 1 && Math.abs(renderedHeight - height) < 1;
 			if (whichWayUtil.isDeveloperMode()) {
 				const canvas = container.__whichWaySpinePlayer?.canvas;
 				console.log(
@@ -859,6 +1013,35 @@ class SpineWorker {
 	setSkeletonPosition(player, options, noFix) {
 		const parent = player.dom.parentNode;
 		const [width, height] = spineWorker.getDycFitSize(parent);
+		const host = parent?.parentElement;
+
+		//武将卡动皮：按骨骼包围盒等比缩进宿主区域并水平 / 垂直居中，透明完整展示。
+		//头像仍然走下面的配置取景（scale/x/y），两边互不影响。
+		if (isContainDycHost(host) && player.skeleton) {
+			const skeleton = player.skeleton;
+			let bounds = player.__whichWayContainBounds;
+			if (!bounds) {
+				try {
+					//按配置里的动作逐帧采样取并集（setup 姿态可能包含未使用的超大槽位，不能直接用）
+					bounds = measureContainDycBounds(player, options);
+				} catch (error) {
+					console.error("[WhichWay] 计算动皮完整包围盒失败，回退到配置取景", error);
+					bounds = null;
+				}
+				if (bounds) player.__whichWayContainBounds = bounds;
+			}
+			if (bounds) {
+				const availableWidth = width * (1 - CONTAIN_DYC_MARGIN * 2);
+				const availableHeight = height * (1 - CONTAIN_DYC_MARGIN * 2);
+				const scale = Math.min(availableWidth / bounds.width, availableHeight / bounds.height);
+				skeleton.scaleX = scale;
+				skeleton.scaleY = scale;
+				//水平、垂直都居中（宿主已放大到 60%×100%，四周只留 CONTAIN_DYC_MARGIN 安全边距）
+				skeleton.x = width / 2 - (bounds.x + bounds.width / 2) * scale;
+				skeleton.y = height / 2 - (bounds.y + bounds.height / 2) * scale;
+				return;
+			}
+		}
 
 		//骨骼坐标活在**容器尺寸**空间里：超采样只增加画布缓冲像素，
 		//相机 zoom 与视口宽按「缓冲 / 显示」同步（见 enableSupersampling），
@@ -1151,6 +1334,8 @@ class SpineWorker {
 
 	async updateDyc(name, target, action = "default") {
 		if (!spineWorker.needEnable()) return;
+		//双将模式禁用动皮：avatarBackground 的 ensureDynamicSkin 也会走到这里，必须在这里统一拦截
+		if (whichWaySkin.isDoubleCharacterMode?.()) return;
 
 		let skin = window.whichWaySave.skinConfig[name] || "经典形象.1145141919810";
 		let skinName = whichWayFile.removeExt(skin);
