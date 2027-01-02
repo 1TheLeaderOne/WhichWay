@@ -48,7 +48,7 @@ export const CHAR_CARD_POS_MAX_SCALE = 5;
 
 const POS_FILE = "json:charCardPos.json";
 const POS_NAME = "charCardPos.json";
-/** 2：静皮 / 动皮分开存；1：旧版扁平结构（同一皮肤的静皮与动皮共用一条，读取时归入 static） */
+/** 2：静皮 / 动皮分开存；1：旧版扁平结构（同一皮肤的静皮与动皮共用一条，读取时复制成 static 与 dynamic 两份） */
 const POS_SCHEMA = 2;
 
 /** 干员 id → static / dynamic → 皮肤名 → 设定 */
@@ -139,7 +139,8 @@ export function serializeCharCardPosFile(): string {
 
 /**
  * 读档：文件不存在（首次使用）或解析失败都按空表继续，不抛错。
- * schema 1 的旧扁平数据在同一皮肤上无法区分静 / 动皮，读取时归入 static，之后两套参数各自独立保存。
+ * schema 1 的旧扁平数据在同一皮肤上无法区分静 / 动皮：读取时把同一条设定各复制一份到 static 与 dynamic，
+ * 保留升级前在两类立绘上的效果；之后两套参数各自独立读写 / 重置。
  * 幂等；并发调用共用同一个 Promise，读完后自增版本号让已挂载的卡重绘。
  */
 export function loadCharCardPos(): Promise<void> {
@@ -164,7 +165,11 @@ export function loadCharCardPos(): Promise<void> {
 						if (!pos || typeof pos !== "object") continue;
 						fixedSkins[skin] = normalizeCharCardPos(pos);
 					}
-					if (Object.keys(fixedSkins).length) fixedChar.static = fixedSkins;
+					if (Object.keys(fixedSkins).length) {
+						fixedChar.static = fixedSkins;
+						fixedChar.dynamic = {};
+						for (const skin of Object.keys(fixedSkins)) fixedChar.dynamic[skin] = { ...fixedSkins[skin] };
+					}
 				} else {
 					for (const mode of CHAR_CARD_POS_MODES) {
 						const rawSkins = rawChar[mode];
