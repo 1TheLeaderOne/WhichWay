@@ -232,8 +232,8 @@ const primevalSkills: any = {
 			return this.level > 0 && !player.isSide();
 		},
 		async content(event, trigger, player) {
-			trigger.num += 2;
-			game.log(player, "因为", "#g【合约指标】", "摸牌阶段额定摸牌数+2");
+			trigger.num += 1;
+			game.log(player, "因为", "#g【合约指标】", "摸牌阶段额定摸牌数+1");
 		},
 	},
 
@@ -338,16 +338,16 @@ const primevalSkills: any = {
 	stimulate: {
 		trigger: { source: "damageBegin1" },
 		filter(event: any, player: any) {
-			let position = this.level === 1 ? ["h"] : ["h", "e"];
-			return position.some((pos: string) => event.player.countCards(pos) < 1) && !player.isSide();
+			//刺激I：目标没有手牌；刺激II：目标装备区没有牌
+			const position = this.level === 1 ? "h" : "e";
+			return event.player.countCards(position) < 1 && !player.isSide();
 		},
 		async content(event, trigger, player) {
-			(this.level === 1 ? ["h"] : ["h", "e"]).forEach((pos: string) => {
-				if (trigger.player.countCards(pos) < 1) {
-					trigger.num++;
-					game.log(trigger.player, "因为", "#g【合约指标】", "受到的伤害+1");
-				}
-			});
+			const position = this.level === 1 ? "h" : "e";
+			if (trigger.player.countCards(position) < 1) {
+				trigger.num++;
+				game.log(trigger.player, "因为", "#g【合约指标】", "受到的伤害+1");
+			}
 		},
 	},
 
@@ -360,8 +360,9 @@ const primevalSkills: any = {
 			return !player.isSide();
 		},
 		async content(event, trigger, player) {
-			let per = this.level === 1 ? 0.2 : 0.5;
-			let num = Math.ceil(player.hp * per);
+			//文案：活性I +20% / 活性II +30%，按体力上限向上取整
+			let per = this.level === 1 ? 0.2 : 0.3;
+			let num = Math.ceil(player.maxHp * per);
 			player.maxHp += num;
 			player.hp += num;
 			game.log(player, "因为", "#g【合约指标】", "将体力值和体力上限调整至", player.hp);
@@ -376,9 +377,9 @@ const primevalSkills: any = {
 			return player.isSide() && player.hp > 1;
 		},
 		async content(event, trigger, player) {
-			let per = this.level === 1 ? 0.2 : 0.5;
-			let num = Math.ceil(player.hp * per);
-			player.hp = Math.min(player.hp - 1, num);
+			//文案：侵蚀I 初始体力值-20% / 侵蚀II -30%，向下取整且不低于1
+			let per = this.level === 1 ? 0.2 : 0.3;
+			player.hp = Math.max(1, Math.floor(player.hp * (1 - per)));
 			game.log(player, "因为", "#g【合约指标】", "将体力值调整至", player.hp);
 		},
 	},

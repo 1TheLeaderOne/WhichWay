@@ -1252,12 +1252,28 @@ export const vbtRosetta = {
 				//旧版是 6 段 Step Content；全部是同步调用（clearArena / endRound / 存档写入），合并为单个 Async Content
 				next.setContent(async function(){
 					const save = game.vbtUT.getSave();
+					let won = false;
 					if(save.hurdles.num>6){
+						won = true;
 						let used = save.characters.used;
 						console.log(save.hurdles);
 						save.match.win++;
 						if(used.length >= save.maxChars.length) save.maxChars = used;
 						if(used.length <= save.minChars.length || save.minChars.length === 0) save.minChars = used;
+						//通关后回滚到可开始新一局的状态：否则下次进入仍显示“继续模拟”，
+						//hurdles.num 停在 7 会导致 list[7] 越界，或重复结算终关刷胜场
+						save.isStart = false;
+						save.characters = {
+							used: [],
+							remain: [],
+							all: [],
+						};
+						save.hurdles = {
+							num: 0,
+							list: [],
+						};
+						save.buff = [];
+						save.hiring = [];
 						game.vbtUT.updateSave();
 						game.over(true);
 					} else if(save.hurdles.num===2){
@@ -1269,9 +1285,11 @@ export const vbtRosetta = {
 					}
 					game.clearArena();
 					game.vbtUT.endRound();
-					let newbuff = game.vbtUT.getNewBuff();
-					save.buff.push(...newbuff);
-					game.vbtUT.updateSave();
+					if (!won) {
+						let newbuff = game.vbtUT.getNewBuff();
+						save.buff.push(...newbuff);
+						game.vbtUT.updateSave();
+					}
 					if(_status.paused2===false) game.pause2();
 					_status.over = true;
 				})

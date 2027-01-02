@@ -571,11 +571,8 @@ export const vbtUT = {
 				list.push([original[0][6][0].randomGet()]);
 			}
 			if(dlcList) {
-				for (let i = 0; i < dlcList.length; i++) {
-					let info = dlcData[dlcList[i]];
-					if (!info) continue;
-					buff.push(info.effect);
-				}
+				//DLC 关卡效果已在上面的循环里与 list 同步 push 过一次，这里只补终关效果；
+				//重复 push 会让 buff.length 与 list.length 错位，第 7 关取到错误的 DLC 效果
 				buff.push(original[1][6]);
 			}
 			return {

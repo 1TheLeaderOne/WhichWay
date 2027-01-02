@@ -242,7 +242,8 @@ const contractData = {
 			},
 			async content(event, trigger, player) {
 				if (trigger.name === "phase") {
-					game.dead.forEach((target: any) => {
+					//revive() 会把 target 从 game.dead 移除，遍历原数组会漏掉下一个队友
+					for (const target of game.dead.slice() as any[]) {
 						if (target.isSide(game.me) && Object.keys(game.restCharacters).includes(target.name)) {
 							game.restCharacters[target.name]--;
 							player.addTip("contract_revive_time", "剩余:" + game.restCharacters[target.name] + "轮");
@@ -255,7 +256,7 @@ const contractData = {
 								target.removeTip("contract_revive");
 							}
 						}
-					});
+					}
 				} else {
 					if (!player.storage.contract_revive) player.storage.contract_revive = game.restRound || 1;
 					game.restCharacters[player.name] = player.storage.contract_revive;

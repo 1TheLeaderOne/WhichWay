@@ -126,8 +126,13 @@ export const ContractCustomGame = {
 	typhoon: undefined,
 
 	getHelpDoc() {
+		//防止重复点击叠多个帮助浮层
+		if (document.querySelector(".contract-help-container") || (this as any)._contractHelpDocPending) return;
+		(this as any)._contractHelpDocPending = true;
 		const container = document.createElement("div");
+		container.className = "contract-help-container";
 		container.style.cssText = "\n        position: fixed;\n        top: 20px;\n        left: 20px;\n        right: 20px;\n        bottom: 20px;\n        background: white;\n        overflow: auto;\n        box-shadow: 0 0 10px rgba(0,0,0,0.3);\n        z-index: 9999;\n    ";
+		container.style.display = "none";
 
 		const closeBtn = document.createElement("button");
 		closeBtn.textContent = "×";
@@ -136,7 +141,11 @@ export const ContractCustomGame = {
 		// 保持原有的hover效果和点击事件
 		closeBtn.onmouseover = () => (closeBtn.style.background = "#ff0000");
 		closeBtn.onmouseout = () => (closeBtn.style.background = "#ff4444");
-		closeBtn.onclick = () => document.body.removeChild(container);
+		const cleanup = () => {
+			(this as any)._contractHelpDocPending = false;
+			container.remove();
+		};
+		closeBtn.onclick = cleanup;
 
 		let imgBox = ui.create.div(".contract-help", container);
 		const img = new Image();
@@ -144,15 +153,17 @@ export const ContractCustomGame = {
 		img.style.width = "100%";
 
 		img.onload = () => {
+			(this as any)._contractHelpDocPending = false;
+			container.style.display = "";
 			container.appendChild(closeBtn);
-			document.body.appendChild(container);
 		};
 
 		imgBox.appendChild(img);
+		document.body.appendChild(container);
 
 		img.onerror = () => {
 			console.error("图片加载失败");
-			closeBtn.click();
+			cleanup();
 		};
 	},
 
@@ -167,6 +178,13 @@ export const ContractCustomGame = {
 	generateTyphoon(target: any, range?: number, loseNum?: number) {
 		const typhoon: any = ui.create.div(".contract-typhoon", target);
 		let dialog: any = null; // 对话框引用
+		let closeHandler: any = null; // 对话框全局点击关闭监听
+		const closeDialog = () => {
+			dialog?.remove();
+			dialog = null;
+			if (closeHandler) document.removeEventListener("click", closeHandler);
+			closeHandler = null;
+		};
 
 		// 十周年UI适配
 		if (lib.config["extension_十周年UI_enable"]) {
@@ -180,8 +198,7 @@ export const ContractCustomGame = {
 
 			// 如果已有对话框则关闭
 			if (dialog) {
-				dialog.remove();
-				dialog = null;
+				closeDialog();
 				return;
 			}
 
@@ -207,12 +224,8 @@ export const ContractCustomGame = {
 			dialog.innerHTML = "【活性源石风暴】<br>·影响范围：距离小于" + (range || 2) + "的角色<br>·效果：回合开始时流失" + (loseNum || 1) + "点体力";
 
 			// 全局点击关闭
-			const closeHandler = (e: any) => {
-				if (!dialog.contains(e.target)) {
-					dialog.remove();
-					dialog = null;
-					document.removeEventListener("click", closeHandler);
-				}
+			closeHandler = (e: any) => {
+				if (dialog && !dialog.contains(e.target)) closeDialog();
 			};
 			setTimeout(() => document.addEventListener("click", closeHandler));
 		};
@@ -308,7 +321,7 @@ export const ContractCustomGame = {
 
 		// 增强清理函数
 		typhoon.cleanup = function () {
-			dialog?.remove();
+			closeDialog();
 			typhoon.removeEventListener("click", handleClick);
 			typhoon.remove();
 		};
@@ -328,7 +341,7 @@ export const ContractCustomGame = {
 		next.setContent(async function (event: any, trigger: any, player: any) {
 			while (true) {
 				let beacon = game.createCard("contract_xiying", "heart", 13);
-				let cache: any = {};
+				let cache: Array<{ player: any; card: any }> = [];
 				for (let char of game.players) {
 					const cards = await char
 						.chooseCard()
@@ -348,16 +361,16 @@ export const ContractCustomGame = {
 							return card === maxCard[0] ? 1 : -1;
 						})
 						.forResult().then(r => r.cards);
-					if (cards?.length > 0) cache[char.name] = cards[0];
+					if (cards?.length > 0) cache.push({ player: char, card: cards[0] });
 				}
 
-				if (Object.keys(cache).length === 0) {
+				if (cache.length === 0) {
 					let seatTarget = game.findPlayer((c: any) => c.dataset.position == 0);
 					seatTarget.equip(beacon);
 					return;
 				}
 
-				var dialog: any = ui.create.dialog("【吸引信标】争夺", Object.values(cache));
+				var dialog: any = ui.create.dialog("【吸引信标】争夺", cache.map(item => item.card));
 				dialog.videoId = lib.status.videoId++;
 
 				function isMax(cards: any[]) {
@@ -369,10 +382,10 @@ export const ContractCustomGame = {
 				let maxCardLinks = isMax(links);
 				let target: any;
 
-				for (var i = 0; i < Object.keys(cache).length; i++) {
-					let showstr = get.translation(Object.keys(cache)[i]);
+				for (var i = 0; i < cache.length; i++) {
+					let showstr = get.translation(cache[i].player.name);
 					if (maxCardLinks.includes(dialog.buttons[i].link)) {
-						target = game.findPlayer((c: any) => c.name === Object.keys(cache)[i]);
+						target = cache[i].player;
 						showstr = showstr + "(最大)";
 					}
 					dialog.buttons[i].querySelector(".info").innerHTML = showstr;
@@ -385,12 +398,12 @@ export const ContractCustomGame = {
 				}, 2000);
 				await promise;
 
-				for (let key in cache) {
-					game.cardsDiscard(cache[key]);
+				for (const item of cache) {
+					game.cardsDiscard(item.card);
 				}
 				ui.updatehl();
 
-				let maxCard = isMax(Object.values(cache));
+				let maxCard = isMax(cache.map(item => item.card));
 				if (maxCard.length === 1 && target) {
 					const targets = await target
 						.chooseTarget(true)
@@ -843,7 +856,7 @@ export const ContractCustomGame = {
 		});
 
 		const tempOb = game.observeSelectorAddition(
-			"menu-container",
+			["menu-container", "new-menu-container"],
 			(element: any) => {
 				element.style.zIndex = "11";
 				tempOb.disconnect();
@@ -1151,7 +1164,7 @@ export const ContractCustomGame = {
 			boxSizing: "border-box",
 		});
 
-		table.style.width = table.style.width / data[0].length + "px";
+		table.style.width = "100%";
 
 		const tbody = document.createElement("tbody");
 
@@ -1679,70 +1692,45 @@ export const ContractCustomGame = {
 	 * @returns {MutationObserver} 观察器实例
 	 */
 	observeSelectorAddition(selectors: string | string[], callback: (element: any) => void, { root = document.documentElement, observerConfig }: any = {}) {
-		// 解析选择器中的ID和类
-		let targetId: any = null;
-		const targetClasses: string[] = [];
+		//数组中的每个条目是「或」关系（如 ["dialog","popped","hoverdialog","static"] 任一命中即可），
+		//单个条目内的 #id 与多个 class 仍按「且」关系解析；原实现把所有 class 合成一个且选择器，
+		//导致普通弹窗永远不命中
+		const entries = Array.isArray(selectors)
+			? selectors.filter((entry: any) => typeof entry === "string" && entry.trim()).map((entry: string) => entry.trim())
+			: typeof selectors === "string" && selectors.trim()
+				? [selectors.trim()]
+				: [];
+		if (entries.length === 0) throw new Error("至少需要提供一个有效选择器");
 
-		// 统一处理输入格式
-		const parsedEntries = (() => {
-			if (typeof selectors === "string") {
-				return selectors
-					.split(/\s*\.\s*/)
-					.filter(Boolean)
-					.map(e => e.trim());
-			} else if (Array.isArray(selectors)) {
-				return selectors.map(e => e.trim());
-			} else {
-				throw new Error("参数必须为字符串或数组");
-			}
-		})();
-
-		if (parsedEntries.length === 0) {
-			throw new Error("至少需要提供一个有效选择器");
-		}
-
-		// 解析每个选择器条目
-		parsedEntries.forEach(entry => {
-			const parts = entry.split(/(?=[#.])/);
-			let entryId: any = null;
+		const rules = entries.map(entry => {
+			let entryId: string | null = null;
 			const entryClasses: string[] = [];
-
-			for (const part of parts) {
-				if (part.startsWith("#")) {
+			for (const part of entry.split(/(?=[#.])/)) {
+				const piece = part.trim();
+				if (!piece) continue;
+				if (piece.startsWith("#")) {
 					if (entryId) throw new Error("单个选择器条目不能包含多个ID");
-					entryId = part.slice(1).trim();
-				} else if (part.startsWith(".")) {
-					const className = part.slice(1).trim();
-					className && entryClasses.push(className);
+					entryId = piece.slice(1).trim();
+				} else if (piece.startsWith(".")) {
+					const className = piece.slice(1).trim();
+					if (className) entryClasses.push(className);
 				} else {
-					part.trim() && entryClasses.push(part.trim());
+					entryClasses.push(piece);
 				}
 			}
-
-			// ID处理
-			if (entryId) {
-				if (targetId) throw new Error("只能指定一个ID选择器");
-				targetId = entryId;
-			}
-
-			// 类处理
-			if (entryClasses.length > 0) {
-				targetClasses.push(...entryClasses);
-			}
+			if (!entryId && entryClasses.length === 0) throw new Error(`无效选择器: ${entry}`);
+			return { id: entryId, classes: entryClasses };
 		});
 
-		if (!targetId && targetClasses.length === 0) {
-			throw new Error("至少需要提供一个有效的ID或类名");
-		}
-
-		// 生成复合选择器
-		const selector = [targetId && "#" + CSS.escape(targetId), ...targetClasses.map(c => "." + CSS.escape(c))].filter(Boolean).join("");
+		const selector = rules
+			.map(rule => [rule.id && "#" + CSS.escape(rule.id), ...rule.classes.map(c => "." + CSS.escape(c))].filter(Boolean).join(""))
+			.join(",");
 
 		const processedElements = new WeakSet();
 
 		// 验证函数
 		const validateElement = (element: any) => {
-			return (!targetId || element.id === targetId) && targetClasses.every(c => element.classList.contains(c));
+			return rules.some(rule => (!rule.id || element.id === rule.id) && rule.classes.every(c => element.classList.contains(c)));
 		};
 
 		const observer = new MutationObserver(mutations => {
