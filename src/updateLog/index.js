@@ -36,21 +36,32 @@ class WhichWayUpdateLog {
 		const container = document.createElement("div");
 		container.className = "update-notice-wrapper";
 
-		const app = createApp(UpdateNotice, {
+		let closed = false;
+		let app;
+		const close = () => {
+			if (closed) return;
+			closed = true;
+			try {
+				app?.unmount();
+			} catch (e) {
+				//忽略重复卸载
+			}
+			if (container.parentNode) {
+				container.parentNode.removeChild(container);
+			}
+			if (typeof onClose === "function") onClose();
+		};
+		app = createApp(UpdateNotice, {
 			info,
-			onClose: () => {
-                if(typeof onClose === "function") onClose();
-				app.unmount();
-				if (container.parentNode) {
-					container.parentNode.removeChild(container);
-				}
-			},
+			onClose: close,
 		});
 
 		app.mount(container);
 
-        //@ts-ignore
-		return container.firstElementChild;
+		const dom = container.firstElementChild;
+		//供 showUpdateNotice 的遮罩点击/外部关闭复用同一套 unmount 流程
+		dom.__wwCloseNotice = close;
+		return dom;
 	}
 
 	/**
@@ -60,8 +71,6 @@ class WhichWayUpdateLog {
 	 * @returns {Object} { dom, close } - DOM 元素和关闭方法
 	 */
 	showUpdateNotice(info = this.currentLog, onClose = () => {}) {
-		const dom = this.createUpdateNotice(info, close);
-
 		const overlay = document.createElement("div");
         overlay.classList.add("whichWayUpdateNoticeOverlay");
 		overlay.style.cssText = `
@@ -75,32 +84,34 @@ class WhichWayUpdateLog {
             justify-content: center;
             align-items: center;
             z-index: 9999;
-            transition: opacity 0.3s;
-        `;
+			transition: opacity 0.3s;
+		`;
 
+		let dissolved = false;
+		const dissolve = () => {
+			if (dissolved) return;
+			dissolved = true;
+			overlay.style.opacity = "0";
+			setTimeout(() => {
+				if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+			}, 300);
+		};
+
+		const dom = this.createUpdateNotice(info, () => {
+			dissolve();
+			if (typeof onClose === "function") onClose();
+		});
 		overlay.appendChild(dom);
 		document.body.appendChild(overlay);
 
-        function close(overlay = document.querySelector(".whichWayUpdateNoticeOverlay")){
-            if(!overlay){
-                throw new Error("未找到更新提示的遮罩层");
-            }
-            //@ts-ignore
-            overlay.style.opacity = "0";
-			setTimeout(() => {
-                //@ts-ignore
-				if (overlay.parentNode) {
-                    //@ts-ignore
-					document.body.removeChild(overlay);
-				}
-				onClose();
-			}, 300);
-        }
+		const close = () => {
+			const handle = dom.__wwCloseNotice;
+			if (typeof handle === "function") handle();
+			else dissolve();
+		};
 
 		overlay.addEventListener("click", e => {
-			if (e.target === overlay) {
-				close();
-			}
+			if (e.target === overlay) close();
 		});
 
 		return { dom, close, overlay };

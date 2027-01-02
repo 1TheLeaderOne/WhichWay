@@ -175,6 +175,14 @@ export function renderMarkdown(source) {
 			continue;
 		}
 
+		//未识别的 ::: 指令行（splitNotice 已把合法指令切走）：按普通段落文本渲染并前进，
+		//否则下面段落循环遇到指令行会 break，index 不前进导致外层 while 死循环
+		if (RE_DIRECTIVE_OPEN.test(line) || RE_DIRECTIVE_CLOSE.test(line)) {
+			blocks.push(`<p class="md-p">${renderInline(line.trim())}</p>`);
+			index++;
+			continue;
+		}
+
 		//围栏代码块
 		if (RE_FENCE.test(line)) {
 			/** @type {string[]} */
