@@ -197,6 +197,18 @@ if defined CHECKONLY (
 
 echo.
 echo [4/4] installing
+if not exist "%TMPDIR%\backup" md "%TMPDIR%\backup" >nul 2>nul
+for %%F in (%FILES%) do (
+	if exist "%DATADIR%\%%F.json" (
+		copy /y "%DATADIR%\%%F.json" "%TMPDIR%\backup\%%F.json" >nul
+		if errorlevel 1 (
+			echo [ERROR] cannot back up %DATADIR%\%%F.json
+			goto :fail_write
+		)
+	) else (
+		type nul > "%TMPDIR%\backup\%%F.absent"
+	)
+)
 for %%F in (%FILES%) do (
 	copy /y "%TMPDIR%\%%F.json" "%DATADIR%\%%F.json" >nul
 	if errorlevel 1 (
@@ -210,8 +222,24 @@ if defined SOURCEONLY (
 ) else (
 	if exist "%EXTDIR%\" (
 		if not exist "%BUILDDIR%" md "%BUILDDIR%" 2>nul
+		if not exist "%TMPDIR%\built-backup" md "%TMPDIR%\built-backup" >nul 2>nul
+		for %%F in (%FILES%) do (
+			if exist "%BUILDDIR%\%%F.json" (
+				copy /y "%BUILDDIR%\%%F.json" "%TMPDIR%\built-backup\%%F.json" >nul
+				if errorlevel 1 (
+					echo [ERROR] cannot back up %BUILDDIR%\%%F.json
+					goto :fail_write
+				)
+			) else (
+				type nul > "%TMPDIR%\built-backup\%%F.absent"
+			)
+		)
 		for %%F in (%FILES%) do (
 			copy /y "%TMPDIR%\%%F.json" "%BUILDDIR%\%%F.json" >nul
+			if errorlevel 1 (
+				echo [ERROR] cannot write %BUILDDIR%\%%F.json
+				goto :fail_write
+			)
 		)
 		echo        built ext   : %BUILDDIR%
 		if exist "%EXTDIR%\json\cache\arknight.json" (
@@ -263,6 +291,20 @@ goto :fail
 :fail_write
 echo.
 echo [ERROR] writing into the data dir failed.
+if exist "%TMPDIR%\backup" (
+	for %%F in (%FILES%) do (
+		if exist "%TMPDIR%\backup\%%F.json" copy /y "%TMPDIR%\backup\%%F.json" "%DATADIR%\%%F.json" >nul
+		if exist "%TMPDIR%\backup\%%F.absent" if exist "%DATADIR%\%%F.json" del "%DATADIR%\%%F.json" >nul
+	)
+	echo        attempted to restore previous files from %TMPDIR%\backup
+)
+if exist "%TMPDIR%\built-backup" (
+	for %%F in (%FILES%) do (
+		if exist "%TMPDIR%\built-backup\%%F.json" copy /y "%TMPDIR%\built-backup\%%F.json" "%BUILDDIR%\%%F.json" >nul
+		if exist "%TMPDIR%\built-backup\%%F.absent" if exist "%BUILDDIR%\%%F.json" del "%BUILDDIR%\%%F.json" >nul
+	)
+	echo        attempted to restore previous built files from %TMPDIR%\built-backup
+)
 echo [HINT] close the game / editor holding the files and retry.
 goto :fail
 

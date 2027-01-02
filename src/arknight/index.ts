@@ -14,7 +14,12 @@ class WhichWayArknight {
 	async init() {
 		//更新明日方舟数据
 		const t0 = performance.now();
-		await this.autoUpdate();
+		try {
+			await this.autoUpdate();
+		} catch (e) {
+			//更新失败不能阻断整个扩展的加载：继续尝试加载本地已有数据 / 旧精简缓存
+			console.warn("[WhichWay] 明日方舟数据自动更新失败，继续使用本地已有数据", e);
+		}
 		const tUpd = performance.now() - t0;
 
 		//加载明日方舟数据
@@ -93,6 +98,56 @@ class WhichWayArknight {
 			}
 		}
 
+		let raw: Record<string, any>;
+		try {
+			raw = await this.readFullArknightData(path);
+		} catch (error) {
+			console.warn("[WhichWay] 读取明日方舟全量数据失败，尝试重新下载修复", error);
+			let recovered = false;
+			try {
+				if (await this.updateArknigtData()) {
+					whichWayUtil.saveConfig("arknightUpdatePending", false);
+					raw = await this.readFullArknightData(path);
+					recovered = true;
+				}
+			} catch (e) {
+				console.warn("[WhichWay] 重新下载明日方舟数据后仍无法读取", e);
+			}
+			if (!recovered) {
+				//下载修复也失败时，退回旧精简缓存；连缓存都没有才使用空数据继续加载，
+				//避免单个数据文件损坏直接让整个扩展卡在启动阶段
+				const cached = await this.readSlimCache();
+				if (cached) {
+					Object.assign(this.arknightData, cached);
+					return;
+				}
+				console.error("[WhichWay] 明日方舟数据不可用，将以空数据继续加载", error);
+				Object.assign(this.arknightData, this.slimArknightData({}));
+				return;
+			}
+		}
+
+		const slim = this.slimArknightData(raw);
+		Object.assign(this.arknightData, slim);
+		//裁剪完就把整张表丢掉，别让它一直挂在 raw 上
+		delete raw.skin_table;
+
+		//写回精简缓存供下次启动使用；写失败只影响下次启动速度，不影响本次运行。
+		//skin_table 读取失败时不写出（否则空 skinVoice 会被固化进缓存）
+		if (!this.skinTableIncomplete) {
+			try {
+				await whichWayFile.writeFileAsJson({ schema: this.slimCacheSchema, version: whichWayVersion.ext, data: slim }, "json:cache/", "arknight.json");
+			} catch (e) {
+				console.warn("[WhichWay] 写入明日方舟精简缓存失败（不影响本次运行）", e);
+			}
+		} else {
+			console.warn("[WhichWay] skin_table 读取失败，本次不写出精简缓存，下次启动重新抽取皮肤语音映射");
+		}
+	}
+
+	/** 读取并解析 json/arknight 下的全部全量 JSON（不含运行期跳过的大表，skin_table 单独读） */
+	private async readFullArknightData(path: string): Promise<Record<string, any>> {
+		this.skinTableIncomplete = false;
 		//只需要本层的 .json，step 传 0 让扫描只列一次目录（不必递归子目录）
 		const { files } = await whichWayFile.getFileTree(path, 0);
 
@@ -115,22 +170,12 @@ class WhichWayArknight {
 					raw.skin_table = await whichWayFile.readFile(skinTableFile.path);
 				} catch (e) {
 					//读不到只影响皮肤语音，不该阻断整个数据加载
+					this.skinTableIncomplete = true;
 					console.warn("[WhichWay] 读取 skin_table.json 失败，皮肤专属语音将不可用", e);
 				}
 			}
 		}
-
-		const slim = this.slimArknightData(raw);
-		Object.assign(this.arknightData, slim);
-		//裁剪完就把整张表丢掉，别让它一直挂在 raw 上
-		delete raw.skin_table;
-
-		//写回精简缓存供下次启动使用；写失败只影响下次启动速度，不影响本次运行
-		try {
-			await whichWayFile.writeFileAsJson({ schema: this.slimCacheSchema, version: whichWayVersion.ext, data: slim }, "json:cache/", "arknight.json");
-		} catch (e) {
-			console.warn("[WhichWay] 写入明日方舟精简缓存失败（不影响本次运行）", e);
-		}
+		return raw;
 	}
 
 	/**
@@ -142,6 +187,8 @@ class WhichWayArknight {
 		try {
 			const cache: { schema?: number; version?: string; data?: ArknightSlimData } = await whichWayFile.readFile(`json:${this.slimCacheFile}`);
 			if (!cache || cache.schema !== this.slimCacheSchema || cache.version !== whichWayVersion.ext || !cache.data) return;
+			//旧 bug 可能把一次 skin_table 读取失败固化成了空 skinVoice，这种缓存必须重建
+			if (!cache.data.skinVoice || Object.keys(cache.data.skinVoice).length === 0) return;
 			return cache.data;
 		} catch (e) {
 			//首次启动没有缓存文件是正常情况
@@ -303,7 +350,14 @@ class WhichWayArknight {
 	 * @returns 替换后的台词
 	 */
 	normalizeVoiceText(text: string): string {
-		return text.replace(/Dr\.\{@nickname\}/g, "博士").replace(/\{@nickname\}/g, "博士");
+		//台词来自远程/本地数据文件并最终通过 v-html 渲染，转义 HTML 元字符防止数据被篡改时注入
+		return text
+			.replace(/Dr\.\{@nickname\}/g, "博士")
+			.replace(/\{@nickname\}/g, "博士")
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;");
 	}
 
 	/**
@@ -677,42 +731,130 @@ class WhichWayArknight {
 		//只需要本层的 .json 文件名，step 传 0 让扫描只列一次目录（不必递归子目录）
 		const { files } = await whichWayFile.getFileTree("json:arknight/", 0);
 		const fileNames = files.map(file => file.name);
+		let needUpdate = whichWayUtil.config("arknightUpdatePending") === true;
 
 		if (fileNames.length < 1 || !this.updateFile.every(file => fileNames.includes(file + ".json"))) {
-			await this.updateArknigtData();
+			needUpdate = true;
 		} else if (whichWayVersion.extVersionChanged) {
-			await this.updateArknigtData();
+			needUpdate = true;
+		}
+		if (needUpdate) {
+			const ok = await this.updateArknigtData();
+			//失败时记一个待重试标记：否则版本号已经被记为“已检查”，下次启动不会再尝试更新
+			whichWayUtil.saveConfig("arknightUpdatePending", !ok);
+			if (!ok) console.warn("[WhichWay] 明日方舟数据更新未完成，将使用本地已有数据继续加载");
 		}
 		return true;
 	}
 
 	/**
 	 * 更新明日方舟数据
+	 *
+	 * 先下载到临时目录并逐个解析校验，全部成功后才覆盖 json/arknight 正式文件。
+	 * 任一文件下载失败或内容不是合法 JSON，本次更新直接放弃，绝不破坏已有数据。
 	 */
 	async updateArknigtData() {
 		const { updateFile, updateUrl } = this;
-		//下载会覆盖 json/arknight/ 下的全量文件，因此本次启动的精简缓存必须作废重建
-		//（即使扩展版本没变，也可能是「文件缺失被补下载」的情况）
-		this.arknightDataUpdated = true;
+		const tempDir = "json:cache/arknight-update/";
+		const cleanupTemp = async () => {
+			for (const file of updateFile) await whichWayFile.removeFile(`${tempDir}${file}.json`);
+		};
 		whichWayToast.showToast(`[驶舰之向] 正在更新明日方舟数据...`, 3000, "topRight", "whichWayArknightUpdateTitle");
-		for (const file of updateFile) {
-			const url = `${updateUrl}${file}.json`;
-			await whichWayFile.download(url, `json:arknight/`, `${file}.json`, ({ percent, total, loaded }) => {
-				if (percent !== null) {
-					if (whichWayUtil.isDeveloperMode()) console.log(`正在下载文件${file}: ${percent}%`);
-					whichWayToast.showToast(`正在下载文件${file}: ${percent}%`, 3000, "topRight", "whichWayArknightUpdate");
-				} else {
-					if (whichWayUtil.isDeveloperMode()) {
-						console.log(`正在下载文件 ${file}: ${loaded} bytes`);
+		try {
+			const downloaded: Record<string, any> = {};
+			for (const file of updateFile) {
+				const url = `${updateUrl}${file}.json`;
+				const ok = await whichWayFile.download(url, tempDir, `${file}.json`, ({ percent, total, loaded }) => {
+					if (percent !== null) {
+						if (whichWayUtil.isDeveloperMode()) console.log(`正在下载文件${file}: ${percent}%`);
+						whichWayToast.showToast(`正在下载文件${file}: ${percent}%`, 3000, "topRight", "whichWayArknightUpdate");
+					} else {
+						if (whichWayUtil.isDeveloperMode()) {
+							console.log(`正在下载文件 ${file}: ${loaded} bytes`);
+						}
+						whichWayToast.showToast(`正在下载文件 ${file}: ${Math.floor(loaded / 1024)} KB`, 3000, "topRight", `whichWayArknightUpdate`);
 					}
-					whichWayToast.showToast(`正在下载文件 ${file}: ${Math.floor(loaded / 1024)} KB`, 3000, "topRight", `whichWayArknightUpdate`);
+				});
+				if (!ok) {
+					console.warn(`[WhichWay] 下载 ${file}.json 失败，放弃本次数据更新`);
+					whichWayToast.showToast(`[驶舰之向] 下载 ${file}.json 失败，已保留原有数据`, 5000, "topRight", "whichWayArknightUpdateTitle");
+					await cleanupTemp();
+					return false;
 				}
-			});
-			whichWayToast.showToast(`文件 ${file} 下载完成!`, 3000, "topRight");
+				let parsed: any;
+				try {
+					parsed = await whichWayFile.readFile(`${tempDir}${file}.json`);
+				} catch (e) {
+					console.warn(`[WhichWay] ${file}.json 不是合法 JSON，放弃本次数据更新`, e);
+					whichWayToast.showToast(`[驶舰之向] ${file}.json 内容损坏，已保留原有数据`, 5000, "topRight", "whichWayArknightUpdateTitle");
+					await cleanupTemp();
+					return false;
+				}
+				if (!parsed || typeof parsed !== "object") {
+					console.warn(`[WhichWay] ${file}.json 结构异常，放弃本次数据更新`);
+					whichWayToast.showToast(`[驶舰之向] ${file}.json 结构异常，已保留原有数据`, 5000, "topRight", "whichWayArknightUpdateTitle");
+					await cleanupTemp();
+					return false;
+				}
+				downloaded[file] = parsed;
+			}
+
+			//写正式目录前先备份旧文件：写盘阶段失败时回滚，避免新旧文件混合
+			const backups: Record<string, any> = {};
+			for (const file of updateFile) {
+				try {
+					backups[file] = await whichWayFile.readFile(`json:arknight/${file}.json`);
+				} catch (e) {
+					backups[file] = undefined;
+				}
+			}
+			let wroteAny = false;
+			let writeError: any;
+			try {
+				//全部下载且校验通过后才写正式目录
+				for (const file of updateFile) {
+					await whichWayFile.writeFileAsJson(downloaded[file], "json:arknight/", `${file}.json`);
+					wroteAny = true;
+				}
+			} catch (e) {
+				writeError = e;
+			}
+			if (writeError) {
+				let rollbackFailed = false;
+				//即使 wroteAny 标记之前当前文件可能已经部分写入，也统一按备份恢复全部文件
+				for (const file of updateFile) {
+					try {
+						if (backups[file] !== undefined) {
+							await whichWayFile.writeFileAsJson(backups[file], "json:arknight/", `${file}.json`);
+						} else {
+							await whichWayFile.removeFile(`json:arknight/${file}.json`);
+						}
+					} catch (e) {
+						rollbackFailed = true;
+						console.error(`[WhichWay] 回滚 ${file}.json 失败`, e);
+					}
+				}
+				//回滚成功则旧精简缓存仍可用；回滚失败需强制重建缓存
+				this.arknightDataUpdated = rollbackFailed;
+				console.warn("[WhichWay] 写入明日方舟数据失败，已尝试回滚", writeError);
+				whichWayToast.showToast("[驶舰之向] 明日方舟数据更新失败，已回滚原有数据", 5000, "topRight", "whichWayArknightUpdateTitle");
+				await cleanupTemp();
+				return false;
+			}
+			//本次确实写入了新数据，精简缓存必须作废重建
+			this.arknightDataUpdated = true;
+			//尽量清理临时目录，失败不影响结果
+			await cleanupTemp();
 			whichWayToast.removeToastById("whichWayArknightUpdate");
 			whichWayToast.removeToastById("whichWayArknightUpdateTitle");
+			whichWayToast.showToast("[驶舰之向] 明日方舟数据更新完成", 3000, "topRight");
+			return true;
+		} catch (e) {
+			console.warn("[WhichWay] 更新明日方舟数据失败，已保留原有数据", e);
+			await cleanupTemp();
+			whichWayToast.showToast("[驶舰之向] 明日方舟数据更新失败，已保留原有数据", 5000, "topRight", "whichWayArknightUpdateTitle");
+			return false;
 		}
-		return true;
 	}
 
 	/**
@@ -743,7 +885,10 @@ class WhichWayArknight {
 	 * 精简缓存的结构版本：白名单字段发生变化时必须 +1，否则老缓存不会被重建
 	 * （只靠扩展版本号覆盖不了「改了白名单但没升版本」的情况）
 	 */
-	private readonly slimCacheSchema = 5;
+	private readonly slimCacheSchema = 6;
+
+	/** 本次慢路径读取 skin_table 是否失败；失败时不能写出缺少 skinVoice 的精简缓存 */
+	private skinTableIncomplete = false;
 
 	/**
 	 * 本次启动是否重新下载过明日方舟数据。

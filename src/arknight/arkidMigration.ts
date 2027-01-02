@@ -103,7 +103,9 @@ export function migrateLegacyCharIds(): void {
 				count++;
 			}
 		}
-		if (count) whichWayUtil.saveConfig("skin", skin, undefined);
+		//必须显式传空字符串：saveConfig 的默认参数会把 undefined 当成 "WhichWay"，
+		//写进 extension_WhichWay_skin 而不是本体皮肤配置，重启后迁移结果就丢了
+		if (count) whichWayUtil.saveConfig("skin", skin, "");
 		return count;
 	});
 
@@ -112,7 +114,7 @@ export function migrateLegacyCharIds(): void {
 		if (!qhly) return 0;
 		let count = 0;
 		for (const key of ["skin", "skinAudioList", "audioReplace", "djtoggle"]) count += remapKeys(qhly[key]);
-		if (count) whichWayUtil.saveConfig("qhly_skinset", qhly, undefined);
+		if (count) whichWayUtil.saveConfig("qhly_skinset", qhly, "");
 		return count;
 	});
 
