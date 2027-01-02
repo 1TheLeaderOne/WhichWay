@@ -51,6 +51,7 @@ register("char_4241_renatu", {
 			skill: {
 				audio: ["作战中1", "作战中4"],
 				enable: "phaseUse",
+				derivation:["jiwangkailai"],
 				usable: 1,
 				filter() {
 					return true;

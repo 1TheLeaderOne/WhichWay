@@ -160,7 +160,7 @@ register("char_4246_dminon", {
 							return game.hasPlayer(current => current.hasSkill("tuotimrfz", null, null, false));
 						},
 						async content(event, trigger, player) {
-							const holders = game.filterPlayer(current => current.hasSkill("tuotimrfz", null, null, false));
+							const holders = game.filterPlayer(current => current.hasSkill("tuotimrfz", null, null, false) && tuotiGiver(current) === player);
 							for (const holder of holders) player.line(holder, "thunder");
 							for (const holder of holders) {
 								const cards = holder.getCards("hej");

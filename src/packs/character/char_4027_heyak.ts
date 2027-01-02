@@ -45,6 +45,8 @@ skill({
 		init(player, skill) {
 			let name = `yumengmrfz_${player.playerid}`;
 
+			//重入/上一局残留先回收旧浮层与观察者，避免直接覆盖造成 DOM/Observer 泄漏
+			tmpSave[name]?.["remove"]?.();
 			tmpSave[name] = {};
 
 			player.storage[skill] = 2;
@@ -66,8 +68,8 @@ skill({
 			tmpSave[name]["observer"] = observer;
 
 			tmpSave[name]["remove"] = () => {
-				tmpSave[name]["observer"].disconnect();
-				tmpSave[name]["ui"].remove();
+				tmpSave[name]?.observer?.disconnect?.();
+				tmpSave[name]?.ui?.remove?.();
 				delete tmpSave[name];
 			};
 		},
@@ -78,7 +80,7 @@ skill({
 		onremove(player, skill) {
 			let name = `yumengmrfz_${player.playerid}`;
 			delete player.storage[skill];
-			tmpSave[name]["remove"]();
+			tmpSave[name]?.["remove"]?.();
 		},
 		audio: ["编入队伍", "任命队长"],
 		derivation: ["yushenmrfz", "newkuangyumrfz", "tanxianmrfz"],
@@ -122,7 +124,8 @@ skill({
 					player: ["phaseBegin", "phaseAfter"],
 				},
 				async content(event, trigger, player) {
-					tmpSave[`yumengmrfz_${player.playerid}`].ui[event.triggername === "phaseBegin" ? "show" : "hide"]();
+					//使命结束后数据可能已被清理，不能假设 tmpSave 里一定还有这一项
+					tmpSave[`yumengmrfz_${player.playerid}`]?.ui?.[event.triggername === "phaseBegin" ? "show" : "hide"]?.();
 				},
 			},
 			canonization: {
@@ -139,7 +142,8 @@ skill({
 					player.awakenSkill("yumengmrfz");
 					game.log(player, "使命成功");
 					player.addSkill("yushenmrfz");
-					tmpSave[`yumengmrfz_${player.playerid}`]["remove"]();
+					player.removeSkill("yumengmrfz_changeBackground");
+					tmpSave[`yumengmrfz_${player.playerid}`]?.remove?.();
 				},
 			},
 			fail: {
@@ -157,7 +161,8 @@ skill({
 					game.log(player, "使命失败");
 					player.chat("腾蛇乘雾，终为土灰...");
 					player.addSkill(["newkuangyumrfz", "tanxianmrfz"]);
-					tmpSave[`yumengmrfz_${player.playerid}`]["remove"]();
+					player.removeSkill("yumengmrfz_changeBackground");
+					tmpSave[`yumengmrfz_${player.playerid}`]?.remove?.();
 				},
 			},
 		},
@@ -247,7 +252,7 @@ skill({
 		onremove: true,
 		mod: {
 			attackRangeBase(player, num) {
-				if (player.storage?.tanxianmrfz?.attack) return player.storage.tanxianmrfz.attack;
+				if (typeof player.storage?.tanxianmrfz?.attack === "number") return player.storage.tanxianmrfz.attack;
 			},
 			cardUsable(card, player, num) {
 				if (get.name(card) === "sha") return (num += player.storage?.tanxianmrfz?.sha || 0);
@@ -257,7 +262,7 @@ skill({
 			player: "phaseDrawBegin2",
 		},
 		filter(event, player) {
-			return !event.numFixed && player.storage?.tanxianmrfz?.draw;
+			return !event.numFixed && typeof player.storage?.tanxianmrfz?.draw === "number";
 		},
 		firstDo: true,
 		async content(event, trigger, player) {
@@ -495,13 +500,16 @@ skill({
 translate({
 	char_4027_heyak: "霍尔海雅",
 	yumengmrfz: "羽梦",
-	yumengmrfz_info: "使命技。<br>①出牌阶段限四次，你可以#g弃置N张手牌且本次使用此技能不计入使用次数#，若你的手牌数小于N，你此次发动本技能时，将绿色部分改为“摸N张牌”，然后N+1。（N=2）<br>②成功：你的回合结束后，若N大于牌堆数与全场人数之积，你获得“羽神”。<br>③失败：第二轮开始时，你失去一点体力上限，获得“诳语”和“昙现”。",
+	yumengmrfz_info: "使命技。<br>①出牌阶段限四次，若你的手牌数小于N，你可以弃置N张牌且本次使用此技能不计入使用次数，反之，你摸N张牌，然后N+1。（N=2）<br>②成功：你的回合结束后，若N大于牌堆数与全场人数之积，你获得“羽神”。<br>③失败：第二轮开始时，你失去一点体力上限，获得“诳语”和“昙现”。",
+	/**
+	 * 你可以#g弃置N张手牌且本次使用此技能不计入使用次数#，若你的手牌数小于N，你此次发动本技能时，将绿色部分改为“摸N张牌”，然后N+1。（N=2）<br>②成功：你的回合结束后，若N大于牌堆数与全场人数之积，你获得“羽神”。<br>③失败：第二轮开始时，你失去一点体力上限，获得“诳语”和“昙现”。",
+	 */
 	newkuangyumrfz: "诳语",
 	newkuangyumrfz_info: "每回合限一次，当你使用【杀】或普通锦囊牌指定唯一目标后，你可以为此牌额外指定至多X个合法目标，若此牌没有造成伤害，你失去一点体力，反之，你摸一张牌且此技能本回合视为未发动过。（X=你当前体力值）",
 	tanxianmrfz: "昙现",
 	tanxianmrfz_info: "锁定技。<br>①你的额定摸牌数为#r4#;出牌阶段【杀】的使用次数+#r1#;你的基础攻击范围为#r5#;<br>②你的回合结束时，你令其中最大的数字-1，然后须重新分配此技能所有红色的数字。",
 	yushenmrfz: "羽神",
-	yushenmrfz_info: "锁定技。<br>①当你死亡时，若牌堆中有牌，你销毁之，然后你防止死亡，将体力值调整至1。<br>②回合开始时，你选择获得一个武将包中的所有武将的技能。",
+	yushenmrfz_info: "锁定技。<br>①当你死亡时，你销毁牌堆顶的一张牌，然后你防止死亡，将体力值调整至1。<br>②回合开始时，你选择获得一个武将包中的所有武将的技能。",
 });
 
 characterTitle("char_4027_heyak", "<font color=#00868B>但为求索</font>");

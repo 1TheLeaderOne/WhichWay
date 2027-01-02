@@ -21,9 +21,6 @@ translate({
 	hengzoumrfz: "恒奏",
 	hengzoumrfz_info: "锁定技，你明置的手牌：<br>1.造成伤害后从牌堆中获得一张黑色牌且此牌的已使用次数-1;<br>2.相同牌名的牌于弃牌阶段计算手牌上限时仅计算一次。",
 });
-window.whichWaySave.tmpSave.hengzoumrfz_discard ??= [];
-let needDiscards: string[] = window.whichWaySave.tmpSave.hengzoumrfz_discard;
-
 skill({
 	hengzoumrfz: {
 		audio: ["作战中3", "作战中4"],
@@ -46,29 +43,16 @@ skill({
 				player.getStat("card")[trigger.card.name]--;
 			}
 		},
-		group: "hengzoumrfz_discard",
-		subSkill: {
-			discard: {
-				charlotte: true,
-				silent: true,
-				trigger: {
-					player: "phaseDiscardBegin",
-				},
-				async content(event, trigger, player) {
-					needDiscards = Array.from(new Set(player.getCards("h", card => get.is.shownCard(card)).map(i => i.name)));
-				},
-			},
-		},
 		mod: {
 			ignoredHandcard(card, player, current) {
-				if (needDiscards.includes(card.name)) {
-					needDiscards.remove(card.name);
-					return false;
-				}
-
-				if (get.is.shownCard(card) && !needDiscards.includes(card.name)) {
-					return true;
-				}
+				//纯函数：同一牌名的明置手牌只保留手牌区中的第一张计入上限，其余忽略。
+				//不能在这一会被反复调用的谓词里修改共享数组，否则第二次查询结果就变了。
+				//不满足时返回 undefined（不能返回 false：会覆盖其它技能已累加出的 true）
+				if (!get.is.shownCard(card)) return;
+				const sameNameShown = player.getCards("h").filter(item => get.is.shownCard(item) && item.name === card.name);
+				if (!sameNameShown.length) return;
+				if (sameNameShown[0] !== card) return true;
+				return;
 			},
 		},
 	},

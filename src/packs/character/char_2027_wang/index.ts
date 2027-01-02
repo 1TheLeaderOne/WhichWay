@@ -55,7 +55,12 @@ translate({
 });
 
 //———————奇策十二———————//
-let yearsMap: Record<string, string> = {};
+/** 每个玩家自己的「效果 → 牌名」映射；挂在 player.storage 上随对局隔离，不能用模块级变量 */
+const YEARS_STORAGE_KEY = "wangmrfz_yearsMap";
+function getYearsMap(player: Player): Record<string, string> {
+	const storage = ((player as any).storage ??= {});
+	return (storage[YEARS_STORAGE_KEY] ??= {});
+}
 
 const years: Record<string, ExtendedSkill> = {
 	shuomrfz: {
@@ -304,6 +309,7 @@ for (const key in years) {
 	// info.popup = false;
 	const originalFilter = info.filter;
 	info.filter = (event, player, name, target) => {
+		const yearsMap = getYearsMap(player);
 		if (!event.card || yearsMap[`char_2027_wang_${key}`] !== event.card.name) return false;
 		return originalFilter ? originalFilter.bind(this)(event, player, name, target) : true;
 	};
@@ -317,6 +323,7 @@ skill({
 			player: "useCardBegin",
 		},
 		filter(event, player) {
+			const yearsMap = getYearsMap(player);
 			return (
 				event.card &&
 				//@ts-ignore
@@ -326,45 +333,73 @@ skill({
 			);
 		},
 		async content(event, trigger, player) {
+			const yearsMap = getYearsMap(player);
 			const list = Object.keys(years)
 				.filter(year => !yearsMap[`char_2027_wang_${year}`])
 				.map(year => [`char_2027_wang_${year}`, get.skillInfoTranslation(`char_2027_wang_${year}`)]);
-
-			if (event.isMine()) {
-				game.pause2();
-				const layout = ui.create.div(
-					".whichWay-control-layout",
-					{
-						position: "absolute",
-						top: 0,
-						left: 0,
-						width: "100%",
-						height: "100%",
-						zIndex: 100,
-					},
-					document.body
-				);
-
-				dataManager.set("list", list);
-				dataManager.set("prompt", `【取势】:为${get.translation(trigger.card)}分配一个效果`);
-
-				createApp(control).mount(layout);
-
-				dataManager.on("selected", async (control: string, key) => {
-					game.resume2();
-					layout.remove();
-					dataManager.offAll("selected");
-					dataManager.remove(["list", "prompt", "selected"]);
-					if (control) act(control);
-				});
-			} else {
-				act(list.map(i => i[0]).randomGet());
-			}
+			const keys = list.map(i => i[0]);
 
 			function act(control: string) {
+				if (!control) return;
+				const yearsMap = getYearsMap(player);
 				yearsMap[control] = trigger.card.name;
 				game.log(`将${get.translation(trigger.card)}的效果分配给${get.translation(control)}`);
 				player.addSkill(control);
+			}
+
+			//联机走引擎标准选项流程，保证各端拿到的选择结果一致；
+			//原先只有本机自定义面板，其他端直接随机分配，双方状态会分叉
+			if (game.online) {
+				const result = await player
+					.chooseControl(keys)
+					.set("prompt", `【取势】:为${get.translation(trigger.card)}分配一个效果`)
+					.set("ai", () => keys.randomGet())
+					.forResult();
+				if (result?.control) act(result.control);
+				return;
+			}
+
+			if (!event.isMine()) {
+				act(keys.randomGet());
+				return;
+			}
+
+			game.pause2();
+			const layout = ui.create.div(
+				".whichWay-control-layout",
+				{
+					position: "absolute",
+					top: 0,
+					left: 0,
+					width: "100%",
+					height: "100%",
+					zIndex: 100,
+				},
+				document.body
+			);
+			const app = createApp(control);
+			let onSelected: ((value: any) => void) | undefined;
+			try {
+				await new Promise<void>(resolve => {
+					onSelected = value => {
+						if (value) act(value);
+						resolve();
+					};
+					dataManager.on("selected", onSelected);
+					dataManager.set("list", list);
+					dataManager.set("prompt", `【取势】:为${get.translation(trigger.card)}分配一个效果`);
+					app.mount(layout);
+				});
+			} finally {
+				if (onSelected) dataManager.off("selected", onSelected);
+				dataManager.remove(["list", "prompt", "selected"]);
+				try {
+					app.unmount();
+				} catch (e) {
+					//忽略重复卸载
+				}
+				layout.remove();
+				game.resume2();
 			}
 		},
 	},
@@ -412,9 +447,13 @@ skill({
 			}
 
 			if (enemyGains.length) {
+				const pool = enemyGains.slice();
 				for (let char of game.players) {
 					if (char === player) continue;
-					await char.gain({ cards: [enemyGains.randomGet()], animate: "gain2" });
+					const card = pool.randomGet();
+					if (!card) break;
+					pool.remove(card);
+					await char.gain({ cards: [card], animate: "gain2" });
 				}
 			} else {
 				player.chat("绝杀无解！");
@@ -426,7 +465,7 @@ skill({
 			order: 1,
 			result: {
 				player(player, target) {
-					return Object.keys(yearsMap).length >= 4;
+					return Object.keys(getYearsMap(player)).length >= 4;
 				},
 			},
 		},

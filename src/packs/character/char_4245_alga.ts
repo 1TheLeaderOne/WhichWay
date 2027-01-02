@@ -129,8 +129,8 @@ register("char_4245_alga", {
 					const theirCards = (result.bool && result.cards) || [];
 
 					player.logSkill("bangxuanmrfz", target);
-					if (own.length) player.showCards(own, `${get.translation(player)}发动了【邦旋】，展示了${get.cnNumber(own.length)}张牌，点数之和为${sumNumber(own)}`);
-					if (theirCards.length) target.showCards(theirCards, `${get.translation(target)}展示了${get.cnNumber(theirCards.length)}张牌，点数之和为${sumNumber(theirCards)}`);
+					if (own.length) await player.showCards(own, `${get.translation(player)}发动了【邦旋】，展示了${get.cnNumber(own.length)}张牌，点数之和为${sumNumber(own)}`);
+					if (theirCards.length) await target.showCards(theirCards, `${get.translation(target)}展示了${get.cnNumber(theirCards.length)}张牌，点数之和为${sumNumber(theirCards)}`);
 
 					const ownSum = sumNumber(own);
 					const theirSum = sumNumber(theirCards);

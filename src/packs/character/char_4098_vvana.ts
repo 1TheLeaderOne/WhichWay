@@ -267,10 +267,11 @@ addAchievement({
 			player:"useCardAfter"
 		},
 		filter(event, player, name, indexedData) {
-			let histories = player.getAllHistory("useCard");
+			//条件限定“一回合内”，必须用当前回合历史，不能拿整局累计的 getAllHistory
+			let histories = player.getHistory("useCard");
 			if(histories.length<8) return false;
 			if(!recording() || !isLocalPlayer(player)) return false;
-			if(game.me.name !== "char_4098_vvana" || isUnlocked("sonnet_vvana")) return false;
+			if(player.name !== "char_4098_vvana" || isUnlocked("sonnet_vvana")) return false;
 			const [fourth,eighth] = [histories[3].card,histories[7].card];
 			if([fourth,eighth].some(i=>i===undefined)) return false;
 			return get.is.yayun(get.translation(fourth.name),get.translation(eighth.name));

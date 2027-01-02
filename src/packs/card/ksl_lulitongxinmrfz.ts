@@ -71,7 +71,7 @@ cardHook("ksl_lulitongxinmrfz", {
 				await target.link(false);
 				let hs = target.getCards("h", card => get.is.shownCard(card));
 				if (hs.length) target.hideShownCards({ cards: hs });
-				if (target.countCards("h") > 0) target.chooseToDiscard({ forced: true, prompt: "请弃置一张手牌" });
+				if (target.countCards("h") > 0) await target.chooseToDiscard({ forced: true, prompt: "请弃置一张手牌" }).forResult();
 			}
 		}
 	},
