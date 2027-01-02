@@ -20,7 +20,10 @@
 							>
 								<div class="listSkinName">{{ skin.name }}</div>
 								<div class="skinKind" :class="`skinKind-${skin.kind}`">{{ skinKindLabel(skin.kind) }}</div>
-								<div class="skinFlag" :class="{ skinFlagOn: skin.modified }">{{ skin.modified ? "已调整" : "未调整" }}</div>
+								<div class="skinFlags">
+									<div v-if="skin.kind !== 'dynamic'" class="skinFlag" :class="{ skinFlagOn: skin.modifiedStatic }" title="静态立绘参数">静{{ skin.modifiedStatic ? "已调" : "未调" }}</div>
+									<div v-if="skin.kind !== 'static'" class="skinFlag" :class="{ skinFlagOn: skin.modifiedDynamic }" title="动态立绘参数">动{{ skin.modifiedDynamic ? "已调" : "未调" }}</div>
+								</div>
 							</div>
 							<div v-if="!skinsOf(char).length" class="listSkinEmpty">无皮肤数据</div>
 						</div>
@@ -33,7 +36,7 @@
 		<div class="stage-col">
 			<div class="toolRow">
 				<div class="toolBtn" :class="{ toolBtnActive: dragOn }" @click="toggleDrag">{{ dragOn ? "关闭拖拽调整" : "开启拖拽调整" }}</div>
-				<div class="toolBtn" @click="resetCurrent">重置当前</div>
+				<div class="toolBtn" title="只重置当前预览的静皮或动皮参数" @click="resetCurrent">重置当前</div>
 				<div class="toolBtn" @click="copyPosJson">复制 charCardPos.json</div>
 				<div class="toolHint">右键{{ dragOn ? "" : " / 长按两秒" }}切到下一个皮肤，没有则切到下一个干员</div>
 			</div>
@@ -87,10 +90,10 @@
 						<div class="readItem"><span class="readLabel">缩放倍率</span><span class="readVal">{{ pos.scale.toFixed(2) }}×</span></div>
 					</div>
 					<div class="sideTip">
-						设定按「干员 + 皮肤名」存进 json/charCardPos.json（静皮与同名动皮共用一条），拖动 / 松手即落盘。
+						设定按「干员 + 静/动皮 + 皮肤名」分别存进 json/charCardPos.json：同名静皮与动皮各用一套参数，互不影响。拖动 / 松手即落盘。
 					</div>
 					<div class="sideTip">
-						X / Y 是相对立绘框宽高的比例；缩放范围 0.20× ~ 5.00×。开启拖拽后在预览上拖动改位置、滚轮缩放；面板的「重置当前」回到默认。
+						X / Y 是相对立绘框宽高的比例；缩放范围 0.20× ~ 5.00×。开启拖拽后在预览上拖动改位置、滚轮缩放；「重置当前」只重置当前预览的静/动皮这一套。
 					</div>
 				</div>
 			</div>
@@ -103,7 +106,8 @@
  * 「武将卡立绘调整」开发面板（仅开发者模式在 `main.vue` 注册），与「皮肤位置调整」并列。
  *
  * 调整的是**驶舰之向样式卡**（`CharacterCard.vue`）里的角色立绘 / 动皮区域：
- * 数据存 `json/charCardPos.json`，键是「干员 id + 皮肤名」→ `{ x, y, scale }`。
+ * 数据存 `json/charCardPos.json`：干员 id → `static` / `dynamic` → 皮肤名 → `{ x, y, scale }`，
+ * 同名皮肤的静态立绘与动态立绘各存一套参数，切换静/动皮预览、拖动、缩放、重置都只影响当前这一套。
  * 与场上皮肤位置的 `pos.json` 相互独立 —— 这里只动样式卡，不动场上头像。
  *
  * 右侧预览直接挂载真实 `CharacterCard` 的 preview 模式：不另写一套近似画法，
@@ -112,7 +116,8 @@
  *
  * 左列 + 右侧皮肤行同时列出该干员的**静态皮肤**与 `dycSave.assets` 里的**全部动态皮肤**：
  * 同名静/动皮合并为一条（标记「静/动」，右侧可切换动皮 / 静皮预览），动皮独有名称单独列为「动皮」，
- * 静皮独有名称列为「静皮」。预览强制按选中的皮肤名加载，不修改玩家全局 `skinConfig`，也不受其
+ * 静皮独有名称列为「静皮」。每条皮肤同时标出静皮、动皮各自的参数是否已调整。
+ * 预览强制按选中的皮肤名加载，不修改玩家全局 `skinConfig`，也不受其
  * 动皮总开关 / 单皮肤禁用影响。
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
@@ -144,8 +149,8 @@ const displayName = computed(() => (selected.value ? charDisplayName(selected.va
 /** 面板可能在从未打开过武将卡时进入：主动读一次 charCardPos.json，读完版本号自增触发重读 */
 void loadCharCardPos();
 
-function isAdjusted(charId, skin) {
-	return hasCharCardPos(charId, skin);
+function isAdjusted(charId, skin, mode) {
+	return hasCharCardPos(charId, skin, mode);
 }
 
 function skinKindLabel(kind) {
@@ -157,7 +162,7 @@ function skinKindLabel(kind) {
 /**
  * 某干员的皮肤清单：静态皮肤来自 `whichWaySkin.getCharacterSkin`，
  * 动态皮肤来自 `window.whichWaySave.dycSave.assets[charId]`（包含动皮独有名称）。
- * 函数里读版本号，拖完松手后左列与「已调整」标记一起重算。
+ * 函数里读版本号，拖完松手后左列与「已调 / 未调」标记一起重算。
  */
 function skinsOf(charId) {
 	void charCardPosVersion.value;
@@ -166,26 +171,24 @@ function skinsOf(charId) {
 	const dynamicAssets = window.whichWaySave?.dycSave?.assets?.[charId] || {};
 	const list = [];
 	const hasClassic = Object.prototype.hasOwnProperty.call(staticSkins, DEFAULT_SKIN_NAME);
+	const makeEntry = (name, path, kind) => ({
+		name,
+		path,
+		kind,
+		// 静皮与动皮分别查各自的参数：可双形态的皮肤两枚标记彼此独立
+		modifiedStatic: kind !== "dynamic" && isAdjusted(charId, name, "static"),
+		modifiedDynamic: kind !== "static" && isAdjusted(charId, name, "dynamic"),
+	});
 	if (!hasClassic) {
-		list.push({
-			name: DEFAULT_SKIN_NAME,
-			path: whichWayFile.getCharacterPortraitPath(charId),
-			kind: dynamicAssets[DEFAULT_SKIN_NAME] ? "both" : "static",
-			modified: isAdjusted(charId, DEFAULT_SKIN_NAME),
-		});
+		list.push(makeEntry(DEFAULT_SKIN_NAME, whichWayFile.getCharacterPortraitPath(charId), dynamicAssets[DEFAULT_SKIN_NAME] ? "both" : "static"));
 	}
 	for (const name in staticSkins) {
-		list.push({
-			name,
-			path: staticSkins[name],
-			kind: dynamicAssets[name] ? "both" : "static",
-			modified: isAdjusted(charId, name),
-		});
+		list.push(makeEntry(name, staticSkins[name], dynamicAssets[name] ? "both" : "static"));
 	}
 	for (const name in dynamicAssets) {
 		if (Object.prototype.hasOwnProperty.call(staticSkins, name)) continue;
 		if (!hasClassic && name === DEFAULT_SKIN_NAME) continue;
-		list.push({ name, path: "", kind: "dynamic", modified: isAdjusted(charId, name) });
+		list.push(makeEntry(name, "", "dynamic"));
 	}
 	return list;
 }
@@ -204,6 +207,14 @@ const currentKindLabel = computed(() => {
 const previewDynamic = computed(() => {
 	const kind = currentEntry.value?.kind;
 	return currentMode.value === "dynamic" && (kind === "dynamic" || kind === "both");
+});
+
+/** 当前预览实际使用的参数分组：静皮只读写 static，动皮只读写 dynamic（同名静/动皮互不共用） */
+const currentPortraitMode = computed(() => {
+	const kind = currentEntry.value?.kind;
+	if (kind === "dynamic") return "dynamic";
+	if (kind === "both") return currentMode.value === "dynamic" ? "dynamic" : "static";
+	return "static";
 });
 
 /** 先选皮肤再换干员：currentSkin 先落定，换干员后若新干员确实有这张皮肤就不复位 */
@@ -253,15 +264,17 @@ function toggleDrag() {
 const pos = computed(() => {
 	void charCardPosVersion.value;
 	if (!selected.value) return { x: 0, y: 0, scale: 1 };
-	return getCharCardPos(selected.value, currentSkin.value);
+	return getCharCardPos(selected.value, currentSkin.value, currentPortraitMode.value);
 });
 
 function resetCurrent() {
 	if (!selected.value) return;
-	const existed = resetCharCardPos(selected.value, currentSkin.value);
+	const mode = currentPortraitMode.value;
+	const modeLabel = mode === "dynamic" ? "动皮" : "静皮";
+	const existed = resetCharCardPos(selected.value, currentSkin.value, mode);
 	flushCharCardPos();
 	whichWayToast.showToast(
-		existed ? `[驶舰之向] 已重置 ${selected.value} · ${currentSkin.value} 的立绘调整` : "[驶舰之向] 当前立绘已是默认位置 / 大小",
+		existed ? `[驶舰之向] 已重置 ${selected.value} · ${currentSkin.value} 的${modeLabel}立绘调整` : `[驶舰之向] 当前${modeLabel}立绘已是默认位置 / 大小`,
 		2200
 	);
 }
@@ -480,7 +493,15 @@ onBeforeUnmount(() => {
 	border-color: #487796;
 }
 
-/* 「已调整」= charCardPos.json 里有这条「干员 + 皮肤」的设定 */
+.skinFlags {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 3px;
+}
+
+/* 「已调」= charCardPos.json 的 static / dynamic 分组里分别有这条「干员 + 皮肤」的设定 */
 .skinFlag {
 	position: relative;
 	flex: none;

@@ -394,6 +394,9 @@ const dycShown = computed(() => {
 	if (props.preview) return !!props.previewDynamic;
 	return dynamicEnabled.value && spineWorker.needEnable();
 });
+/** 当前实际展示的立绘类型：动皮用 dynamic 参数、静皮用 static 参数，两套参数互不共用 */
+const portraitMode = computed(() => (dycShown.value ? "dynamic" : "static"));
+
 /** 动皮的挂载点：动皮渲染时是 charDyc，否则是静态立绘元素（此时 updateDyc 只做清理，不会再挂新的动皮） */
 const dycMountEl = computed(() => (dycShown.value ? charDycEl.value : charImageEl.value));
 /** 把动皮挂到当前该显示的那个容器上；v-if 切换后要等 Vue 把 DOM 补出来才能拿到元素 */
@@ -425,8 +428,9 @@ watch(
 /* ============================ 立绘位置 / 大小调整 ============================ */
 
 /**
- * 持久化设定：干员 id + 皮肤名 → { x, y, scale }，存 json/charCardPos.json。
+ * 持久化设定：干员 id + 立绘类型（静皮 / 动皮）+ 皮肤名 → { x, y, scale }，存 json/charCardPos.json。
  * x / y 是外层框宽高的比例，scale 是画面缩放倍率（1 为原始）。
+ * 静态立绘与动态立绘各用一套参数：同名皮肤切到动皮 / 静皮时分别读取和写入各自的数据。
  *
  * 为什么位移加在外层框、缩放加在内层画面：
  * - 动皮 spineWorker 的 fit() 会用 getBoundingClientRect 回读 .sjzxDycWrapper 的渲染尺寸并与宿主
@@ -437,7 +441,7 @@ watch(
  */
 const portraitPos = computed(() => {
 	void charCardPosVersion.value;
-	return getCharCardPos(props.name, skinName.value);
+	return getCharCardPos(props.name, skinName.value, portraitMode.value);
 });
 const portraitTransformStyle = computed(() => {
 	const pos = portraitPos.value;
@@ -462,7 +466,7 @@ function activePortraitWrapper() {
 }
 
 function applyPortraitPos(next) {
-	setCharCardPos(props.name, skinName.value, next);
+	setCharCardPos(props.name, skinName.value, portraitMode.value, next);
 }
 
 /** 屏幕像素位移 → 归一化的 x / y 增量（除以界面缩放与立绘框自身布局尺寸） */
@@ -473,13 +477,13 @@ function movePortraitByScreenDelta(dxScreen, dyScreen) {
 	const height = wrapper.clientHeight;
 	if (!width || !height) return;
 	const zoom = game.documentZoom || 1;
-	const pos = getCharCardPos(props.name, skinName.value);
+	const pos = getCharCardPos(props.name, skinName.value, portraitMode.value);
 	applyPortraitPos({ x: pos.x + dxScreen / zoom / width, y: pos.y + dyScreen / zoom / height, scale: pos.scale });
 }
 
 /** 按倍率缩放当前立绘（结果自动夹进允许区间） */
 function zoomPortraitBy(factor) {
-	const pos = getCharCardPos(props.name, skinName.value);
+	const pos = getCharCardPos(props.name, skinName.value, portraitMode.value);
 	const nextScale = Math.min(CHAR_CARD_POS_MAX_SCALE, Math.max(CHAR_CARD_POS_MIN_SCALE, pos.scale * factor));
 	if (nextScale === pos.scale) return;
 	applyPortraitPos({ x: pos.x, y: pos.y, scale: nextScale });
@@ -557,9 +561,10 @@ function onPreviewAdjustWheel(event) {
 
 /** 重置当前干员 + 皮肤的立绘设定为默认（0,0,1），同时删掉存档条目 */
 function resetCurrentPortrait() {
-	const existed = resetCharCardPos(props.name, skinName.value);
+	const existed = resetCharCardPos(props.name, skinName.value, portraitMode.value);
 	flushCharCardPos();
-	whichWayToast.showToast(existed ? `[驶舰之向] 已重置 ${skinName.value} 的立绘调整` : "[驶舰之向] 当前立绘已是默认位置 / 大小", 2000);
+	const kindLabel = portraitMode.value === "dynamic" ? "动皮" : "静皮";
+	whichWayToast.showToast(existed ? `[驶舰之向] 已重置 ${skinName.value} 的${kindLabel}立绘调整` : "[驶舰之向] 当前立绘已是默认位置 / 大小", 2000);
 }
 
 /** 退出游戏内 F 调整模式（预览卡的调整由开发面板开关直接控制） */
@@ -603,7 +608,7 @@ function onWindowKeyDown(event) {
 		return;
 	}
 	const step = event.shiftKey ? 0.02 : 0.005;
-	const pos = getCharCardPos(props.name, skinName.value);
+	const pos = getCharCardPos(props.name, skinName.value, portraitMode.value);
 	switch (key) {
 		case "ArrowLeft":
 			event.preventDefault();
