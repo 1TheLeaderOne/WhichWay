@@ -30,11 +30,12 @@ class SkillCustomFunc {
 
 					let evt = event.getParent("oljizhan")!;
 					let tag = `${player.playerid}_oljizhan`;
+					if (!Array.isArray(skillSave.hiddenCardInJiZhan)) skillSave.hiddenCardInJiZhan = [];
 					if (Object.keys(evt).length > 0 && !skillSave.hiddenCardInJiZhan.includes(tag)) {
-						skillSave.hiddenCard.add(tag);
+						skillSave.hiddenCardInJiZhan.add(tag);
 						whichWayUtil.setCSSVariable("--SJZX-fuckJiZhan", 0);
 					} else if (Object.keys(evt).length === 0 && skillSave.hiddenCardInJiZhan.includes(tag)) {
-						skillSave.hiddenCard.remove(tag);
+						skillSave.hiddenCardInJiZhan.remove(tag);
 						whichWayUtil.setCSSVariable("--SJZX-fuckJiZhan", 1);
 					}
 
@@ -69,9 +70,15 @@ class SkillCustomFunc {
 		}
 		if (!Array.isArray(num) && num !== void 0) num = [num];
 		let path = lib.skill[skill].logAudio ? lib.skill[skill].logAudio() : lib.skill[skill].audio;
-		path = path.replace(path.slice(-2), "");
+		if (typeof path !== "string" || !path) {
+			console.warn(`技能${skill}没有可用的字符串音频路径`);
+			return undefined;
+		}
+		//只剥离末尾的 `:{数量}`（如 ext:WhichWay/audio/CN:2）；原实现盲删末尾两字符，
+		//既可能截断正常路径，也会在 audio:false/undefined 时直接抛错
+		path = path.replace(/:\d+$/, "");
 		//@ts-ignore
-		return num ? num.map(i => path + `/${skill}${i}.mp3`) : path;
+		return num ? num.map(i => `${path}/${skill}${i}.mp3`) : path;
 	}
 
 	/**

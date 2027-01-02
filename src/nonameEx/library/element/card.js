@@ -28,43 +28,49 @@ export class CardExt extends lib.element.Card {
 	}
 
 	isConnect() {
-		//@ts-ignore
-		game.broadcastAll(() => {
-			_status.sxrmConnectCards ??= [];
-		});
+		//本地状态必须无条件初始化：online 端 game.broadcastAll 会直接 return
+		if (!Array.isArray(_status.sxrmConnectCards)) _status.sxrmConnectCards = [];
 		return _status.sxrmConnectCards.includes(this);
 	}
 
 	addConnect() {
-        if(this.isConnect()) return this;
-		//@ts-ignore
-		game.broadcastAll(connect => {
-			connect.addGaintag("visible_sxrm_connect_tag");
-			_status.sxrmConnectCards.add(connect);
+		if (this.isConnect()) return this;
+		if (!Array.isArray(_status.sxrmConnectCards)) _status.sxrmConnectCards = [];
+		if (game.online) {
+			_status.sxrmConnectCards.add(this);
+			this.addGaintag("visible_sxrm_connect_tag");
+		} else {
 			//@ts-ignore
-		}, this);
-        //@ts-ignore
+			game.broadcastAll(connect => {
+				if (!Array.isArray(_status.sxrmConnectCards)) _status.sxrmConnectCards = [];
+				connect.addGaintag("visible_sxrm_connect_tag");
+				_status.sxrmConnectCards.add(connect);
+				//@ts-ignore
+			}, this);
+		}
+		//@ts-ignore
 		const owner = get.owner(this);
-			if (owner?.isIn()) {
-				owner.markSkill("_sxrm_connect");
-			}
+		if (owner?.isIn()) {
+			owner.markSkill("_sxrm_connect");
+		}
 		this.refreshMark();
 		return this;
 	}
 
 	removeConnect() {
-		_status.sxrmConnectCards ??= [];
+		if (!Array.isArray(_status.sxrmConnectCards)) _status.sxrmConnectCards = [];
 		_status.sxrmConnectCards.remove(this);
-		//@ts-ignore
-		game.broadcast(connectCards => {
-			_status.sxrmConnectCards = connectCards;
+		if (game.online) {
+			this.removeGaintag("visible_sxrm_connect_tag");
+		} else {
 			//@ts-ignore
-		}, _status.sxrmConnectCards);
-		//@ts-ignore
-		game.broadcastAll(card => {
-			card.removeGaintag("visible_sxrm_connect_tag");
-			//@ts-ignore
-		}, this);
+			game.broadcastAll(card => {
+				if (!Array.isArray(_status.sxrmConnectCards)) _status.sxrmConnectCards = [];
+				_status.sxrmConnectCards.remove(card);
+				card.removeGaintag("visible_sxrm_connect_tag");
+				//@ts-ignore
+			}, this);
+		}
 		this.refreshMark();
 		return this;
 	}

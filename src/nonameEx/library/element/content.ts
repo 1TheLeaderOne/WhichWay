@@ -430,12 +430,14 @@ export const ContentExt = {
 				const params = { position: innerPosition };
 				//透传其余 chooseCard 参数
 				Object.assign(params, pickPassthrough(event, PASSTHROUGH_KEYS));
-				const userFilter = event.filterCard;
+				const rawUserFilter = event.filterCard;
+				const userFilter = rawUserFilter === true ? lib.filter.all : rawUserFilter === false ? () => false : typeof rawUserFilter === "function" ? rawUserFilter : rawUserFilter && typeof rawUserFilter === "object" ? get.filter(rawUserFilter) : undefined;
 				if (fakes.length) {
 					const fakeSet = new Set(fakes);
 					params.filterCard = (card, current, currentEvent) => {
-						if (fakeSet.has(card)) return true;
-						return userFilter ? userFilter(card, current, currentEvent) : true;
+						//判定区假牌要按它对应的真实判定牌调用调用方 filterCard，不能无条件放行
+						const real = fakeSet.has(card) ? fakeToReal.get(card) || card : card;
+						return userFilter ? userFilter(real, current, currentEvent) : true;
 					};
 				} else if (userFilter != null) {
 					params.filterCard = userFilter;
@@ -493,19 +495,21 @@ export const ContentExt = {
 				/** @type {Record<string, any>} */
 				const params = { position: innerPosition };
 				Object.assign(params, pickPassthrough(event, TARGET_PASSTHROUGH_KEYS));
-				const userFilterTarget = event.filterTarget;
+				const rawUserFilterTarget = event.filterTarget;
+				const userFilterTarget = rawUserFilterTarget === true ? lib.filter.all : rawUserFilterTarget === false ? () => false : typeof rawUserFilterTarget === "function" ? rawUserFilterTarget : rawUserFilterTarget && typeof rawUserFilterTarget === "object" ? get.filter(rawUserFilterTarget, 2) : undefined;
 				if (userFilterTarget != null) {
 					params.filterTarget = (card, current, target) => {
 						const real = fakeToReal.get(card) || card;
 						return userFilterTarget(real, current, target);
 					};
 				}
-				const userFilterCard = event.filterCard;
+				const rawUserFilterCard = event.filterCard;
+				const userFilterCard = rawUserFilterCard === true ? lib.filter.all : rawUserFilterCard === false ? () => false : typeof rawUserFilterCard === "function" ? rawUserFilterCard : rawUserFilterCard && typeof rawUserFilterCard === "object" ? get.filter(rawUserFilterCard) : undefined;
 				if (fakes.length) {
 					const fakeSet = new Set(fakes);
 					params.filterCard = (card, current, currentEvent) => {
-						if (fakeSet.has(card)) return true;
-						return userFilterCard ? userFilterCard(card, current, currentEvent) : true;
+						const real = fakeSet.has(card) ? fakeToReal.get(card) || card : card;
+						return userFilterCard ? userFilterCard(real, current, currentEvent) : true;
 					};
 				} else if (userFilterCard != null) {
 					params.filterCard = userFilterCard;

@@ -82,7 +82,11 @@ export class PlayerExt extends lib.element.Player {
 
 		//参数处理与本体 chooseCard 一致
 		Object.assign(next, params);
-		if (next.filterCard != null && typeof next.filterCard === "object") {
+		if (next.filterCard === true) {
+			next.filterCard = lib.filter.all;
+		} else if (next.filterCard === false) {
+			next.filterCard = () => false;
+		} else if (next.filterCard != null && typeof next.filterCard === "object") {
 			next.filterCard = get.filter(next.filterCard);
 		}
 		if (typeof next.selectCard === "number") {
@@ -148,10 +152,18 @@ export class PlayerExt extends lib.element.Player {
 
 		//参数处理与本体 chooseCardTarget 一致
 		Object.assign(next, params);
-		if (next.filterCard != null && typeof next.filterCard === "object") {
+		if (next.filterCard === true) {
+			next.filterCard = lib.filter.all;
+		} else if (next.filterCard === false) {
+			next.filterCard = () => false;
+		} else if (next.filterCard != null && typeof next.filterCard === "object") {
 			next.filterCard = get.filter(next.filterCard);
 		}
-		if (next.filterTarget != null && typeof next.filterTarget === "object") {
+		if (next.filterTarget === true) {
+			next.filterTarget = lib.filter.all;
+		} else if (next.filterTarget === false) {
+			next.filterTarget = () => false;
+		} else if (next.filterTarget != null && typeof next.filterTarget === "object") {
 			next.filterTarget = get.filter(next.filterTarget, 2);
 		}
 		if (typeof next.selectCard === "number") {

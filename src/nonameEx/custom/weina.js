@@ -183,13 +183,15 @@ export const weinaData = {
 		countloseCard_bigger: {
 			intro: "本回合失去过不少于X牌",
 			filter: function (event, player, name) {
-				return player.getHistory("lose").length > _status.weinaData[name].random.num.num(event, player);
+				const count = player.getHistory("lose").reduce((sum, evt) => sum + (evt.cards?.length || 0), 0);
+				return count >= _status.weinaData[name].random.num.num(event, player);
 			},
 		},
 		countloseCard_lower: {
 			intro: "本回合失去过至多X张牌",
 			filter: function (event, player, name) {
-				return !player.getHistory("lose").length < _status.weinaData[name].random.num.num(event, player);
+				const count = player.getHistory("lose").reduce((sum, evt) => sum + (evt.cards?.length || 0), 0);
+				return count <= _status.weinaData[name].random.num.num(event, player);
 			},
 		},
 		countUseCard_bigger: {
