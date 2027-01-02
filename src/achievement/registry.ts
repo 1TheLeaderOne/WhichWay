@@ -282,6 +282,3 @@ onBeforeInit({
 		commitAchievements();
 	},
 });
-
-// lib / game 延迟从 noname 取值（顶层 import 会被 rollup 提升，放在这里更直观）
-import { lib, game } from "noname";
