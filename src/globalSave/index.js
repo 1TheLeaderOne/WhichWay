@@ -91,7 +91,7 @@ export class WhichWaySave {
 
 		custom: whichWayUtil.config("audioConfig")?.custom || {},
 
-		onlineVoicesTitle: {},
+		onlineVoicesTitle: whichWayUtil.config("audioConfig")?.onlineVoicesTitle || {},
 	};
 
 	/**

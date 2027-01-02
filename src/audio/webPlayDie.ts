@@ -94,7 +94,9 @@ export class whichWayWebPlayDie {
 		}
 
 		if (this.autoDownloadAudio) {
-			whichWayAudio.downloadAudio("", this.audioBaseName, this.voiceUrl, this.lang, true);
+			whichWayAudio.downloadAudio("", this.audioBaseName, this.voiceUrl, this.lang, true).catch(e => {
+				console.warn(`[whichWayAudio] 自动下载 ${this.audioBaseName} 阵亡配音失败`, e);
+			});
 		}
 
 		return audio;

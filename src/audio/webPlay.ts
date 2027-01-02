@@ -108,6 +108,7 @@ export class whichWayWebPlay {
 		}
 		if (!url) return undefined;
 
+		this.stop();
 		const audio = new Audio(url);
 		//与引擎自己的 game.playAudio 保持同一换算（volumn_audio 取值范围 0~8）
 		audio.volume = lib.config.volumn_audio / 8;
@@ -122,7 +123,9 @@ export class whichWayWebPlay {
 		}
 
 		if (this.autoDownloadAudio) {
-			whichWayAudio.downloadAudio(this.skill, this.char, this.voiceUrl, this.lang);
+			whichWayAudio.downloadAudio(this.skill, this.char, this.voiceUrl, this.lang).catch(e => {
+				console.warn(`[whichWayAudio] 自动下载 ${this.skill}/${this.char} 配音失败`, e);
+			});
 		}
 
 		return audio;

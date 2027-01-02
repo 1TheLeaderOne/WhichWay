@@ -330,6 +330,14 @@ class WhichWayAudio {
 	private _originalTargetAudio = new Map<string, unknown>();
 	/** 目标技能 → 共享技能自动登记的拥有者（重建 audioname 时保留） */
 	private _autoAudioname = new Map<string, Set<string>>();
+	/**
+	 * `技能|干员` → 该干员实际解析出的本地音频信息。
+	 *
+	 * 共享技能的 `lib.skill[target].audio` 只能保存一份路径（最后处理的干员会覆盖前面的），
+	 * 因此播放时不能只看全局 info.audio：这里保存每个干员自己的语言目录 / 文件名前缀 / 条数，
+	 * 由 game.trySkillAudio 钩子在语言与全局路径不一致时按干员改写候选文件。
+	 */
+	private _resolvedAudio = new Map<string, { lang: string; base: string; count: number; exists: boolean }>();
 
 	/**
 	 * 确保音频目录存在并建立存在性缓存（幂等，并发出一次）
@@ -405,6 +413,7 @@ class WhichWayAudio {
 		this._charAudioTitles.clear();
 		this._nativeAudioname.clear();
 		this._autoAudioname.clear();
+		this._resolvedAudio.clear();
 	}
 
 	/** 配置变更后重建整套音频索引 */
@@ -731,12 +740,16 @@ class WhichWayAudio {
 		if (!window.whichWaySave.hasSkill(skill)) return;
 		const info = lib.skill[skill];
 		if (!info) return;
+		const resolvedKey = `${skill}|${char}`;
 		if (!info.logAudio) info.logAudio = () => info.audio;
 
 		const target = this.getReferSkill(skill);
 		const targetInfo = lib.skill[target];
 		//引用到核心技能（如 audio: "eagle"）时不干预，交给引擎默认处理
-		if (!targetInfo || !window.whichWaySave.hasSkill(target)) return;
+		if (!targetInfo || !window.whichWaySave.hasSkill(target)) {
+			this._resolvedAudio.delete(resolvedKey);
+			return;
+		}
 
 		//对象形态的 audioname 先归约成引擎原版的 string[]（幂等；正常情况下 initAllAudio 已经做过一次，
 		//这里兜住「运行期新增技能 / 下载后重建」等单独调用 applySkillAudio 的路径）
@@ -771,6 +784,7 @@ class WhichWayAudio {
 		const parsed = this.parseAudioCount(sourceAudio);
 		if (!parsed) {
 			this.clearWebPlay(skill, char);
+			this._resolvedAudio.delete(resolvedKey);
 			return;
 		}
 		//数组型 / 对象型 audio 指定了具体配音标题，先固化下来：
@@ -831,6 +845,7 @@ class WhichWayAudio {
 			: existCount
 				? Math.max(1, Math.min(existCount, parsed.count))
 				: parsed.count;
+		this._resolvedAudio.set(resolvedKey, { lang, base, count: finalCount, exists: exists && existCount > 0 });
 		(info as any).audio = `ext:WhichWay/audio/${lang}:${finalCount}`;
 		//地址改写成 ext: 之后，引擎取台词用的键也跟着变了，必须同步一次别名（详见方法注释）
 		this.mirrorSkillLines(skill, char, base, lang, finalCount);
@@ -1242,20 +1257,24 @@ class WhichWayAudio {
 
 		const parsed = this.parseAudioCount(lib.skill[this.getReferSkill(skill)]?.audio);
 		let titles: string[];
+		let persist = false;
 		if (parsed?.voices.length) {
 			titles = parsed.voices.slice();
 		} else {
 			const count = Math.max(1, Math.min(parsed?.count ?? 2, DEFAULT_VOICE_TITLES.length));
 			titles = DEFAULT_VOICE_TITLES.randomGets(count);
+			persist = true;
 		}
-		return this.cacheSkillVoices(skill, char, titles);
+		return this.cacheSkillVoices(skill, char, titles, persist);
 	}
 
 	/** 固化 (技能, 干员) 的在线配音标题 */
-	cacheSkillVoices(skill: string, char: string, titles: string[]): string[] {
+	cacheSkillVoices(skill: string, char: string, titles: string[], persist = false): string[] {
 		const key = `${skill}_${char}`;
 		this._voiceCache.set(key, titles);
 		audioSave.onlineVoicesTitle[key] = titles;
+		//随机抽出的标题必须随配置落盘，否则重启后会重新随机遇上本地文件而造成的台词错位
+		if (persist) whichWayUtil.saveConfig("audioConfig", audioSave);
 		return titles;
 	}
 
@@ -1288,6 +1307,28 @@ class WhichWayAudio {
 			}
 		}
 		return undefined;
+	}
+
+	/**
+	 * 按 (技能, 干员) 查找解析好的本地音频信息。
+	 *
+	 * 共享技能的全局 info.audio 只可能保留最后处理的干员语言；这里提供每个干员自己的
+	 * 语言目录、文件名前缀与音频条数，播放钩子据此纠正被覆盖的路径。
+	 */
+	findResolvedAudio(skill: string, player: Player | string): { lang: string; base: string; count: number; exists: boolean } | undefined {
+		const target = this.getReferSkill(skill);
+		for (const name of resolvePlayerNames(player)) {
+			const found = this._resolvedAudio.get(`${skill}|${name}`) || this._resolvedAudio.get(`${target}|${name}`);
+			if (found) return found;
+		}
+		return undefined;
+	}
+
+	/** 构造某个 (技能, 干员) 的本地候选文件列表；本地没有文件时返回 undefined */
+	getPerCharLocalAudioFiles(skill: string, player: Player | string): string[] | undefined {
+		const resolved = this.findResolvedAudio(skill, player);
+		if (!resolved?.exists || resolved.count <= 0) return undefined;
+		return Array.from({ length: resolved.count }, (_, i) => `ext:WhichWay/audio/${resolved.lang}/${resolved.base}${i + 1}.mp3`);
 	}
 
 	/**
@@ -1364,6 +1405,22 @@ class WhichWayAudio {
 					//在线配音：本地文件必然缺失，交回引擎只会刷 404，因此由扩展播放并短路
 					web.play();
 					return false;
+				}
+
+				//共享技能不同干员语言不同：全局 info.audio 只保留最后调用者的语言目录，
+				//当它和当前干员实际语言不一致时，按当前干员的解析结果直接播放，
+				//否则另一语言的干员会去错误目录找文件（本地配音静默）。
+				if (!skillInfo) {
+					const resolved = whichWayAudio.findResolvedAudio(skill, player);
+					const targetInfo = lib.skill[trueSkill];
+					const globalAudio = typeof targetInfo?.audio === "string" ? targetInfo.audio : "";
+					if (resolved?.exists && resolved.count > 0 && !globalAudio.startsWith(`ext:WhichWay/audio/${resolved.lang}:`)) {
+						const audioList = whichWayAudio.getPerCharLocalAudioFiles(skill, player);
+						if (audioList?.length) {
+							game.tryAudio({ audioList });
+							return false;
+						}
+					}
 				}
 
 				//本地配音：**仍然交给引擎按原生方式播放**（兼容性优先，例如录像回放、其它扩展的
@@ -1457,14 +1514,64 @@ class WhichWayAudio {
 		//文件名必须与引擎解析出的路径一致：技能用「引用链终点技能名（共享技能带干员后缀）」，
 		//阵亡用引擎拼的 `DieAudio.name`（= 武将注册名）+ 序号，即 `die/{武将名}{i}.mp3`
 		const base = dieAudio ? char : this.getAudioBaseName(skill, char);
+		const tempDir = `json:cache/audio-download/${Date.now()}_${Math.random().toString(36).slice(2, 8)}/`;
+		const tempFiles: string[] = [];
+		const payloads: Array<{ file: string; data: any }> = [];
+		try {
+			//先全部下载到临时目录并校验，任何一条失败都不写正式目录 / 缓存，
+			//避免多段配音下到一半失败时把“已存在第 1 条”永久写进缓存
+			for (let i = 0; i < urls.length; i++) {
+				const file = `${base}${i + 1}.mp3`;
+				const tempFile = `${i + 1}.mp3`;
+				const ok = await whichWayFile.download(urls[i], tempDir, tempFile);
+				if (!ok) throw new Error(`下载失败：${file}`);
+				const tempFull = `${tempDir}${tempFile}`;
+				tempFiles.push(tempFull);
+				//引擎不校验 HTTP 状态码，404 的 HTML 也会被写成 mp3；校验失败的文件不能进缓存
+				if (!(await whichWayFile.isLikelyAudioFile(tempFull))) {
+					throw new Error(`下载内容不是有效音频：${file}`);
+				}
+				const data = await game.promises.readFile(whichWayFile.compilePath(tempFull));
+				payloads.push({ file, data });
+			}
 
-		for (let i = 0; i < urls.length; i++) {
-			const file = `${base}${i + 1}.mp3`;
-			await whichWayFile.download(urls[i], path, file);
-			//增量更新缓存，避免后续 initAudio/initDieAudio 误判为缺失
-			this._addAudioCacheEntry(`${path}${file}`);
-			whichWayToast.showToast(`下载${file}成功`);
-			whichWayToast.removeToastById(`whichWayAudioDownLoad_${file}`);
+			//写正式文件前保留旧文件备份，写盘中途失败时回滚，避免留下半组新文件
+			const backups = new Map<string, any>();
+			for (const payload of payloads) {
+				try {
+					backups.set(payload.file, await game.promises.readFile(whichWayFile.compilePath(`${path}${payload.file}`)));
+				} catch (e) {
+					backups.set(payload.file, undefined);
+				}
+			}
+			try {
+				for (const payload of payloads) {
+					await game.promises.writeFile(payload.data, path, payload.file);
+				}
+			} catch (writeError) {
+				for (const payload of payloads) {
+					try {
+						const old = backups.get(payload.file);
+						if (old !== undefined) await game.promises.writeFile(old, path, payload.file);
+						else await whichWayFile.removeFile(`${path}${payload.file}`);
+					} catch (rollbackError) {
+						console.error(`[whichWayAudio] 回滚音频文件 ${payload.file} 失败`, rollbackError);
+					}
+				}
+				throw writeError;
+			}
+			//整组全部成功落盘后才写缓存并提示成功
+			for (const payload of payloads) {
+				const fullPath = `${path}${payload.file}`;
+				this._addAudioCacheEntry(fullPath);
+				whichWayToast.showToast(`下载${payload.file}成功`);
+				whichWayToast.removeToastById(`whichWayAudioDownLoad_${payload.file}`);
+			}
+		} catch (e) {
+			whichWayToast.showToast(`下载配音失败：${e?.message ?? e}`, 3000, "topRight");
+			throw e;
+		} finally {
+			for (const tempFile of tempFiles) await whichWayFile.removeFile(tempFile);
 		}
 
 		if (!dieAudio) await this.initAudio(skill, char);
@@ -1501,10 +1608,9 @@ class WhichWayAudio {
 				const voices: Array<string | undefined> = perCharTitles?.length ? [] : this.skinVoicesOf(skill, char);
 				for (const lang of langsToCheck) {
 					if (lang === "CUSTOM") continue;
-					if (!allLangs && this._audioExistCache!.has(whichWayFile.compilePath(`audio:${lang}/${base}1.mp3`))) {
-						continue;
-					}
 					if (!titles.length) continue;
+					const allExist = titles.every((_, i) => this._audioExistCache!.has(whichWayFile.compilePath(`audio:${lang}/${base}${i + 1}.mp3`)));
+					if (allExist) continue;
 					tasks.push({
 						type: "skill",
 						skill,
@@ -1521,9 +1627,9 @@ class WhichWayAudio {
 				const dieTitles = this.dieTitlesOf(char);
 				const titles = dieTitles.length ? dieTitles : [DEFAULT_DIE_VOICE_TITLE];
 				const dieVoices = this.dieVoicesOf(char);
-				//旧命名的单条 `die/{武将名}.mp3` 也算「已有第 1 条」
-				const have = Math.max(this.getExistingDieAudioCount(char, lang), this.hasLegacyDieAudio(char, lang) ? 1 : 0);
-				if (!allLangs && have >= titles.length) continue;
+				//逐条检查；旧命名的单条 `die/{武将名}.mp3` 只算第 1 条
+				const allExist = titles.every((_, i) => this._audioExistCache!.has(whichWayFile.compilePath(`audio:${lang}/die/${char}${i + 1}.mp3`)) || (i === 0 && this.hasLegacyDieAudio(char, lang)));
+				if (allExist) continue;
 				tasks.push({
 					type: "die",
 					char,
@@ -1633,7 +1739,9 @@ class WhichWayAudio {
 			const defaultLang = this.getCharacterLang(char) || audioSave.default;
 			const custom = audioSave.custom[char];
 			if (!custom) result = defaultLang;
-			else result = this.expandSkills(custom.skills).includes(skill) ? custom.lang : defaultLang;
+			//用与初始化一致的完整技能集合（含 whichway.affiliates 附属技与 derivation），
+			//custom.skills 只存基础技能列表，expandSkills 也不会展开 affiliates
+			else result = this.getAudioSkills(char).includes(skill) ? custom.lang : defaultLang;
 		}
 
 		this._skillLangCache.set(key, result);
@@ -1683,7 +1791,8 @@ class WhichWayAudio {
 			return audio;
 		}
 
-		const audioList = get.Audio.skill({ skill, player: name }).fileList;
+		//共享技能优先用按 (技能, 干员) 解析出的本地路径：全局 info.audio 只保留最后一位拥有者的语言
+		const audioList = this.getPerCharLocalAudioFiles(skill, name) || get.Audio.skill({ skill, player: name }).fileList;
 		//试听是明确的一次点击，不该被引擎的 1 秒去重吃掉（「播→停→再播」很容易落在 1 秒内）
 		this.clearAudioDedupe(audioList);
 		//autoplay 默认 true，所以返回值一定是音频元素而不是「延迟播放」的闭包
@@ -1735,12 +1844,14 @@ class WhichWayAudio {
 			return audio;
 		}
 
-		let path: string | undefined;
-		try {
-			path = get.Audio.skill({ skill, player: player || name }).fileList[line];
-		} catch (e) {
-			console.warn(`[whichWayAudio] 取技能 ${skill} 的第 ${line + 1} 条配音失败：`, e);
-			return undefined;
+		let path: string | undefined = this.getPerCharLocalAudioFiles(skill, name)?.[line];
+		if (!path) {
+			try {
+				path = get.Audio.skill({ skill, player: player || name }).fileList[line];
+			} catch (e) {
+				console.warn(`[whichWayAudio] 取技能 ${skill} 的第 ${line + 1} 条配音失败：`, e);
+				return undefined;
+			}
 		}
 		if (!path) return undefined;
 
@@ -2457,7 +2568,8 @@ class WhichWayAudio {
 	 * @returns {string} 符合PRTS规范的格式
 	 */
 	transferVoiceTitle(voiceTitle: string): string {
-		if (whichWayArknight.shcema.audio.index.includes(voiceTitle)) return voiceTitle;
+		//PRTS 文件名统一带 cn_ 前缀，纯数字索引（如 001）也要转换
+		if (whichWayArknight.shcema.audio.index.includes(voiceTitle)) return `cn_${voiceTitle}`;
 		let result = whichWayArknight.shcema.transfer(voiceTitle, "audio", "index");
 		if (result === void 0) throw new Error(`voiceTitle ${voiceTitle} is not exist`);
 		return `cn_${result}`;
