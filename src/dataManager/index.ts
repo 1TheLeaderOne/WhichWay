@@ -10,9 +10,9 @@ class DataManager {
 		return this._data[key];
 	}
 
-	public set(key: string, value: any): void {
+	public set(key: string, value: any): Promise<void> {
 		this._data[key] = value;
-		this._emit(key, value);
+		return this._emit(key, value);
 	}
 
 	public remove(key: string | string[]): void {
@@ -39,7 +39,11 @@ class DataManager {
 		const listeners = this._listeners.get(key);
 		if (listeners) {
 			for (const listener of listeners) {
-				await listener(value, key);
+				try {
+					await listener(value, key);
+				} catch (e) {
+					console.error(`[whichWayDataManager] 监听 "${key}" 失败：`, e);
+				}
 			}
 		}
 	}

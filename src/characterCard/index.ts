@@ -15,6 +15,8 @@ export type CharacterCardStyleMode = "off" | "whichWay" | "all";
 
 /** 样式开关的配置项名（运行时键为 `lib.config.extension_WhichWay_<它>`） */
 const STYLE_CONFIG_NAME = "enableWhichWayCharacterCardStyle";
+/** 全局钩子只需安装一次（onContent 重复触发时避免 appendHook 层层包裹） */
+let characterCardHooksInstalled = false;
 
 /**
  * 驶舰之向武将卡。
@@ -45,6 +47,8 @@ class WhichWayCharacterCard {
 					configurable: true,
 					enumerable: true,
 				});
+				if (characterCardHooksInstalled) return;
+				characterCardHooksInstalled = true;
 				whichWayAPIOverride.appendHook("ui.click.charactercard", {
 					before: function (name, sourcenode, noedit, resume, avatar, audioName) {
 						if (whichWayCharacterCard.shouldUseStyle(name)) {

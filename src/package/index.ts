@@ -33,43 +33,54 @@ export const mainPackage = () => {
 };
 
 let replaced = false;
+let authorHtml: string | null = null;
+let authorHooked = false;
+let authorObserver: MutationObserver | null = null;
 
 function getAuthor(): string {
-	const layout = document.createElement("div");
+	if (authorHtml === null) {
+		const layout = document.createElement("div");
+		createApp(Author).mount(layout);
+		authorHtml = `<div class = "whichway-author-layout">${layout.innerHTML}</div>`;
+	}
 
-	createApp(Author).mount(layout);
+	//有些更改需要等到ui.menuContainer被创建；重复调用 mainPackage 不能重复注册同名钩子
+	if (!authorHooked) {
+		authorHooked = true;
+		onArenaReady({
+			name: "whichWayPackage_AuthorCreate_change",
+			fn: () => {
+				if (replaced || !ui.menuContainer) return;
+				authorObserver = watch(
+					"whichway-author-layout",
+					el => {
+						if (replaced) return;
+						replaced = true;
+						authorObserver?.disconnect();
+						authorObserver = null;
 
-	//有些更改需要等到ui.menuContainer被创建
-	onArenaReady({
-		name: "whichWayPackage_AuthorCreate_change",
-		fn: () => {
-			watch(
-				"whichway-author-layout",
-				el => {
-					if (replaced) return;
-					replaced = true;
+						const target = el.parentElement!.parentElement!;
+						target.appendChild(el);
+						target.querySelector("span")?.remove();
 
-					const target = el.parentElement!.parentElement!;
-					target.appendChild(el);
-					target.querySelector("span")?.remove();
+						//添加监听器
+						const github = el.querySelector(".github-container");
+						if (github) {
+							github.addEventListener("click", () => {
+								navigator.clipboard.writeText("https://github.com/1TheLeaderOne/WhichWay");
+								alert("已复制到剪贴板,请使用浏览器访问,访问可能需要科学上网");
+							});
+						} else {
+							console.warn("找不到.github-container元素");
+						}
+					},
+					ui.menuContainer as HTMLElement
+				);
+			},
+		});
+	}
 
-					//添加监听器
-					const github = el.querySelector(".github-container");
-					if (github) {
-						github.addEventListener("click", () => {
-							navigator.clipboard.writeText("https://github.com/1TheLeaderOne/WhichWay");
-							alert("已复制到剪贴板,请使用浏览器访问,访问可能需要科学上网");
-						});
-					} else {
-						console.warn("找不到.github-container元素");
-					}
-				},
-				ui.menuContainer as HTMLElement
-			);
-		},
-	});
-
-	return `<div class = "whichway-author-layout">${layout.innerHTML}</div>`;
+	return authorHtml;
 }
 
 function watch(className: string, callback: (el: HTMLElement) => any, targetNode = document.body): MutationObserver {
