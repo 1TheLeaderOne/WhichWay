@@ -39,6 +39,33 @@ export async function runStages(stages) {
 		if (byName.has(stage.name)) throw new Error(`[stageLoader] 阶段名重复: ${stage.name}`);
 		byName.set(stage.name, stage);
 	}
+	//先校验依赖存在性与依赖环，避免启动阶段递归 start 时无限递归/栈溢出
+	{
+		const visiting = new Set();
+		const done = new Set();
+		const stack = [];
+		const visit = name => {
+			if (done.has(name)) return;
+			if (visiting.has(name)) {
+				const from = stack.indexOf(name);
+				const cycle = [...stack.slice(from), name].join(" -> ");
+				throw new Error(`[stageLoader] 阶段依赖存在环: ${cycle}`);
+			}
+			visiting.add(name);
+			stack.push(name);
+			const stage = byName.get(name);
+			if (!stage) {
+				stack.pop();
+				visiting.delete(name);
+				throw new Error(`[stageLoader] 依赖了不存在的阶段 "${name}"`);
+			}
+			for (const dep of stage.deps || []) visit(dep);
+			stack.pop();
+			visiting.delete(name);
+			done.add(name);
+		};
+		for (const stage of stages) visit(stage.name);
+	}
 
 	/** @type {Map<string, Promise<void>>} 阶段名 → 已启动的 Promise（保证每个阶段只执行一次） */
 	const started = new Map();
