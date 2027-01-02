@@ -52,9 +52,8 @@ class DecadeExtCompatible {
 
 	async copy() {
 		const confirm = window.confirm(`【驶舰之向】:是否将素材导入至十周年UI？`);
-		this.noTipsCopyFile = true;
-
 		if (confirm !== true) return;
+		this.noTipsCopyFile = true;
 
 		onContent({
 			name: "WhichWay_decadeUI_copyFile",
@@ -88,6 +87,13 @@ class DecadeExtCompatible {
 				/** @ts-ignore */
 				delete decadeUI.AnimationPlayer.prototype.copyPlaySpine;
 			}
+			/** @ts-ignore */
+			if (decadeUI.AnimationPlayerPool.prototype.copyPlaySpineTo) {
+				/** @ts-ignore */
+				decadeUI.AnimationPlayerPool.prototype.playSpineTo = decadeUI.AnimationPlayerPool.prototype.copyPlaySpineTo;
+				/** @ts-ignore */
+				delete decadeUI.AnimationPlayerPool.prototype.copyPlaySpineTo;
+			}
 		} else {
 			if (arenReady) {
                 onArenaReady({
@@ -109,34 +115,41 @@ class DecadeExtCompatible {
 			//把上一层包装当成「原始实现」记进 copyPlaySpine，切回「启用」只能还原成包装体，动画永久坏掉。
 			//已经装过就不再重复安装。
 			//@ts-ignore
-			if (decadeUI.AnimationPlayer.prototype.copyPlaySpine) return;
-			//@ts-ignore
-			const originalPlaySpine = decadeUI.AnimationPlayer.prototype.playSpine;
-			//@ts-ignore
-			decadeUI.AnimationPlayer.prototype.copyPlaySpine = originalPlaySpine;
-			//@ts-ignore
-			decadeUI.AnimationPlayer.prototype.playSpine = function (sprite, position) {
-				const result = originalPlaySpine.call(this, sprite, position);
-				if (whichWayUtil.isDeveloperMode() && !decadeExtCompatible.enableDecadeUISpineEffect.includes(result?.name)) console.log(result?.name);
+			if (!decadeUI.AnimationPlayer.prototype.copyPlaySpine) {
 				//@ts-ignore
-				if (window.decadeUI && window.decadeUI.animation && whichWayUtil.config("banDecadeUIAnimation") === "partly" && !decadeExtCompatible.enableDecadeUISpineEffect.includes(result?.name)) {
+				const originalPlaySpine = decadeUI.AnimationPlayer.prototype.playSpine;
+				//@ts-ignore
+				decadeUI.AnimationPlayer.prototype.copyPlaySpine = originalPlaySpine;
+				//@ts-ignore
+				decadeUI.AnimationPlayer.prototype.playSpine = function (sprite, position) {
+					const result = originalPlaySpine.call(this, sprite, position);
+					if (whichWayUtil.isDeveloperMode() && !decadeExtCompatible.enableDecadeUISpineEffect.includes(result?.name)) console.log(result?.name);
 					//@ts-ignore
-					window.decadeUI.animation.stopSpineAll();
-					//@ts-ignore
-					if (window.decadeUI.animation.gl) window.decadeUI.animation.render(performance.now());
-				} else if (whichWayUtil.config("banDecadeUIAnimation") === "disable") {
-					//@ts-ignore
-					document.querySelector(".animation-player").style.display = "none";
-				}
-				return result;
-			};
+					if (window.decadeUI && window.decadeUI.animation && whichWayUtil.config("banDecadeUIAnimation") === "partly" && !decadeExtCompatible.enableDecadeUISpineEffect.includes(result?.name)) {
+						//@ts-ignore
+						window.decadeUI.animation.stopSpineAll();
+						//@ts-ignore
+						if (window.decadeUI.animation.gl) window.decadeUI.animation.render(performance.now());
+					} else if (whichWayUtil.config("banDecadeUIAnimation") === "disable") {
+						//@ts-ignore
+						const animationPlayer = document.querySelector(".animation-player");
+						if (animationPlayer) animationPlayer.style.display = "none";
+					}
+					return result;
+				};
+			}
 			//@ts-ignore
-			const originalPlaySpineTo = decadeUI.AnimationPlayerPool.prototype.playSpineTo;
-			//@ts-ignore
-			decadeUI.AnimationPlayerPool.prototype.playSpineTo = function (element, animation, position) {
-				if (whichWayUtil.config("banDecadeUIAnimation") === "disable") return;
-				return originalPlaySpineTo.call(this, element, animation, position);
-			};
+			if (!decadeUI.AnimationPlayerPool.prototype.copyPlaySpineTo) {
+				//@ts-ignore
+				const originalPlaySpineTo = decadeUI.AnimationPlayerPool.prototype.playSpineTo;
+				//@ts-ignore
+				decadeUI.AnimationPlayerPool.prototype.copyPlaySpineTo = originalPlaySpineTo;
+				//@ts-ignore
+				decadeUI.AnimationPlayerPool.prototype.playSpineTo = function (element, animation, position) {
+					if (whichWayUtil.config("banDecadeUIAnimation") === "disable") return;
+					return originalPlaySpineTo.call(this, element, animation, position);
+				};
+			}
 		}
 	}
 
