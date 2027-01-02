@@ -1,286 +1,486 @@
-import { onSetDev as q, onArenaReady as J } from "./hooks.js";
-import { whichWayAPIOverride as Y } from "./override.js";
-import { game as p, get as k, lib as _, _status as D, ui as L } from "noname";
-import { c as Z, s as l, n as Q, i as j, a as V, r as ee, p as te } from "./tips-prompt-shared.js";
-const S = [];
-let E = null;
-function be(e) {
+import { onSetDev as me, onArenaReady as ge } from "./hooks.js";
+import { whichWayAPIOverride as we } from "./override.js";
+import { game as v, get as _, lib as F, _status as $, ui as Y } from "noname";
+import { ref as Q, onMounted as ke, watch as ve, nextTick as Se, onBeforeUnmount as Ce, openBlock as Z, createElementBlock as G, normalizeStyle as _e, Fragment as xe, renderList as Pe, normalizeClass as Te, createElementVNode as We, reactive as Ae, createApp as De } from "vue";
+import { _ as Oe } from "./_plugin-vue_export-helper.js";
+const Ee = ["innerHTML"], Le = 15, He = 8, be = {
+  __name: "promptSJZX",
+  props: {
+    /**
+     * 提示列表：同一宿主元素上的多条提示会在容器里依次排列（各占一行）
+     * `owner` 参与 v-for 的 key（不同来源允许复用同一个 id）
+     * @type {Array<{ id: string, text: string, type: "card" | "character", owner?: string, keepOnLeave?: boolean }>}
+     */
+    prompts: { type: Array, default: () => [] }
+  },
+  setup(e) {
+    const t = e, r = Q(null), n = Q(!1);
+    function o(a) {
+      const i = (
+        /** @type {HTMLElement & { _fitKey?: string }} */
+        a
+      ), f = i?.firstElementChild, m = i?.clientWidth;
+      if (!f || !m) return !1;
+      const l = `${m}|${f.textContent}`;
+      if (i._fitKey === l) return !0;
+      i._fitKey = l;
+      let u = Le;
+      for (i.style.fontSize = `${u}px`; u > He && f.scrollWidth > m; )
+        u -= 1, i.style.fontSize = `${u}px`;
+      return !0;
+    }
+    function s() {
+      const a = r.value;
+      if (!a) return;
+      let i = !1;
+      for (const f of Array.from(a.children)) i = o(f) || i;
+      (i || !a.children.length) && (n.value = !0);
+    }
+    let c = null;
+    return ke(() => {
+      s(), typeof ResizeObserver == "function" ? (c = new ResizeObserver(() => s()), c.observe(r.value)) : window.addEventListener("resize", s), document.fonts?.ready?.then(() => {
+        for (const a of Array.from(r.value?.children || []))
+          delete a._fitKey;
+        s();
+      });
+    }), ve(
+      () => t.prompts.map((a) => a.text).join("\0"),
+      () => Se(s)
+    ), Ce(() => {
+      c?.disconnect(), window.removeEventListener("resize", s);
+    }), (a, i) => (Z(), G("div", {
+      ref_key: "wrapper",
+      ref: r,
+      class: "promptSJZX-Wrapper",
+      style: _e(n.value ? null : { visibility: "hidden" })
+    }, [
+      (Z(!0), G(xe, null, Pe(e.prompts, (f) => (Z(), G("div", {
+        key: (f.owner || "legacy") + ":" + f.id,
+        class: Te(["promptSJZX", f.type === "character" ? "promptCharacterSJZX" : "promptCardSJZX"])
+      }, [
+        We("span", {
+          class: "promptSJZX-Text",
+          innerHTML: f.text
+        }, null, 8, Ee)
+      ], 2))), 128))
+    ], 4));
+  }
+}, Me = /* @__PURE__ */ Oe(be, [["__scopeId", "data-v-de4fb824"]]), Re = "legacy", w = {
+  createApp: 0,
+  destroy: 0,
+  upsert: 0,
+  skipped: 0,
+  setCalls: 0,
+  setDiff: 0,
+  deferredDestroy: 0
+}, A = /* @__PURE__ */ new WeakMap(), x = /* @__PURE__ */ new WeakMap(), I = /* @__PURE__ */ new Set(), se = "handcards";
+let ee = null, N = null;
+function ce(e) {
+  return typeof requestAnimationFrame == "function" ? requestAnimationFrame(e) : window.setTimeout(e, 0);
+}
+function ae(e) {
+  typeof cancelAnimationFrame == "function" ? cancelAnimationFrame(e) : window.clearTimeout(e);
+}
+function D(e) {
+  return !!((e.timeout && e.destiny?.classList ? e.destiny : null) ?? e.parentNode)?.classList?.contains(se);
+}
+function ie() {
+  ee ??= new MutationObserver(Fe);
+  for (const e of document.querySelectorAll(`.${se}`))
+    ee.observe(e, { childList: !0 });
+}
+function Fe() {
+  N == null && (N = window.setTimeout(() => {
+    N = null, ie();
+    for (const e of Array.from(I)) {
+      const t = e.deref();
+      t ? x.get(t)?.verify() : I.delete(e);
+    }
+  }, 0));
+}
+function Ie(e, t) {
+  const r = x.get(e);
+  if (r) return r.ref;
+  const n = new WeakRef(e);
+  return x.set(e, { verify: t, ref: n }), I.add(n), ie(), n;
+}
+function de(e) {
+  const t = A.get(e);
+  if (t) return t;
+  const r = Ae({ prompts: [] }), n = document.createElement("div"), o = De(Me, r);
+  o.mount(n), w.createApp++;
+  const s = n.firstElementChild;
+  e.appendChild(s);
+  let c = D(e), a = null, i = !1;
+  const f = () => r.prompts.some((d) => d.type === "card" && !d.keepOnLeave), m = () => {
+    if (i || !f()) return;
+    const d = D(e);
+    if (c && !d && (r.prompts = r.prompts.filter((p) => p.type !== "card" || p.keepOnLeave), !r.prompts.length)) {
+      M.destroy();
+      return;
+    }
+    c = d;
+  }, l = (d) => {
+    d.type !== "card" || d.keepOnLeave || x.has(e) || (c = D(e), Ie(e, m));
+  }, u = () => {
+    a != null && (ae(a), a = null);
+  }, g = () => {
+    a != null || i || (w.deferredDestroy++, a = ce(() => {
+      a = null, !i && !r.prompts.length && M.destroy();
+    }));
+  }, W = (d) => ({
+    ...d,
+    owner: d.owner ?? Re,
+    keepOnLeave: d.keepOnLeave === !0
+  }), U = (d, p) => d.text === p.text && d.type === p.type && d.keepOnLeave === p.keepOnLeave, M = {
+    el: s,
+    get items() {
+      return r.prompts.map((d) => ({ ...d }));
+    },
+    upsert(d) {
+      if (i) return;
+      u();
+      const p = W(d), C = r.prompts.findIndex((h) => h.owner === p.owner && h.id === p.id);
+      if (C < 0)
+        r.prompts.push(p), w.upsert++;
+      else if (U(r.prompts[C], p)) {
+        w.skipped++;
+        return;
+      } else
+        r.prompts.splice(C, 1, p), w.upsert++;
+      l(p);
+    },
+    set(d, p) {
+      if (i) return;
+      u(), w.setCalls++;
+      const C = /* @__PURE__ */ new Map();
+      for (const h of p) {
+        const k = W({ ...h, owner: d });
+        C.set(k.id, k);
+      }
+      for (let h = r.prompts.length - 1; h >= 0; h--) {
+        const k = r.prompts[h];
+        k.owner === d && !C.has(k.id) && (r.prompts.splice(h, 1), w.setDiff++);
+      }
+      for (const h of C.values()) {
+        const k = r.prompts.findIndex((V) => V.owner === d && V.id === h.id);
+        k < 0 ? (r.prompts.push(h), w.setDiff++) : U(r.prompts[k], h) || (r.prompts.splice(k, 1, h), w.setDiff++), l(h);
+      }
+      r.prompts.length || g();
+    },
+    remove(d) {
+      if (!i) {
+        if (d == null) r.prompts.length = 0;
+        else
+          for (let p = r.prompts.length - 1; p >= 0; p--)
+            r.prompts[p].id === d && r.prompts.splice(p, 1);
+        r.prompts.length || g();
+      }
+    },
+    destroy() {
+      if (i) return;
+      i = !0, u(), A.delete(e);
+      const d = x.get(e);
+      d && (I.delete(d.ref), x.delete(e)), w.destroy++, o.unmount(), s.remove();
+    }
+  };
+  return A.set(e, M), M;
+}
+function $e(e, t) {
+  const r = de(e);
+  return r.upsert(t), r;
+}
+function ze(e, t) {
+  A.get(e)?.remove(t);
+}
+function y(e, t, r) {
+  const n = A.get(e);
+  if (!n) {
+    if (!r.length) return;
+    de(e).set(t, r);
+    return;
+  }
+  n.set(t, r);
+}
+const O = [];
+let J = null;
+function mt(e) {
   const t = () => {
     e.__dispose?.();
   };
-  return E ? e.__dispose = E(e) : S.push(e), () => {
-    const r = S.indexOf(e);
+  return J ? e.__dispose = J(e) : O.push(e), () => {
+    const r = O.indexOf(e);
     if (r >= 0) {
-      S.splice(r, 1);
+      O.splice(r, 1);
       return;
     }
     t();
   };
 }
-function re(e) {
-  E = e;
-  for (const t of S.splice(0, S.length))
+function Be(e) {
+  J = e;
+  for (const t of O.splice(0, O.length))
     t.__dispose = e(t);
 }
-const G = "rule:", O = { refresh: 0, cardEvaluations: 0 }, W = /* @__PURE__ */ new Map(), H = /* @__PURE__ */ new Set();
-let B = null;
-const F = /* @__PURE__ */ new WeakSet();
-let m = null;
-const v = /* @__PURE__ */ new Map(), P = /* @__PURE__ */ new Set();
-function M() {
-  return (p.players ?? []).concat(p.dead ?? []);
+const le = "rule:", j = { refresh: 0, cardEvaluations: 0 }, R = /* @__PURE__ */ new Map(), K = /* @__PURE__ */ new Set();
+let te = null;
+const re = /* @__PURE__ */ new WeakSet();
+let P = null;
+const E = /* @__PURE__ */ new Map(), L = /* @__PURE__ */ new Set();
+function q() {
+  return (v.players ?? []).concat(v.dead ?? []);
 }
-function $(e) {
+function ne(e) {
   return e.nodeType === 1 && !!e.classList?.contains("card");
 }
-function ne(e, t) {
-  return j(e) ? !0 : t === "hs" && k.position(e) === "s";
+function Xe(e, t) {
+  return D(e) ? !0 : t === "hs" && _.position(e) === "s";
 }
-function z() {
+function fe() {
   if (typeof MutationObserver == "function") {
-    B ??= new MutationObserver(oe);
-    for (const e of M())
+    te ??= new MutationObserver(Ze);
+    for (const e of q())
       for (const t of [e.node?.handcards1, e.node?.handcards2])
-        !t || F.has(t) || (B.observe(t, { childList: !0 }), t.__wwHandOwner = e, F.add(t));
+        !t || re.has(t) || (te.observe(t, { childList: !0 }), t.__wwHandOwner = e, re.add(t));
   }
 }
-function oe(e) {
+function Ze(e) {
   for (const t of e) {
     const r = t.target.__wwHandOwner;
     if (!r) continue;
-    let o = v.get(r);
-    o || (o = { added: /* @__PURE__ */ new Set(), removed: /* @__PURE__ */ new Set() }, v.set(r, o));
-    for (const n of Array.from(t.addedNodes))
-      $(n) && o.added.add(n);
-    for (const n of Array.from(t.removedNodes))
-      $(n) && o.removed.add(n);
+    let n = E.get(r);
+    n || (n = { added: /* @__PURE__ */ new Set(), removed: /* @__PURE__ */ new Set() }, E.set(r, n));
+    for (const o of Array.from(t.addedNodes))
+      ne(o) && n.added.add(o);
+    for (const o of Array.from(t.removedNodes))
+      ne(o) && n.removed.add(o);
   }
-  K();
+  pe();
 }
-function K() {
-  m == null && (m = Q(() => {
-    m = null, ce();
+function pe() {
+  P == null && (P = ce(() => {
+    P = null, Ge();
   }));
 }
-function ce() {
-  z();
-  const e = new Map(v), t = new Set(P);
-  v.clear(), P.clear();
+function Ge() {
+  fe();
+  const e = new Map(E), t = new Set(L);
+  E.clear(), L.clear();
   const r = /* @__PURE__ */ new Set([...t, ...e.keys()]);
-  for (const o of r)
-    ae(o, t.has(o) ? void 0 : e.get(o));
+  for (const n of r)
+    Ne(n, t.has(n) ? void 0 : e.get(n));
 }
-function ae(e, t) {
+function Ne(e, t) {
   if (!e?.node) return;
-  O.refresh++;
-  const r = !t, o = t ?? { added: /* @__PURE__ */ new Set(), removed: /* @__PURE__ */ new Set() };
-  for (const c of W.values()) {
-    const a = G + c.id;
-    if (c.playerFilter && !c.playerFilter(e)) {
+  j.refresh++;
+  const r = !t, n = t ?? { added: /* @__PURE__ */ new Set(), removed: /* @__PURE__ */ new Set() };
+  for (const s of R.values()) {
+    const c = le + s.id;
+    if (s.playerFilter && !s.playerFilter(e)) {
       if (r)
-        for (const d of e.getCards("hs")) l(d, a, []);
+        for (const l of e.getCards("hs")) y(l, c, []);
       else {
-        for (const d of o.added) l(d, a, []);
-        for (const d of o.removed) l(d, a, []);
+        for (const l of n.added) y(l, c, []);
+        for (const l of n.removed) y(l, c, []);
       }
       continue;
     }
-    const s = c.position ?? "h", i = e.getCards(s), f = { player: e, hand: i, reason: r ? "reset" : "handChange" }, g = r ? i : Array.from(o.added).filter((d) => ne(d, s));
-    for (const d of g) {
-      O.cardEvaluations++;
+    const a = s.position ?? "h", i = e.getCards(a), f = { player: e, hand: i, reason: r ? "reset" : "handChange" }, m = r ? i : Array.from(n.added).filter((l) => Xe(l, a));
+    for (const l of m) {
+      j.cardEvaluations++;
       try {
-        const y = c.filter(d, e) ? c.text(d, e, f) : null;
-        if (y) {
-          const u = { id: c.id, text: y, type: "card", keepOnLeave: c.keepOnLeave === !0 };
-          l(d, a, [u]);
+        const u = s.filter(l, e) ? s.text(l, e, f) : null;
+        if (u) {
+          const g = { id: s.id, text: u, type: "card", keepOnLeave: s.keepOnLeave === !0 };
+          y(l, c, [g]);
         } else
-          l(d, a, []);
-      } catch (y) {
-        console.error(`[WhichWayTips] handRule "${c.id}" 求值出错`, y);
+          y(l, c, []);
+      } catch (u) {
+        console.error(`[WhichWayTips] handRule "${s.id}" 求值出错`, u);
       }
     }
     if (!r)
-      for (const d of o.removed)
-        c.keepOnLeave || j(d) || l(d, a, []);
+      for (const l of n.removed)
+        s.keepOnLeave || D(l) || y(l, c, []);
   }
-  const n = {
+  const o = {
     player: e,
     hand: e.getCards("h"),
-    added: r ? e.getCards("h") : Array.from(o.added),
-    removed: r ? [] : Array.from(o.removed),
+    added: r ? e.getCards("h") : Array.from(n.added),
+    removed: r ? [] : Array.from(n.removed),
     full: r
   };
-  for (const c of Array.from(H))
+  for (const s of Array.from(K))
     try {
-      c(n);
-    } catch (a) {
-      console.error("[WhichWayTips] onHandChange 回调出错", a);
+      s(o);
+    } catch (c) {
+      console.error("[WhichWayTips] onHandChange 回调出错", c);
     }
 }
-function se(e) {
-  const t = G + e;
-  for (const r of M())
-    for (const o of r.getCards("hs")) l(o, t, []);
+function Je(e) {
+  const t = le + e;
+  for (const r of q())
+    for (const n of r.getCards("hs")) y(n, t, []);
 }
-function N(e) {
-  return W.has(e.id) && console.warn(`[WhichWayTips] handRule "${e.id}" 重复注册，后者覆盖前者`), W.set(e.id, e), C(), () => {
-    W.delete(e.id), se(e.id);
+function ue(e) {
+  return R.has(e.id) && console.warn(`[WhichWayTips] handRule "${e.id}" 重复注册，后者覆盖前者`), R.set(e.id, e), H(), () => {
+    R.delete(e.id), Je(e.id);
   };
 }
-function C(e) {
-  if (e) P.add(e);
-  else for (const t of M()) P.add(t);
-  K();
+function H(e) {
+  if (e) L.add(e);
+  else for (const t of q()) L.add(t);
+  pe();
 }
-function ie(e) {
-  return H.add(e), () => H.delete(e);
+function je(e) {
+  return K.add(e), () => K.delete(e);
 }
-function de() {
-  v.clear(), P.clear(), m != null && (Z(m), m = null), z(), C();
+function Ke() {
+  E.clear(), L.clear(), P != null && (ae(P), P = null), fe(), H();
 }
-function le() {
-  const e = /* @__PURE__ */ Symbol.for("whichWayTips.hand.skillHooks"), t = _.hooks;
-  t[e] || (t[e] = !0, t.addSkillCheck.push((r, o) => C(o)), t.removeSkillCheck.push((r, o) => C(o)));
+function qe() {
+  const e = /* @__PURE__ */ Symbol.for("whichWayTips.hand.skillHooks"), t = F.hooks;
+  t[e] || (t[e] = !0, t.addSkillCheck.push((r, n) => H(n)), t.removeSkillCheck.push((r, n) => H(n)));
 }
-le();
-re(N);
-const w = { sessions: 0, registered: 0, applies: 0, playerWrites: 0, cardWrites: 0 }, h = [];
-function U(e) {
+qe();
+Be(ue);
+const T = { sessions: 0, registered: 0, applies: 0, playerWrites: 0, cardWrites: 0 }, S = [];
+function he(e) {
   return e.map((t) => `${t.id ?? ""}\0${t.type ?? ""}\0${t.keepOnLeave ? "1" : "0"}\0${t.text}`).sort().join("");
 }
-function X(e, t) {
-  const r = t.player, o = typeof t.position == "string" && t.position ? t.position : "h", n = r ? r.getCards(o) : [], c = L.selected.cards.slice(), a = L.selected.targets.slice(), s = k.card(), i = !!t.deadTarget || !!(s && k.info(s)?.deadTarget), f = (p.players ?? []).some((u) => {
-    const R = u;
-    return !!R.classList?.contains("selectable") || !!R.classList?.contains("selected");
-  }), g = typeof t.filterTarget == "function" && f ? (p.players ?? []).concat(i ? p.dead ?? [] : []) : [], d = [], y = e.lastSelected;
-  for (const u of c) y.has(u) || d.push(u);
-  for (const u of y) c.includes(u) || d.push(u);
-  return { event: t, player: r, candidates: n, selected: c, targets: a, targetCandidates: g, changed: d };
+function ye(e, t) {
+  const r = t.player, n = typeof t.position == "string" && t.position ? t.position : "h", o = r ? r.getCards(n) : [], s = Y.selected.cards.slice(), c = Y.selected.targets.slice(), a = _.card(), i = !!t.deadTarget || !!(a && _.info(a)?.deadTarget), f = (v.players ?? []).some((g) => {
+    const W = g;
+    return !!W.classList?.contains("selectable") || !!W.classList?.contains("selected");
+  }), m = typeof t.filterTarget == "function" && f ? (v.players ?? []).concat(i ? v.dead ?? [] : []) : [], l = [], u = e.lastSelected;
+  for (const g of s) u.has(g) || l.push(g);
+  for (const g of u) s.includes(g) || l.push(g);
+  return { event: t, player: r, candidates: o, selected: s, targets: c, targetCandidates: m, changed: l };
 }
-function fe(e, t) {
-  const r = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), n = (a, s) => {
-    if (!s) return;
-    const i = o.get(a) ?? [];
-    i.push(s), o.set(a, i);
+function Ue(e, t) {
+  const r = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map(), o = (c, a) => {
+    if (!a) return;
+    const i = n.get(c) ?? [];
+    i.push(a), n.set(c, i);
   };
   if (t.selected.length) {
-    for (const a of t.selected) {
-      const s = e.assign ? e.assign(a, t) : t.player, i = s == null ? [] : Array.isArray(s) ? s : [s];
+    for (const c of t.selected) {
+      const a = e.assign ? e.assign(c, t) : t.player, i = a == null ? [] : Array.isArray(a) ? a : [a];
       for (const f of i) {
         if (!f.parentNode) continue;
-        const g = r.get(f) ?? [];
-        g.push(a), r.set(f, g);
+        const m = r.get(f) ?? [];
+        m.push(c), r.set(f, m);
       }
     }
-    for (const [a, s] of r) n(a, e.playerText?.(a, s, t));
+    for (const [c, a] of r) o(c, e.playerText?.(c, a, t));
   }
   if (e.targetText)
-    for (const a of t.targetCandidates) n(a, e.targetText(a, t));
+    for (const c of t.targetCandidates) o(c, e.targetText(c, t));
   if (e.extraTargets)
-    for (const a of e.extraTargets(t) ?? [])
-      r.has(a) || a.parentNode && n(a, e.playerText?.(a, [], t));
-  const c = [];
-  for (const [a, s] of o)
-    c.push({ player: a, items: [{ id: e.id, text: s.join("<br>"), type: "character" }] });
-  return c;
+    for (const c of e.extraTargets(t) ?? [])
+      r.has(c) || c.parentNode && o(c, e.playerText?.(c, [], t));
+  const s = [];
+  for (const [c, a] of n)
+    s.push({ player: c, items: [{ id: e.id, text: a.join("<br>"), type: "character" }] });
+  return s;
 }
-function ue(e, t) {
+function Ve(e, t) {
   const r = /* @__PURE__ */ new Map();
-  for (const n of t) {
-    const c = r.get(n.player) ?? [];
-    for (const a of n.items) {
-      const s = {
-        id: a.id ?? e.opts.id,
-        text: a.text,
-        type: a.type ?? "character",
-        keepOnLeave: a.keepOnLeave === !0
-      }, i = c.findIndex((f) => f.id === s.id);
-      i < 0 ? c.push(s) : c.splice(i, 1, s);
+  for (const o of t) {
+    const s = r.get(o.player) ?? [];
+    for (const c of o.items) {
+      const a = {
+        id: c.id ?? e.opts.id,
+        text: c.text,
+        type: c.type ?? "character",
+        keepOnLeave: c.keepOnLeave === !0
+      }, i = s.findIndex((f) => f.id === a.id);
+      i < 0 ? s.push(a) : s.splice(i, 1, a);
     }
-    r.set(n.player, c);
+    r.set(o.player, s);
   }
-  const o = /* @__PURE__ */ new Map();
-  for (const [n, c] of r) o.set(n, U(c));
-  for (const n of Array.from(e.appliedPlayers.keys()))
-    o.has(n) || (l(n, e.owner, []), e.appliedPlayers.delete(n));
-  for (const [n, c] of o)
-    e.appliedPlayers.get(n) !== c && (l(n, e.owner, r.get(n)), w.playerWrites++, e.appliedPlayers.set(n, c), e.touchedPlayers.add(n));
+  const n = /* @__PURE__ */ new Map();
+  for (const [o, s] of r) n.set(o, he(s));
+  for (const o of Array.from(e.appliedPlayers.keys()))
+    n.has(o) || (y(o, e.owner, []), e.appliedPlayers.delete(o));
+  for (const [o, s] of n)
+    e.appliedPlayers.get(o) !== s && (y(o, e.owner, r.get(o)), T.playerWrites++, e.appliedPlayers.set(o, s), e.touchedPlayers.add(o));
 }
-function pe(e, t) {
+function Ye(e, t) {
   if (!e.opts.cardText) return;
   const r = /* @__PURE__ */ new Map();
-  for (const n of t.candidates) {
-    const c = e.opts.cardText(n, t);
-    c && r.set(n, [{ id: e.opts.id, text: c, type: "card" }]);
+  for (const o of t.candidates) {
+    const s = e.opts.cardText(o, t);
+    s && r.set(o, [{ id: e.opts.id, text: s, type: "card" }]);
   }
-  const o = /* @__PURE__ */ new Map();
-  for (const [n, c] of r) o.set(n, U(c));
-  for (const n of Array.from(e.appliedCards.keys()))
-    o.has(n) || (l(n, e.owner, []), e.appliedCards.delete(n));
-  for (const [n, c] of o)
-    e.appliedCards.get(n) !== c && (l(n, e.owner, r.get(n)), w.cardWrites++, e.appliedCards.set(n, c), e.touchedCards.add(n));
+  const n = /* @__PURE__ */ new Map();
+  for (const [o, s] of r) n.set(o, he(s));
+  for (const o of Array.from(e.appliedCards.keys()))
+    n.has(o) || (y(o, e.owner, []), e.appliedCards.delete(o));
+  for (const [o, s] of n)
+    e.appliedCards.get(o) !== s && (y(o, e.owner, r.get(o)), T.cardWrites++, e.appliedCards.set(o, s), e.touchedCards.add(o));
 }
-function he(e, t) {
-  const r = X(e, t), o = e.opts.plan ? e.opts.plan(r) : fe(e.opts, r);
-  w.applies++, ue(e, o), pe(e, r), e.lastSelected = new Set(r.selected), e.lastContext = r;
+function Qe(e, t) {
+  const r = ye(e, t), n = e.opts.plan ? e.opts.plan(r) : Ue(e.opts, r);
+  T.applies++, Ve(e, n), Ye(e, r), e.lastSelected = new Set(r.selected), e.lastContext = r;
 }
-function x() {
-  w.registered = h.length, w.sessions = h.filter((e) => !!e.event && !e.ended).length;
+function z() {
+  T.registered = S.length, T.sessions = S.filter((e) => !!e.event && !e.ended).length;
 }
-function ye(e) {
-  for (const t of e.touchedPlayers) l(t, e.owner, []);
-  for (const t of e.touchedCards) l(t, e.owner, []);
-  e.touchedPlayers.clear(), e.touchedCards.clear(), e.appliedPlayers.clear(), e.appliedCards.clear(), e.lastSelected = /* @__PURE__ */ new Set(), e.lastContext = null, e.event = null, e.errorLogged = !1, x();
+function et(e) {
+  for (const t of e.touchedPlayers) y(t, e.owner, []);
+  for (const t of e.touchedCards) y(t, e.owner, []);
+  e.touchedPlayers.clear(), e.touchedCards.clear(), e.appliedPlayers.clear(), e.appliedCards.clear(), e.lastSelected = /* @__PURE__ */ new Set(), e.lastContext = null, e.event = null, e.errorLogged = !1, z();
 }
-function A(e) {
+function B(e) {
   const t = e.event, r = e.lastContext;
-  if (ye(e), t && e.opts.onEnd)
+  if (et(e), t && e.opts.onEnd)
     try {
-      const o = r ?? X(e, t), n = t.result, c = Array.isArray(n?.cards) && n.cards.length ? n.cards.slice() : o.selected, a = Array.isArray(n?.targets) && n.targets.length ? n.targets.slice() : o.targets;
-      e.opts.onEnd({ ...o, selected: c, targets: a, result: n });
-    } catch (o) {
-      console.error("[WhichWayTips] bindSelectionPrompt onEnd 出错", o);
+      const n = r ?? ye(e, t), o = t.result, s = Array.isArray(o?.cards) && o.cards.length ? o.cards.slice() : n.selected, c = Array.isArray(o?.targets) && o.targets.length ? o.targets.slice() : n.targets;
+      e.opts.onEnd({ ...n, selected: s, targets: c, result: o });
+    } catch (n) {
+      console.error("[WhichWayTips] bindSelectionPrompt onEnd 出错", n);
     }
 }
-function b(e) {
+function X(e) {
   if (e.ended) return;
-  A(e), e.ended = !0;
-  const t = h.indexOf(e);
-  t >= 0 && h.splice(t, 1), x();
+  B(e), e.ended = !0;
+  const t = S.indexOf(e);
+  t >= 0 && S.splice(t, 1), z();
 }
-function ge(e, t) {
+function tt(e, t) {
   if (e.event) {
     if (e.event === t) return !0;
-    if (e.event.result === void 0 && D.event === e.event) return !1;
-    if (e.persistent) A(e);
+    if (e.event.result === void 0 && $.event === e.event) return !1;
+    if (e.persistent) B(e);
     else
-      return b(e), !1;
+      return X(e), !1;
   }
-  return t.result !== void 0 || !e.opts.match?.(t) ? !1 : (e.event = t, x(), !0);
+  return t.result !== void 0 || !e.opts.match?.(t) ? !1 : (e.event = t, z(), !0);
 }
-function ke(e, t) {
-  if (!(D.video || !p.me) && !(!e || typeof e.isMine != "function" || !e.isMine())) {
-    for (const r of h.slice())
-      if (!r.ended && ge(r, e))
+function rt(e, t) {
+  if (!($.video || !v.me) && !(!e || typeof e.isMine != "function" || !e.isMine())) {
+    for (const r of S.slice())
+      if (!r.ended && tt(r, e))
         try {
-          he(r, e);
-        } catch (o) {
-          r.errorLogged || (r.errorLogged = !0, console.error(`[WhichWayTips] bindSelectionPrompt "${r.opts.id}" 应用提示出错`, o));
+          Qe(r, e);
+        } catch (n) {
+          r.errorLogged || (r.errorLogged = !0, console.error(`[WhichWayTips] bindSelectionPrompt "${r.opts.id}" 应用提示出错`, n));
         }
   }
 }
-function me(e, t) {
-  if (!D.video && !(!Array.isArray(t) || t.length !== 3))
-    for (const r of h.slice())
-      r.event === e && (r.persistent ? A(r) : b(r));
+function nt(e, t) {
+  if (!$.video && !(!Array.isArray(t) || t.length !== 3))
+    for (const r of S.slice())
+      r.event === e && (r.persistent ? B(r) : X(r));
 }
-function we() {
-  const e = _.hooks, t = /* @__PURE__ */ Symbol.for("whichWayTips.selection.hooks");
-  e[t] || (e[t] = !0, e.checkEnd.push(ke), e.uncheckEnd.push(me));
+function ot() {
+  const e = F.hooks, t = /* @__PURE__ */ Symbol.for("whichWayTips.selection.hooks");
+  e[t] || (e[t] = !0, e.checkEnd.push(rt), e.uncheckEnd.push(nt));
 }
-function Se(e) {
+function st(e) {
   if (!e.event && !e.match) throw new Error("[WhichWayTips] bindSelectionPrompt 需要 event 或 match");
-  we();
+  ot();
   const t = {
     opts: e,
     owner: `selection:${e.id}`,
@@ -295,20 +495,20 @@ function Se(e) {
     ended: !1,
     errorLogged: !1
   };
-  return h.push(t), x(), {
+  return S.push(t), z(), {
     stop() {
-      b(t);
+      X(t);
     },
     get active() {
       return !t.ended;
     }
   };
 }
-function ve() {
-  for (const e of h.slice())
-    e.persistent ? A(e) : b(e);
+function ct() {
+  for (const e of S.slice())
+    e.persistent ? B(e) : X(e);
 }
-const Pe = /* @__PURE__ */ new Set([
+const at = /* @__PURE__ */ new Set([
   "addGroup",
   "addNature",
   "checkBegin",
@@ -318,7 +518,7 @@ const Pe = /* @__PURE__ */ new Set([
   "checkOverflow",
   "refreshSkin"
 ]);
-function Ce(e, t) {
+function it(e, t) {
   switch (e) {
     case "checkCard":
     case "uncheckCard":
@@ -342,7 +542,7 @@ function Ce(e, t) {
       return null;
   }
 }
-function Te(e, t) {
+function dt(e, t) {
   switch (e) {
     case "checkBegin":
     case "checkEnd":
@@ -362,20 +562,20 @@ function Te(e, t) {
     case "uncheckButton":
       return t[1] ?? null;
     default:
-      return D.event ?? null;
+      return $.event ?? null;
   }
 }
-class We {
+class lt {
   registerHook(t, r) {
     if (r || (r = this._hookTriggerDefaultFunc), this.triggerHooks[t]) {
       console.warn(`[WhichWayTips] hook ${t} already registered`);
       return;
     }
-    if (this.triggerHooks[t] = r, _.hooks[t]) _.hooks[t].push((...o) => r(t, ...o));
+    if (this.triggerHooks[t] = r, F.hooks[t]) F.hooks[t].push((...n) => r(t, ...n));
     else throw new Error(`[WhichWayTips] hook ${t} not found`);
   }
   _hookTriggerDefaultFunc(t, ...r) {
-    T._dispatch(t, ...r);
+    b._dispatch(t, ...r);
   }
   /**
    * 自动清除的分发入口。
@@ -386,57 +586,57 @@ class We {
    *   退化成 O(P·H²)。
    */
   _dispatch(t, ...r) {
-    const o = this.autoDelPrompt;
-    if (!o || Object.keys(o.card).length === 0 && Object.keys(o.player).length === 0) return;
-    const n = Te(t, r);
-    if (!n) return;
-    if (Pe.has(t)) {
-      this._sweepAll(n, t);
+    const n = this.autoDelPrompt;
+    if (!n || Object.keys(n.card).length === 0 && Object.keys(n.player).length === 0) return;
+    const o = dt(t, r);
+    if (!o) return;
+    if (at.has(t)) {
+      this._sweepAll(o, t);
       return;
     }
-    const c = Ce(t, r);
-    c && this._sweepEntity(c, n, t);
+    const s = it(t, r);
+    s && this._sweepEntity(s, o, t);
   }
   /** 旧的「全场扫描」：只给全局 trigger 用，语义与改造前一致 */
   _sweepAll(t, r) {
-    const o = this.autoDelPrompt, n = { player: /* @__PURE__ */ new Set(), card: /* @__PURE__ */ new Set() };
-    for (const c of p.players.concat(p.dead)) {
-      for (const a in o.player) {
-        const s = o.player[a];
-        (s === !0 || typeof s == "function" && s(t, r, c)) && (this.removePrompt(c, a), n.player.add(a));
+    const n = this.autoDelPrompt, o = { player: /* @__PURE__ */ new Set(), card: /* @__PURE__ */ new Set() };
+    for (const s of v.players.concat(v.dead)) {
+      for (const c in n.player) {
+        const a = n.player[c];
+        (a === !0 || typeof a == "function" && a(t, r, s)) && (this.removePrompt(s, c), o.player.add(c));
       }
-      for (const a of c.getCards("h"))
-        for (const s in o.card) {
-          const i = o.card[s];
-          (i === !0 || typeof i == "function" && i(t, r, c)) && (this.removePrompt(a, s), n.card.add(s));
+      for (const c of s.getCards("h"))
+        for (const a in n.card) {
+          const i = n.card[a];
+          (i === !0 || typeof i == "function" && i(t, r, s)) && (this.removePrompt(c, a), o.card.add(a));
         }
     }
-    for (const c of n.player) delete o.player[c];
-    for (const c of n.card) delete o.card[c];
+    for (const s of o.player) delete n.player[s];
+    for (const s of o.card) delete n.card[s];
   }
   /** 新的「按实体扫描」：只扫参数指向的卡牌 / 角色上的登记 */
-  _sweepEntity(t, r, o) {
-    const n = this.entityRegs.get(t);
-    if (!n) return;
-    const c = this.isPlayer(t) ? "player" : "card", a = this.isPlayer(t) ? t : k.owner(t);
-    for (const [s, i] of Array.from(n)) {
-      if (!this.autoDelPrompt[c][s]) {
-        n.delete(s);
+  _sweepEntity(t, r, n) {
+    const o = this.entityRegs.get(t);
+    if (!o) return;
+    const s = this.isPlayer(t) ? "player" : "card", c = this.isPlayer(t) ? t : _.owner(t);
+    for (const [a, i] of Array.from(o)) {
+      if (!this.autoDelPrompt[s][a]) {
+        o.delete(a);
         continue;
       }
-      i !== !0 && !(typeof i == "function" && i(r, o, a)) || (this.removePrompt(t, s), n.delete(s), delete this.autoDelPrompt[c][s]);
+      i !== !0 && !(typeof i == "function" && i(r, n, c)) || (this.removePrompt(t, a), o.delete(a), delete this.autoDelPrompt[s][a]);
     }
   }
   getID(t) {
-    return k.itemtype(t) === "player" ? t.playerid : t.cardid;
+    return _.itemtype(t) === "player" ? t.playerid : t.cardid;
   }
-  registerDel(t, r, o, n) {
-    const c = this.isPlayer(t);
-    this.autoDelPrompt ??= { player: {}, card: {} }, this.autoDelPrompt[c ? "player" : "card"][o] = n || !0;
-    let a = this.entityRegs.get(t);
-    a || (a = /* @__PURE__ */ new Map(), this.entityRegs.set(t, a)), a.set(o, n || !0), this.triggerHooks[r] || this.registerHook(r);
+  registerDel(t, r, n, o) {
+    const s = this.isPlayer(t);
+    this.autoDelPrompt ??= { player: {}, card: {} }, this.autoDelPrompt[s ? "player" : "card"][n] = o || !0;
+    let c = this.entityRegs.get(t);
+    c || (c = /* @__PURE__ */ new Map(), this.entityRegs.set(t, c)), c.set(n, o || !0), this.triggerHooks[r] || this.registerHook(r);
   }
-  isPlayer = (t) => k.itemtype(t) === "player";
+  isPlayer = (t) => _.itemtype(t) === "player";
   /**
    * 在卡牌 / 角色上添加一条提示（同 id 则更新文本）。
    *
@@ -454,14 +654,14 @@ class We {
    * @param del 自动清除的触发时机
    * @param keepOnLeave 仅对卡牌提示有意义：离开手牌区后是否保留，默认 false（自动清除）
    */
-  addPrompt(t, r, o, n, c = !1) {
-    const a = o || r;
-    return V(t, {
-      id: a,
+  addPrompt(t, r, n, o, s = !1) {
+    const c = n || r;
+    return $e(t, {
+      id: c,
       text: r,
       type: this.isPlayer(t) ? "character" : "card",
-      keepOnLeave: c
-    }), n && this.registerDel(t, n, a), t;
+      keepOnLeave: s
+    }), o && this.registerDel(t, o, c), t;
   }
   /**
    * 移除卡牌 / 角色上的提示（删空后容器会自动收掉）
@@ -469,7 +669,7 @@ class We {
    * @param id 只移除该 id 的提示；不传则移除全部
    */
   removePrompt(t, r) {
-    return ee(t, typeof r == "string" ? r : void 0), t;
+    return ze(t, typeof r == "string" ? r : void 0), t;
   }
   /**
    * 声明式手牌规则：作者只描述「哪些牌 / 什么条件 / 显示什么」，
@@ -480,15 +680,15 @@ class We {
    * @returns 注销函数
    */
   handRule(t) {
-    return N(t);
+    return ue(t);
   }
   /** 手牌变化统一回调（已按玩家合并、按差集触发） */
   onHandChange(t) {
-    return ie(t);
+    return je(t);
   }
   /** 手动重算手牌规则；不传 player 则全场重算 */
   refreshHand(t) {
-    C(t);
+    H(t);
   }
   /**
    * 绑定一次选牌 / 选目标联动。
@@ -504,7 +704,7 @@ class We {
    * @returns 会话句柄（`stop()` 立即收尾）
    */
   bindSelectionPrompt(t) {
-    return Se(t);
+    return st(t);
   }
   /**
    * 清理本局运行期状态（建场时由 `onArenaReady` 调用）。
@@ -516,7 +716,7 @@ class We {
     this.autoDelPrompt = {
       player: {},
       card: {}
-    }, this.entityRegs = /* @__PURE__ */ new WeakMap(), de(), ve();
+    }, this.entityRegs = /* @__PURE__ */ new WeakMap(), Ke(), ct();
   }
   autoDelPrompt = {
     player: {},
@@ -527,34 +727,36 @@ class We {
   //@ts-ignore
   triggerHooks = {};
 }
-const T = new We();
-q({
+const b = new lt();
+me({
   name: "WhichWayTips_dev",
   fn() {
-    window.whichWayTips = T;
-    const e = te;
-    e.hand = O, e.selection = w, window.whichWayTipsStats = e;
+    window.whichWayTips = b;
+    const e = w;
+    e.hand = j, e.selection = T, window.whichWayTipsStats = e;
   }
 });
-J({
+ge({
   name: "WhichWayTips_reset",
   fn: () => {
-    T.reset();
+    b.reset();
   }
 });
-const I = /* @__PURE__ */ Symbol.for("whichWayTips.cardCopyHook");
-window[I] || (window[I] = !0, Y.appendHook("lib.element.Card.prototype.copy", {
+const oe = /* @__PURE__ */ Symbol.for("whichWayTips.cardCopyHook");
+window[oe] || (window[oe] = !0, we.appendHook("lib.element.Card.prototype.copy", {
   after(e) {
     return e?.querySelectorAll?.(".promptSJZX-Wrapper").forEach((t) => t.remove()), e;
   }
 }).catch((e) => console.warn("[WhichWayTips] 无法挂载 Card.prototype.copy 清理钩子", e)));
-window.whichWay.register("tips", T);
-const Ee = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+window.whichWay.register("tips", b);
+const gt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  whichWayTips: T
+  whichWayTips: b
 }, Symbol.toStringTag, { value: "Module" }));
 export {
-  be as h,
-  Ee as i,
-  T as w
+  $e as a,
+  mt as h,
+  gt as i,
+  ze as r,
+  b as w
 };

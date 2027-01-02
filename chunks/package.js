@@ -1,57 +1,57 @@
-import { defineComponent as _, openBlock as h, createElementBlock as d, createElementVNode as t, Fragment as p, renderList as m, toDisplayString as g, createApp as y } from "vue";
-import { lib as v, ui as b } from "noname";
-import { _ as w } from "./_plugin-vue_export-helper.js";
-import { w as L } from "./arknight-arkidMigration-shared.js";
-import { onArenaReady as k } from "./hooks.js";
-const E = { class: "author-background" }, $ = ["src"], x = { class: "author-name" }, W = ["src"], A = { class: "author-name agent-name" }, S = /* @__PURE__ */ _({
+import { defineComponent as w, openBlock as h, createElementBlock as d, createElementVNode as e, Fragment as f, renderList as v, toDisplayString as _, createApp as L } from "vue";
+import { lib as y, ui as b } from "noname";
+import { _ as E } from "./_plugin-vue_export-helper.js";
+import { w as $ } from "./arknight-arkidMigration-shared.js";
+import { onArenaReady as x } from "./hooks.js";
+const W = { class: "author-background" }, A = ["src"], S = { class: "author-name" }, C = ["src"], R = { class: "author-name agent-name" }, T = /* @__PURE__ */ w({
   __name: "author",
-  setup(e) {
-    const r = `${v.assetURL}extension/WhichWay/image/decoration/`, a = `${v.assetURL}extension/WhichWay/image/logo/`, n = [
+  setup(t) {
+    const r = `${y.assetURL}extension/WhichWay/image/decoration/`, n = `${y.assetURL}extension/WhichWay/image/logo/`, i = [
       ["TheLeaderOne", `${r}1.jpg`],
       ["圣晴天空", `${r}0.jpg`]
     ], c = [
-      ["DeepSeek-v4.1-Flash", `${a}DeepSeek.png`],
-      ["Qwen3.8-Flash", `${a}Qwen.png`]
-    ], l = `${a}github.png`;
-    return (s, o) => (h(), d("div", E, [
-      o[1] || (o[1] = t("div", { class: "author-title" }, "作者", -1)),
-      (h(), d(p, null, m(n, (i, u) => t("div", {
+      ["DeepSeek-v4.1-Flash", `${n}DeepSeek.png`],
+      ["Qwen3.8-Flash", `${n}Qwen.png`]
+    ], l = `${n}github.png`;
+    return (o, a) => (h(), d("div", W, [
+      a[1] || (a[1] = e("div", { class: "author-title" }, "作者", -1)),
+      (h(), d(f, null, v(i, (s, u) => e("div", {
         key: u,
         class: "author-container"
       }, [
-        t("img", {
-          src: i[1],
+        e("img", {
+          src: s[1],
           class: "author-icon",
           alt: ""
-        }, null, 8, $),
-        t("div", x, g(i[0]), 1)
+        }, null, 8, A),
+        e("div", S, _(s[0]), 1)
       ])), 64)),
-      o[2] || (o[2] = t("div", { class: "author-title" }, "LLM", -1)),
-      (h(), d(p, null, m(c, (i, u) => t("div", {
+      a[2] || (a[2] = e("div", { class: "author-title" }, "LLM", -1)),
+      (h(), d(f, null, v(c, (s, u) => e("div", {
         key: u,
         class: "author-container"
       }, [
-        t("img", {
-          src: i[1],
+        e("img", {
+          src: s[1],
           class: "author-icon",
           alt: ""
-        }, null, 8, W),
-        t("div", A, g(i[0]), 1)
+        }, null, 8, C),
+        e("div", R, _(s[0]), 1)
       ])), 64)),
-      t("div", { class: "github-container" }, [
-        t("img", {
+      e("div", { class: "github-container" }, [
+        e("img", {
           src: l,
           class: "github-img",
           alt: ""
         }),
-        o[0] || (o[0] = t("div", { class: "github-text" }, "访问本扩展仓库", -1))
+        a[0] || (a[0] = e("div", { class: "github-text" }, "访问本扩展仓库", -1))
       ])
     ]));
   }
-}), R = /* @__PURE__ */ w(S, [["__scopeId", "data-v-61952602"]]);
+}), O = /* @__PURE__ */ E(T, [["__scopeId", "data-v-61952602"]]);
 await Promise.resolve({ });
-const O = () => {
-  const e = {
+const B = () => {
+  const t = {
     character: {
       character: {},
       translate: {}
@@ -68,46 +68,49 @@ const O = () => {
     diskURL: "",
     forumURL: ""
   };
-  return e.author = T(), e.version = L.ext, e;
+  return t.author = U(), t.version = $.ext, t;
 };
-let f = !1;
-function T() {
-  const e = document.createElement("div");
-  return y(R).mount(e), k({
+let m = !1, p = null, k = !1, g = null;
+function U() {
+  if (p === null) {
+    const t = document.createElement("div");
+    L(O).mount(t), p = `<div class = "whichway-author-layout">${t.innerHTML}</div>`;
+  }
+  return k || (k = !0, x({
     name: "whichWayPackage_AuthorCreate_change",
     fn: () => {
-      C(
+      m || !b.menuContainer || (g = q(
         "whichway-author-layout",
-        (r) => {
-          if (f) return;
-          f = !0;
-          const a = r.parentElement.parentElement;
-          a.appendChild(r), a.querySelector("span")?.remove();
-          const n = r.querySelector(".github-container");
+        (t) => {
+          if (m) return;
+          m = !0, g?.disconnect(), g = null;
+          const r = t.parentElement.parentElement;
+          r.appendChild(t), r.querySelector("span")?.remove();
+          const n = t.querySelector(".github-container");
           n ? n.addEventListener("click", () => {
             navigator.clipboard.writeText("https://github.com/1TheLeaderOne/WhichWay"), alert("已复制到剪贴板,请使用浏览器访问,访问可能需要科学上网");
           }) : console.warn("找不到.github-container元素");
         },
         b.menuContainer
-      );
+      ));
     }
-  }), `<div class = "whichway-author-layout">${e.innerHTML}</div>`;
+  })), p;
 }
-function C(e, r, a = document.body) {
-  const n = new MutationObserver((c) => {
+function q(t, r, n = document.body) {
+  const i = new MutationObserver((c) => {
     c.forEach((l) => {
-      l.addedNodes.forEach((s) => {
-        s.nodeType === 1 && (s.classList.contains(e) && r(s), s.querySelectorAll(`.${e}`).forEach((o) => {
-          r(o);
+      l.addedNodes.forEach((o) => {
+        o.nodeType === 1 && (o.classList.contains(t) && r(o), o.querySelectorAll(`.${t}`).forEach((a) => {
+          r(a);
         }));
       });
     });
   });
-  return n.observe(a, {
+  return i.observe(n, {
     childList: !0,
     subtree: !0
-  }), n;
+  }), i;
 }
 export {
-  O as mainPackage
+  B as mainPackage
 };

@@ -1,13 +1,14 @@
 import { lib as r } from "noname";
-import { whichWayHooksApi as l } from "./hooks.js";
-import { w as m, m as s, r as p } from "./arknight-arkidMigration-shared.js";
-const e = [], c = (i) => {
-  const n = e.map(([o, t]) => `  ${o.padEnd(26)} ${t.toFixed(0).padStart(5)} ms`), a = [...e].sort((o, t) => t[1] - o[1]).slice(0, 3).map(([o]) => o);
-  console.groupCollapsed(`%c[WhichWay] 加载完成 · 总计 ${i.toFixed(0)}ms`, "color:#4a9eff;font-weight:bold;"), console.log("%c阶段耗时（无依赖的阶段并发执行，各行之和 ≥ 总计）", "color:#888;font-weight:bold;"), console.log(n.join(`
-`)), a.length && console.log(`%c最耗时: ${a.join(" / ")}`, "color:#e67e22;"), console.groupEnd();
-}, u = async () => {
-  r.translate.extension_WhichWay = "驶舰之向", m.checkVersionCompatible(), s();
-  const i = [
+import { whichWayHooksApi as m } from "./hooks.js";
+import { w as l, m as s, r as c } from "./arknight-arkidMigration-shared.js";
+const i = [], p = (n) => {
+  const t = i.map(([o, a]) => `  ${o.padEnd(26)} ${a.toFixed(0).padStart(5)} ms`), e = [...i].sort((o, a) => a[1] - o[1]).slice(0, 3).map(([o]) => o);
+  console.groupCollapsed(`%c[WhichWay] 加载完成 · 总计 ${n.toFixed(0)}ms`, "color:#4a9eff;font-weight:bold;"), console.log("%c阶段耗时（无依赖的阶段并发执行，各行之和 ≥ 总计）", "color:#888;font-weight:bold;"), console.log(t.join(`
+`)), e.length && console.log(`%c最耗时: ${e.join(" / ")}`, "color:#e67e22;"), console.groupEnd();
+}, w = async () => {
+  if (r.translate.extension_WhichWay = "驶舰之向", l.checkVersionCompatible() === !1) return;
+  s();
+  const n = [
     //导入toast组件
     { name: "toast", load: () => import("./toast.js") },
     //导入文件管理组件
@@ -37,6 +38,10 @@ const e = [], c = (i) => {
     { name: "nonameEx", load: () => import("./nonameEx.js") },
     //导入配置
     { name: "config", load: () => import("./config-data-shared.js").then((o) => o.i) },
+    //————————————成就系统（旧版恢复）————————————//
+    // 模块被求值时自行通过 onConfig / onPrecontent / onContent 完成注册，
+    // 因此只需保证它在 whichWayHooksApi.init() 之前求值（阶段顺序与依赖无关）。
+    { name: "achievement(成就)", load: () => import("./achievement.js") },
     //————————————启动页美化（WhichWay 视差轮播）————————————//
     // 注册自定义启动页样式：玩家可在「选项 → 外观 → 启动页样式」中选择。
     // 在引擎构建 splash 选项前注册即可（WhichWay 扩展加载早于引擎 splash 初始化）。
@@ -49,14 +54,15 @@ const e = [], c = (i) => {
         o();
       }
     },
-    //————————————模式：特蕾西娅与瑰丽理想————————————//
+    //————————————模式：旧版恢复（危机合约 / 矢量突破 / 泰拉大典）————————————//
+    // 必须早于引擎构建启动页：lib.config.all.mode 决定轮播里有哪些模式。
+    // optional：单个模式注册失败不应阻断整个扩展的启动。
     {
-      name: "gloriousIdeal",
+      name: "modes(旧版模式)",
       optional: !0,
       load: async () => {
-        if (d() !== !0) return;
-        const { registerGloriousIdealMode: o } = await import("./GloriousIdeal.js");
-        o();
+        const { registerAllWhichWayModes: o } = await import("./modes.js"), a = o();
+        a.length && console.info(`[WhichWay] 模式已注册：${a.join("、")}`);
       }
     },
     //导入视频播放组件
@@ -65,7 +71,7 @@ const e = [], c = (i) => {
     /**
      * 基础配置（势力/设计者/翻译）
      */
-    { name: "base(配置)", load: () => import("./packs-base-characterDesigner-shared.js").then((o) => o.i) },
+    { name: "base(配置)", load: () => import("./packs-base-achievement-shared.js").then((o) => o.v) },
     /**
      * 新的添加将包的方法（干员/卡牌模块清单在构建期由 import.meta.glob 确定，
      * 整个武将包只占一个 chunk）
@@ -84,7 +90,7 @@ const e = [], c = (i) => {
     //导入新手帮助（任务链式引导；deps: file 因为默认头像/贴图要走 whichWayFile 解析）
     { name: "helper", deps: ["file"], load: () => import("./helper.js") },
     //导入角色卡片
-    { name: "characterCard", load: () => import("./characterCard-CharacterCard-shared.js").then((o) => o.i) },
+    { name: "characterCard", load: () => import("./achievement-AchievementCard-shared.js").then((o) => o.i) },
     //扩展适配
     { name: "extCompatible", load: () => import("./extCompatible.js") },
     //导入更新日志
@@ -93,12 +99,12 @@ const e = [], c = (i) => {
     { name: "configUI", load: () => import("./configUI.js") },
     //导入模组系统
     { name: "modules", load: () => import("./modules.js") }
-  ], n = performance.now();
-  e.push(...await p(i));
-  const a = performance.now();
-  await l.init(), e.push(["hooksApi.init(pendingRun)", performance.now() - a]), c(performance.now() - n);
-}, d = () => document.querySelectorAll('script[type="module"][src*="/@vite/"]').length > 0;
+  ], t = performance.now();
+  i.push(...await c(n));
+  const e = performance.now();
+  await m.init(), i.push(["hooksApi.init(pendingRun)", performance.now() - e]), p(performance.now() - t);
+}, f = () => document.querySelectorAll('script[type="module"][src*="/@vite/"]').length > 0;
 export {
-  d as isViteDevServer,
-  u as whichWayInit
+  f as isViteDevServer,
+  w as whichWayInit
 };

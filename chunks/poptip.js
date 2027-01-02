@@ -12,6 +12,11 @@ const d = {
     info: ["AveMujica角色", "丰川祥子、若叶睦、祐天寺若麦、三角初华、八幡海铃"],
     trim: !0
   },
+  RhodesElite: {
+    name: "精英干员",
+    info: ["精英干员", "精术髓、精律则、触痕"],
+    trim: !0
+  },
   centralArea: {
     name: "中央区",
     info: "特指本回合进入弃牌堆的牌"
@@ -99,19 +104,19 @@ class u {
    * @returns {void}
    */
   compilePopTipTranslate(o) {
-    Array.isArray(o) && (o = o.reduce((e, n) => (e[n] = t.skill[n], e), {}));
-    for (let e in o) {
-      let n = o[e];
+    Array.isArray(o) && (o = o.reduce((r, n) => (r[n] = t.skill[n], r), {}));
+    for (let r in o) {
+      let n = o[r];
       if (n.derivation) {
         let i = Array.isArray(n.derivation) ? n.derivation : [n.derivation];
-        for (let r of i)
-          if (t.translate[r]) {
-            let a = `${e}_info`;
-            if (t.translate[a] && t.translate[a].includes(f.translation(r))) {
-              let l = f.translation(r), c = t.translate[a].indexOf(l) - 1, s = "";
+        for (let e of i)
+          if (t.translate[e]) {
+            let a = `${r}_info`;
+            if (t.translate[a] && t.translate[a].includes(f.translation(e))) {
+              let l = f.translation(e), c = t.translate[a].indexOf(l) - 1, s = "";
               for (let p = 0; p < l.length + 2; p++)
                 s += t.translate[a][c + p];
-              t.translate[a] = t.translate[a].replaceAll(s, f.poptip(r));
+              t.translate[a] = t.translate[a].replaceAll(s, f.poptip(e));
             }
           }
       }
@@ -123,7 +128,7 @@ class u {
    * @returns {void}
    */
   registerPopTip(o) {
-    let e = [];
+    let r = [];
     for (let n in o) {
       if (n in this.popTips) {
         console.warn(`popTip ${n} 已存在`);
@@ -134,13 +139,13 @@ class u {
         if (i.trim === !0) i.info[0] = `『${i.info[0]}』`;
         else if (typeof i.trim == "number" || Array.isArray(i.trim)) {
           i.trim = Array.isArray(i.trim) ? i.trim : [i.trim];
-          for (let r = 0; r < i.info.length; r++)
-            i.trim.includes(r) && (i.info[r] = `『${i.info[r]}』`);
+          for (let e = 0; e < i.info.length; e++)
+            i.trim.includes(e) && (i.info[e] = `『${i.info[e]}』`);
         }
       }
-      i.info = i.info.join("<br>"), i.sourceInfo ? i.info = `${i.info}<br><font color="red">来自${i.sourceInfo}</font>` : i.info = `${i.info}<br><font color="red">来自驶舰之向</font>`, e.push(i), this.popTips[n] = i;
+      i.info = i.info.join("<br>"), i.sourceInfo ? i.info = `${i.info}<br><font color="red">来自${i.sourceInfo}</font>` : i.info = `${i.info}<br><font color="red">来自驶舰之向</font>`, r.push(i), this.popTips[n] = i;
     }
-    e.length > 0 && e.forEach((n) => t.poptip.add(n));
+    r.length > 0 && r.forEach((n) => t.poptip.add(n));
   }
 }
 const m = new u();

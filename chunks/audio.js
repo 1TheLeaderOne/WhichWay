@@ -1,11 +1,11 @@
-import { whichWayArknight as v } from "./arknight.js";
+import { whichWayArknight as _ } from "./arknight.js";
 import { whichWayFile as m } from "./file.js";
-import { lib as f, get as y, game as D, _status as F } from "noname";
-import { onArenaReady as K, onConfig as x, onSetDev as G } from "./hooks.js";
+import { lib as g, get as v, game as S, _status as z } from "noname";
+import { onArenaReady as K, onConfig as P, onSetDev as G } from "./hooks.js";
 import { whichWayUtil as C } from "./utill.js";
 import { whichWayToast as L } from "./toast.js";
-import { whichWayAPIOverride as b } from "./override.js";
-import { defineComponent as H, onMounted as J, onUnmounted as q, openBlock as Q, createElementBlock as X, withModifiers as Y, createElementVNode as W, createStaticVNode as U, createApp as Z } from "vue";
+import { whichWayAPIOverride as M } from "./override.js";
+import { defineComponent as H, onMounted as J, onUnmounted as q, openBlock as Q, createElementBlock as X, withModifiers as Y, createElementVNode as T, createStaticVNode as F, createApp as Z } from "vue";
 import { _ as ii } from "./_plugin-vue_export-helper.js";
 class ei {
   /**
@@ -25,7 +25,7 @@ class ei {
    *   见 `whichWayAudio.skinVoicesOf`。
    */
   constructor(i, e, t = [], o, s = []) {
-    this.skill = i, this.char = e, this.audioBaseName = o || i, this.voicesTitle = t.length > 0 ? t.slice() : p.getSkillVoices(i, e), this.voiceIds = s.slice();
+    this.skill = i, this.char = e, this.audioBaseName = o || i, this.voicesTitle = t.length > 0 ? t.slice() : A.getSkillVoices(i, e), this.voiceIds = s.slice();
   }
   /**
    * PRTS路径
@@ -44,10 +44,10 @@ class ei {
     return C.config("useLocalAudio") || !1;
   }
   get lang() {
-    return p.getSkillLang(this.skill, this.char);
+    return A.getSkillLang(this.skill, this.char);
   }
   get voiceUrl() {
-    return this.voicesTitle.map((i, e) => p.compileVoicePath(this.char, this.lang, i, this.voiceIds[e]));
+    return this.voicesTitle.map((i, e) => A.compileVoicePath(this.char, this.lang, i, this.voiceIds[e]));
   }
   get autoDownloadAudio() {
     return C.config("autoDownloadAudio") || !1;
@@ -91,9 +91,12 @@ class ei {
     } else
       t = e.randomGet();
     if (!t) return;
+    this.stop();
     const o = new Audio(t);
-    return o.volume = f.config.volumn_audio / 8, o.play().catch(() => {
-    }), this._playing = o, C.config("noTipUseWeb") || L.showToast("[驶舰之向] 正在使用网络!"), this.autoDownloadAudio && p.downloadAudio(this.skill, this.char, this.voiceUrl, this.lang), o;
+    return o.volume = g.config.volumn_audio / 8, o.play().catch(() => {
+    }), this._playing = o, C.config("noTipUseWeb") || L.showToast("[驶舰之向] 正在使用网络!"), this.autoDownloadAudio && A.downloadAudio(this.skill, this.char, this.voiceUrl, this.lang).catch((s) => {
+      console.warn(`[whichWayAudio] 自动下载 ${this.skill}/${this.char} 配音失败`, s);
+    }), o;
   }
 }
 class V {
@@ -119,10 +122,10 @@ class V {
     return C.config("useLocalAudio") || !1;
   }
   get lang() {
-    return p.getCharacterLang(this.that.charId);
+    return A.getCharacterLang(this.that.charId);
   }
   get voiceUrl() {
-    return this.voicesTitle.map((i, e) => p.compileVoicePath(this.that.charId, this.lang, i, this.voiceIds[e]));
+    return this.voicesTitle.map((i, e) => A.compileVoicePath(this.that.charId, this.lang, i, this.voiceIds[e]));
   }
   get autoDownloadAudio() {
     return C.config("autoDownloadAudio") || !1;
@@ -161,8 +164,10 @@ class V {
     if (!t) return;
     this.stop();
     const o = new Audio(t);
-    return o.volume = f.config.volumn_audio / 8, o.play().catch(() => {
-    }), this._playing = o, C.config("noTipUseWeb") || L.showToast("[驶舰之向] 正在使用网络!"), this.autoDownloadAudio && p.downloadAudio("", this.audioBaseName, this.voiceUrl, this.lang, !0), o;
+    return o.volume = g.config.volumn_audio / 8, o.play().catch(() => {
+    }), this._playing = o, C.config("noTipUseWeb") || L.showToast("[驶舰之向] 正在使用网络!"), this.autoDownloadAudio && A.downloadAudio("", this.audioBaseName, this.voiceUrl, this.lang, !0).catch((s) => {
+      console.warn(`[whichWayAudio] 自动下载 ${this.audioBaseName} 阵亡配音失败`, s);
+    }), o;
   }
 }
 const ti = { class: "audio-download-dialog" }, oi = { class: "dialog-content" }, si = /* @__PURE__ */ H({
@@ -172,8 +177,8 @@ const ti = { class: "audio-download-dialog" }, oi = { class: "dialog-content" },
     onClose: { type: Function }
   },
   emits: ["select", "close"],
-  setup(w, { emit: i }) {
-    const e = w, t = i, o = () => {
+  setup($, { emit: i }) {
+    const e = $, t = i, o = () => {
       e.onClose ? e.onClose() : t("close");
     }, s = (n) => {
       e.onSelect ? e.onSelect(n === "all") : t("select", n === "all");
@@ -188,44 +193,44 @@ const ti = { class: "audio-download-dialog" }, oi = { class: "dialog-content" },
       class: "audio-download-dialog-overlay",
       onClick: Y(o, ["self"])
     }, [
-      W("div", ti, [
-        W("div", { class: "dialog-header" }, [
-          W("div", {
+      T("div", ti, [
+        T("div", { class: "dialog-header" }, [
+          T("div", {
             class: "dialog-close",
             onClick: o
           }),
-          r[2] || (r[2] = W("div", { class: "dialog-title" }, "选择下载模式", -1))
+          r[2] || (r[2] = T("div", { class: "dialog-title" }, "选择下载模式", -1))
         ]),
-        W("div", oi, [
-          W("div", {
+        T("div", oi, [
+          T("div", {
             class: "option-item",
-            onClick: r[0] || (r[0] = (l) => s("current"))
+            onClick: r[0] || (r[0] = (c) => s("current"))
           }, [...r[3] || (r[3] = [
-            U('<div class="option-icon current-icon" data-v-3dec52d1><div class="icon-text" data-v-3dec52d1>当</div></div><div class="option-info" data-v-3dec52d1><div class="option-title" data-v-3dec52d1>下载当前语言</div><div class="option-desc" data-v-3dec52d1>仅下载当前选择的配音语言</div></div>', 2)
+            F('<div class="option-icon current-icon" data-v-3dec52d1><div class="icon-text" data-v-3dec52d1>当</div></div><div class="option-info" data-v-3dec52d1><div class="option-title" data-v-3dec52d1>下载当前语言</div><div class="option-desc" data-v-3dec52d1>仅下载当前选择的配音语言</div></div>', 2)
           ])]),
-          W("div", {
+          T("div", {
             class: "option-item",
-            onClick: r[1] || (r[1] = (l) => s("all"))
+            onClick: r[1] || (r[1] = (c) => s("all"))
           }, [...r[4] || (r[4] = [
-            U('<div class="option-icon all-icon" data-v-3dec52d1><div class="icon-text" data-v-3dec52d1>全</div></div><div class="option-info" data-v-3dec52d1><div class="option-title" data-v-3dec52d1>下载所有可用语言</div><div class="option-desc" data-v-3dec52d1>下载角色的所有配音语言</div></div>', 2)
+            F('<div class="option-icon all-icon" data-v-3dec52d1><div class="icon-text" data-v-3dec52d1>全</div></div><div class="option-info" data-v-3dec52d1><div class="option-title" data-v-3dec52d1>下载所有可用语言</div><div class="option-desc" data-v-3dec52d1>下载角色的所有配音语言</div></div>', 2)
           ])])
         ])
       ])
     ]));
   }
-}), ni = /* @__PURE__ */ ii(si, [["__scopeId", "data-v-3dec52d1"]]), _ = window.whichWaySave.audioConfig, j = ["选中干员1", "选中干员2", "部署1", "部署2", "作战中1", "作战中2", "作战中3", "作战中4"], S = "行动失败";
-function z(w) {
-  if (typeof w == "string") return [w];
-  if (!w) return [];
+}), ni = /* @__PURE__ */ ii(si, [["__scopeId", "data-v-3dec52d1"]]), k = window.whichWaySave.audioConfig, j = ["选中干员1", "选中干员2", "部署1", "部署2", "作战中1", "作战中2", "作战中3", "作战中4"], W = "行动失败";
+function N($) {
+  if (typeof $ == "string") return [$];
+  if (!$) return [];
   const i = [];
-  for (const t of [w.name, w.name1, w.name2])
+  for (const t of [$.name, $.name1, $.name2])
     typeof t == "string" && t && !i.includes(t) && i.push(t);
-  const e = y.name(w);
+  const e = v.name($);
   return typeof e == "string" && e && !i.includes(e) && i.push(e), i;
 }
-async function N(w) {
+async function R($) {
   try {
-    return await D.promises.getFileList(w);
+    return await S.promises.getFileList($);
   } catch {
     return [[], []];
   }
@@ -262,12 +267,12 @@ class ai {
    */
   isRepeatedSkillAudio(i, e, t) {
     if (t) return !1;
-    const o = `${i}|${typeof e == "string" ? e : y.name(e) || ""}`, s = this._voicePlayedAt.get(o);
+    const o = `${i}|${typeof e == "string" ? e : v.name(e) || ""}`, s = this._voicePlayedAt.get(o);
     return s != null && Date.now() - s < 3e4;
   }
   /** 记录一次技能配音的播放时间（判定通过、确定会播放后调用） */
   markSkillAudioPlayed(i, e) {
-    this._voicePlayedAt.set(`${i}|${typeof e == "string" ? e : y.name(e) || ""}`, Date.now());
+    this._voicePlayedAt.set(`${i}|${typeof e == "string" ? e : v.name(e) || ""}`, Date.now());
   }
   /**
    * 交给引擎播放时把**属于本扩展**的候选收敛成一条。
@@ -312,9 +317,9 @@ class ai {
     K({
       name: "whichWayAudio_init",
       fn: async () => {
-        await this.ensureAudioCache(), this.initAllAudio(), await p.override();
+        await this.ensureAudioCache(), this.initAllAudio(), await A.override();
       }
-    }), x({
+    }), P({
       name: "whichWayAudioDefaultConfig_add",
       priority: 777,
       obj: {
@@ -323,13 +328,13 @@ class ai {
           name: "默认配音",
           intro: "默认配音语言",
           init: C.config("audioConfig")?.default || "CN_MANDARIN",
-          item: Object.fromEntries(this.vaildDefaultLang.map((i) => [i, v.getVoiceLangTranslation(i)])),
+          item: Object.fromEntries(this.vaildDefaultLang.map((i) => [i, _.getVoiceLangTranslation(i)])),
           onclick(i) {
-            _.default = i, C.saveConfig("audioDefaultLang", i), p.refreshAudioIndex();
+            k.default = i, C.saveConfig("audioDefaultLang", i), A.refreshAudioIndex();
           }
         }
       }
-    }), x({
+    }), P({
       name: "whichWayAudioUseLocalAudioConfig_add",
       priority: 776,
       obj: {
@@ -340,7 +345,7 @@ class ai {
           init: !1
         }
       }
-    }), x({
+    }), P({
       name: "whichWayAudioNoTipUseWebConfig_add",
       obj: {
         name: "noTipUseWeb",
@@ -351,7 +356,7 @@ class ai {
         }
       },
       priority: 775
-    }), x({
+    }), P({
       name: "whichWayAudioAutoDownloadAudio_add",
       obj: {
         name: "autoDownloadAudio",
@@ -362,7 +367,7 @@ class ai {
         }
       },
       priority: 774
-    }), x({
+    }), P({
       name: "whichWayAudioDownloadAllMissing_add",
       obj: {
         name: "downloadAllMissingAudio",
@@ -371,8 +376,8 @@ class ai {
           intro: "自动检测并下载所有缺失的技能配音和死亡配音",
           clear: !0,
           onclick: async function() {
-            const i = await p.showDownloadModeDialog();
-            i !== null && await p.downloadAllMissingAudio(void 0, i);
+            const i = await A.showDownloadModeDialog();
+            i !== null && await A.downloadAllMissingAudio(void 0, i);
           }
         }
       },
@@ -466,6 +471,14 @@ class ai {
   /** 目标技能 → 共享技能自动登记的拥有者（重建 audioname 时保留） */
   _autoAudioname = /* @__PURE__ */ new Map();
   /**
+   * `技能|干员` → 该干员实际解析出的本地音频信息。
+   *
+   * 共享技能的 `lib.skill[target].audio` 只能保存一份路径（最后处理的干员会覆盖前面的），
+   * 因此播放时不能只看全局 info.audio：这里保存每个干员自己的语言目录 / 文件名前缀 / 条数，
+   * 由 game.trySkillAudio 钩子在语言与全局路径不一致时按干员改写候选文件。
+   */
+  _resolvedAudio = /* @__PURE__ */ new Map();
+  /**
    * 确保音频目录存在并建立存在性缓存（幂等，并发出一次）
    */
   async ensureAudioCache() {
@@ -480,21 +493,21 @@ class ai {
    * 只有两层，直接分 3 轮并发列出即可（1 + 语言数 + 子目录数 次 IPC）。
    */
   async _buildAudioCache() {
-    const i = m.compilePath("audio:"), e = v.getVoiceLangs(), t = /* @__PURE__ */ new Set(), [o] = await N(i), s = e.filter((c) => !o.includes(c));
+    const i = m.compilePath("audio:"), e = _.getVoiceLangs(), t = /* @__PURE__ */ new Set(), [o] = await R(i), s = e.filter((l) => !o.includes(l));
     s.length && await Promise.all(
-      s.map(async (c) => {
-        await m.createFolder(`audio:${c}`), await m.createFolder(`audio:${c}/die`);
+      s.map(async (l) => {
+        await m.createFolder(`audio:${l}`), await m.createFolder(`audio:${l}/die`);
       })
     );
-    const n = o.concat(s).map((c) => i.endsWith("/") ? i + c : `${i}/${c}`), r = await Promise.all(n.map(N)), l = [];
-    for (let c = 0; c < n.length; c++) {
-      const [A, h] = r[c];
-      for (const d of h) t.add(`${n[c]}/${d}`);
-      for (const d of A) l.push(`${n[c]}/${d}`);
+    const n = o.concat(s).map((l) => i.endsWith("/") ? i + l : `${i}/${l}`), r = await Promise.all(n.map(R)), c = [];
+    for (let l = 0; l < n.length; l++) {
+      const [d, f] = r[l];
+      for (const h of f) t.add(`${n[l]}/${h}`);
+      for (const h of d) c.push(`${n[l]}/${h}`);
     }
-    const u = await Promise.all(l.map(N));
-    for (let c = 0; c < l.length; c++)
-      for (const A of u[c][1]) t.add(`${l[c]}/${A}`);
+    const u = await Promise.all(c.map(R));
+    for (let l = 0; l < c.length; l++)
+      for (const d of u[l][1]) t.add(`${c[l]}/${d}`);
     this._audioExistCache = t, console.debug(`[whichWayAudio] 音频缓存就绪：${t.size} 个文件，${n.length} 个语言目录`);
   }
   _addAudioCacheEntry(i) {
@@ -502,22 +515,22 @@ class ai {
   }
   /** 清空所有派生缓存（语言/引用/索引），下次访问时重建 */
   clearCaches() {
-    this._charLangCache.clear(), this._skillLangCache.clear(), this._referCache.clear(), this._suffixSkills.clear(), this._webPlayMap.clear(), this._skinEntries.clear(), this._dieEntries.clear(), this._charAudioTitles.clear(), this._nativeAudioname.clear(), this._autoAudioname.clear();
+    this._charLangCache.clear(), this._skillLangCache.clear(), this._referCache.clear(), this._suffixSkills.clear(), this._webPlayMap.clear(), this._skinEntries.clear(), this._dieEntries.clear(), this._charAudioTitles.clear(), this._nativeAudioname.clear(), this._autoAudioname.clear(), this._resolvedAudio.clear();
   }
   /** 配置变更后重建整套音频索引 */
   async refreshAudioIndex() {
     for (const [i, e] of this._originalAudio) {
-      const t = f.skill[i];
+      const t = g.skill[i];
       t && (t.audio = e);
     }
     this._originalAudio.clear();
     for (const [i, e] of this._originalTargetAudio) {
-      const t = f.skill[i];
+      const t = g.skill[i];
       t && (e === void 0 ? delete t.audio : t.audio = e);
     }
     this._originalTargetAudio.clear();
     for (const [i, e] of this._originalAudioname) {
-      const t = f.skill[i];
+      const t = g.skill[i];
       t && (e === void 0 ? delete t.audioname : t.audioname = e);
     }
     this._originalAudioname.clear(), this.clearCaches(), await this.ensureAudioCache(), this.initAllAudio();
@@ -541,43 +554,60 @@ class ai {
   initAllAudio() {
     if (!this._audioExistCache) return;
     const i = [], e = /* @__PURE__ */ new Map();
-    for (const o of window.whichWaySave.allCharacters) {
-      const s = y.character(o)?.skills;
-      if (!s?.length) continue;
-      const a = s.slice(), n = t(a);
-      n.length > 0 && a.push(...n), i.push([o, a]);
-      for (const r of a) {
-        let l = e.get(r);
-        l || e.set(r, l = []), l.push(o);
+    for (const t of window.whichWaySave.allCharacters) {
+      const o = this.getAudioSkills(t);
+      if (o.length) {
+        i.push([t, o]);
+        for (const s of o) {
+          let a = e.get(s);
+          a || e.set(s, a = []), a.push(t);
+        }
       }
     }
-    for (const [o, s] of e) {
-      if (s.length < 2 || !this.shouldUseAudioNameSuffix(o, s)) continue;
-      const a = this.getReferSkill(o);
-      if (!f.skill[a] || !window.whichWaySave.hasSkill(a)) continue;
-      let n = this._autoAudioname.get(a);
-      n || this._autoAudioname.set(a, n = /* @__PURE__ */ new Set());
-      for (const r of s) n.add(r);
-      this._suffixSkills.add(o);
+    for (const [t, o] of e) {
+      if (o.length < 2 || !this.shouldUseAudioNameSuffix(t, o)) continue;
+      const s = this.getReferSkill(t);
+      if (!g.skill[s] || !window.whichWaySave.hasSkill(s)) continue;
+      let a = this._autoAudioname.get(s);
+      a || this._autoAudioname.set(s, a = /* @__PURE__ */ new Set());
+      for (const n of o) a.add(n);
+      this._suffixSkills.add(t);
     }
-    for (const o of e.keys()) this.prepareSkillAudioname(o);
-    for (const [o, s] of i) {
-      this.initDieAudio(y.character(o), o);
-      for (const a of s) this.applySkillAudio(a, o);
+    for (const t of e.keys()) this.prepareSkillAudioname(t);
+    for (const [t, o] of i) {
+      this.initDieAudio(v.character(t), t);
+      for (const s of o) this.applySkillAudio(s, t);
     }
-    function t(o) {
-      const s = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set(), n = [...o];
-      for (; n.length > 0; ) {
-        const r = n.pop();
-        if (a.has(r)) continue;
-        a.add(r);
-        const l = f.skill[r]?.whichway?.affiliates;
-        if (l?.length)
-          for (const u of l)
-            s.add(u), a.has(u) || n.push(u);
+    for (const [t, o] of i)
+      for (const s of o) this.mirrorSkillLinesToGlobalPath(s, t);
+  }
+  /**
+   * 一个干员参与音频初始化的技能清单：武将技能 + `whichway.affiliates` 附属技 + 本扩展的 `derivation` 派生技。
+   *
+   * `derivation` 里可能混有本体 / 其他扩展的技能（如 `char_1012_skadi2` 的 `duwu`），只收已在本扩展注册
+   * （`allSkills` 有记录）的派生技；这些派生技可能只用于武将卡展示、从不进入 `char.skills`，若不在这里收集，
+   * `applySkillAudio` 就不会改写它们的 `audio`，既没有配音也没有台词镜像（如霍尔海雅的羽神 / 诳语 / 昙现）。
+   * 不要把派生技塞进 `whichway.affiliates`，那是实际加入技能栏的觉醒 / 变身技。
+   */
+  getAudioSkills(i) {
+    const e = v.character(i)?.skills;
+    if (!e?.length) return [];
+    const t = e.slice(), o = new Set(t), s = /* @__PURE__ */ new Set(), a = [...e];
+    for (; a.length > 0; ) {
+      const n = a.pop();
+      if (s.has(n)) continue;
+      s.add(n);
+      const r = g.skill[n], c = r?.whichway?.affiliates;
+      if (c?.length)
+        for (const u of c)
+          o.has(u) || (o.add(u), t.push(u)), s.has(u) || a.push(u);
+      if (r?.derivation) {
+        const u = Array.isArray(r.derivation) ? r.derivation : [r.derivation];
+        for (const l of u)
+          typeof l != "string" || !window.whichWaySave.hasSkill(l) || (o.has(l) || (o.add(l), t.push(l)), s.has(l) || a.push(l));
       }
-      return [...s];
     }
+    return t;
   }
   /**
    * 共享技能是否改用 `{技能}_{干员}{n}.mp3` 命名。
@@ -631,11 +661,11 @@ class ai {
     for (const [n, r] of Object.entries(i)) {
       if (r === "default") {
         if (n === "default") continue;
-        y.character(n)?.isNull && console.warn(`[whichWayAudio] 技能 ${e} 的 audioname 里列了未知武将 "${n}"（key 必须是武将注册名）`), t.push(n), o.push(n);
+        v.character(n)?.isNull && console.warn(`[whichWayAudio] 技能 ${e} 的 audioname 里列了未知武将 "${n}"（key 必须是武将注册名）`), t.push(n), o.push(n);
         continue;
       }
-      const l = this.toAudioTitleList(r, e, n);
-      l.length && (n === "default" ? a = l : (y.character(n)?.isNull && console.warn(`[whichWayAudio] 技能 ${e} 的 audioname 里列了未知武将 "${n}"（key 必须是武将注册名）`), s.set(n, l), t.push(n)));
+      const c = this.toAudioTitleList(r, e, n);
+      c.length && (n === "default" ? a = c : (v.character(n)?.isNull && console.warn(`[whichWayAudio] 技能 ${e} 的 audioname 里列了未知武将 "${n}"（key 必须是武将注册名）`), s.set(n, c), t.push(n)));
     }
     return { names: t, titles: s, native: o, defaultTitles: a };
   }
@@ -659,7 +689,7 @@ class ai {
    * @param skill 技能名（内部会解析到引用链终点——引擎解析音频与文件名都用终点技能）
    */
   prepareSkillAudioname(i) {
-    const e = this.getReferSkill(i), t = f.skill[e];
+    const e = this.getReferSkill(i), t = g.skill[e];
     if (!t || !window.whichWaySave.hasSkill(e)) return;
     this._originalAudioname.has(e) || this._originalAudioname.set(e, t.audioname);
     const o = this.normalizeAudioname(this._originalAudioname.get(e), e), s = `${e}|`;
@@ -718,38 +748,42 @@ class ai {
    */
   applySkillAudio(i, e) {
     if (!window.whichWaySave.hasSkill(i)) return;
-    const t = f.skill[i];
+    const t = g.skill[i];
     if (!t) return;
+    const o = `${i}|${e}`;
     t.logAudio || (t.logAudio = () => t.audio);
-    const o = this.getReferSkill(i), s = f.skill[o];
-    if (!s || !window.whichWaySave.hasSkill(o)) return;
-    this.prepareSkillAudioname(i), this._originalTargetAudio.has(o) || this._originalTargetAudio.set(o, s.audio);
-    const a = this._originalTargetAudio.get(o), n = this.normalizeAudio(a);
-    if (n && !this.isCountOnlyAudio(n)) {
-      const R = this.expandAudioEntries(n);
-      if (R?.length) {
-        const P = [];
-        for (const T of R) {
-          const I = P[P.length - 1];
-          I && I.voiceId === T.voiceId ? I.titles.push(T.title) : P.push({ skinId: T.voiceId ?? "default", voiceId: T.voiceId, titles: [T.title] });
+    const s = this.getReferSkill(i), a = g.skill[s];
+    if (!a || !window.whichWaySave.hasSkill(s)) {
+      this._resolvedAudio.delete(o);
+      return;
+    }
+    this.prepareSkillAudioname(i), this._originalTargetAudio.has(s) || this._originalTargetAudio.set(s, a.audio);
+    const n = this._originalTargetAudio.get(s), r = this.normalizeAudio(n);
+    if (r && !this.isCountOnlyAudio(r)) {
+      const U = this.expandAudioEntries(r);
+      if (U?.length) {
+        const O = [];
+        for (const b of U) {
+          const I = O[O.length - 1];
+          I && I.voiceId === b.voiceId ? I.titles.push(b.title) : O.push({ skinId: b.voiceId ?? "default", voiceId: b.voiceId, titles: [b.title] });
         }
-        this._skinEntries.set(`${i}|${e}`, P);
+        this._skinEntries.set(`${i}|${e}`, O);
       } else
         this._skinEntries.delete(`${i}|${e}`);
     } else
       this._skinEntries.delete(`${i}|${e}`);
-    const r = this.parseAudioCount(a);
-    if (!r) {
-      this.clearWebPlay(i, e);
+    const c = this.parseAudioCount(n);
+    if (!c) {
+      this.clearWebPlay(i, e), this._resolvedAudio.delete(o);
       return;
     }
-    r.voices.length && this.cacheSkillVoices(i, e, r.voices);
-    const l = this.charAudioTitlesOf(i, e), u = this.skinTitlesOf(i, e), c = this.skinVoicesOf(i, e), A = l?.length ? l : u.length ? u : r.voices, h = l?.length ? [] : u.length ? c : [], d = this.getSkillLang(i, e), g = this.getAudioBaseName(i, e);
-    this._audioExistCache.has(m.compilePath(`audio:${d}/${g}1.mp3`)) ? this.clearWebPlay(i, e) : d !== "CUSTOM" ? this.setWebPlay(i, e, new ei(i, e, A, g, h)) : (this.clearWebPlay(i, e), console.warn(`[whichWayAudio] 角色 ${e} 的技能 ${i} 的语言设置为 ${d}，但音频文件不存在！`));
-    const $ = this.getExistingAudioCount(g, d);
+    c.voices.length && this.cacheSkillVoices(i, e, c.voices);
+    const u = this.charAudioTitlesOf(i, e), l = this.skinTitlesOf(i, e), d = this.skinVoicesOf(i, e), f = u?.length ? u : l.length ? l : c.voices, h = u?.length ? [] : l.length ? d : [], p = this.getSkillLang(i, e), y = this.getAudioBaseName(i, e), w = this._audioExistCache.has(m.compilePath(`audio:${p}/${y}1.mp3`));
+    w ? this.clearWebPlay(i, e) : p !== "CUSTOM" ? this.setWebPlay(i, e, new ei(i, e, f, y, h)) : (this.clearWebPlay(i, e), console.warn(`[whichWayAudio] 角色 ${e} 的技能 ${i} 的语言设置为 ${p}，但音频文件不存在！`));
+    const x = this.getExistingAudioCount(y, p);
     this._originalAudio.has(i) || this._originalAudio.set(i, t.audio);
-    const E = this.audionameTitleCount(o), B = this._charAudioTitles.has(`${o}|default`) && !this.hasNativeAudioname(o) ? 0 : r.count, M = E ? Math.max(1, E, B) : $ ? Math.max(1, Math.min($, r.count)) : r.count;
-    t.audio = `ext:WhichWay/audio/${d}:${M}`, this.mirrorSkillLines(i, e, g, d, M), this.fillOnlineLines(i, e, g, d, M);
+    const E = this.audionameTitleCount(s), B = this._charAudioTitles.has(`${s}|default`) && !this.hasNativeAudioname(s) ? 0 : c.count, D = E ? Math.max(1, E, B) : x ? Math.max(1, Math.min(x, c.count)) : c.count;
+    this._resolvedAudio.set(o, { lang: p, base: y, count: D, exists: w && x > 0 }), t.audio = `ext:WhichWay/audio/${p}:${D}`, this.mirrorSkillLines(i, e, y, p, D), this.fillOnlineLines(i, e, y, p, D);
   }
   /**
    * 在线配音的台词兜底：从 `charword_table` 取文本补到 `#[音频地址]` 上。
@@ -777,20 +811,20 @@ class ai {
     if (!o || o === "CUSTOM") return;
     const a = this.charAudioTitlesOf(i, e), n = this.skinTitlesOf(i, e), r = a?.length ? a : n.length ? n : this.getSkillVoices(i, e);
     if (!r.length) return;
-    const l = a?.length ? [] : this.skinVoicesOf(i, e), u = `ext:WhichWay/audio/${o}/`, c = this.lineAddressNames(i, e, t), A = this.getVoiceWordkey(e, o), h = /* @__PURE__ */ new Map(), d = (g) => {
-      const k = g ? this.applyLangVariant(g, o) : A;
-      if (!k) return;
-      let $ = h.get(k);
-      return $ || ($ = v.getVoiceLines(k), h.set(k, $)), Object.keys($).length ? $ : void 0;
+    const c = a?.length ? [] : this.skinVoicesOf(i, e), u = `ext:WhichWay/audio/${o}/`, l = this.lineAddressNames(i, e, t), d = this.getVoiceWordkey(e, o), f = /* @__PURE__ */ new Map(), h = (p) => {
+      const y = p ? this.applyLangVariant(p, o) : d;
+      if (!y) return;
+      let w = f.get(y);
+      return w || (w = _.getVoiceLines(y), f.set(y, w)), Object.keys(w).length ? w : void 0;
     };
-    for (let g = 0; g < s; g++) {
-      const k = d(l[g]) ?? d(void 0);
-      if (!k) continue;
-      const $ = k[r[g]];
-      if ($)
-        for (const E of c) {
-          const O = `#${u}${E}${g + 1}`;
-          f.translate[O] === void 0 && (f.translate[O] = $);
+    for (let p = 0; p < s; p++) {
+      const y = h(c[p]) ?? h(void 0);
+      if (!y) continue;
+      const w = y[r[p]];
+      if (w)
+        for (const x of l) {
+          const E = `#${u}${x}${p + 1}`;
+          g.translate[E] === void 0 && (g.translate[E] = w);
         }
     }
   }
@@ -823,7 +857,7 @@ class ai {
   lineAddressNames(i, e, t) {
     const o = /* @__PURE__ */ new Set([i]);
     t && o.add(t);
-    const s = Array.isArray(f.skill[i]?.audioname) && f.skill[i].audioname.includes(e) ? `_${e}` : "";
+    const s = Array.isArray(g.skill[i]?.audioname) && g.skill[i].audioname.includes(e) ? `_${e}` : "";
     return s && o.add(`${i}${s}`), o;
   }
   /**
@@ -835,7 +869,7 @@ class ai {
    * @returns 台词表键；该干员不是明日方舟角色、或数据未加载时返回 undefined
    */
   getVoiceWordkey(i, e) {
-    const t = y.character(i)?.whichWay?.arknight?.charId;
+    const t = v.character(i)?.whichWay?.arknight?.charId;
     if (t)
       return e === "ITA" ? `${t}_ITA` : e === "CN_TOPOLECT" ? `${t}_CN_TOPOLECT` : t;
   }
@@ -862,20 +896,43 @@ class ai {
    */
   mirrorSkillLines(i, e, t, o, s) {
     const a = `ext:WhichWay/audio/${o}/`, n = this.lineAddressNames(i, e, t);
-    for (const l of n) {
-      this.copyLine(`#${l}`, `#${a}${l}`);
-      for (let u = 1; u <= s; u++) this.copyLine(`#${l}${u}`, `#${a}${l}${u}`);
+    for (const c of n) {
+      this.copyLine(`#${c}`, `#${a}${c}`);
+      for (let u = 1; u <= s; u++) this.copyLine(`#${c}${u}`, `#${a}${c}${u}`);
     }
-    const r = Array.isArray(f.skill[i]?.audioname) && f.skill[i].audioname.includes(e) ? `_${e}` : "";
+    const r = Array.isArray(g.skill[i]?.audioname) && g.skill[i].audioname.includes(e) ? `_${e}` : "";
     if (r) {
       this.copyLine(`#${i}`, `#${a}${i}${r}`);
-      for (let l = 1; l <= s; l++) this.copyLine(`#${i}${l}`, `#${a}${i}${r}${l}`);
+      for (let c = 1; c <= s; c++) this.copyLine(`#${i}${c}`, `#${a}${i}${r}${c}`);
     }
+  }
+  /**
+   * 共享技能跨配音语言时的台词兜底。
+   *
+   * `lib.skill[skill].audio` 只能写一个语言目录（实际是最后一个处理干员的语言），而引擎
+   * `get.Audio.skill({ skill, player })` 永远按这个全局路径查 `#ext:WhichWay/audio/{语言}/{技能}_{干员}{i}`。
+   * 干员自己的台词是由 `mirrorSkillLines` / `fillOnlineLines` 写在其本人语言目录下的，于是
+   * 最后一个干员语言不同的共享技能（如砥石）会让其他干员的台词全部查不到（武将卡显示「无台词」，
+   * 语音却仍能通过在线音源播放）。这里在初始化收尾时把每位干员自己语言下的台词再补一份到
+   * 当前全局路径；只补空位、不覆盖已有键，重复调用幂等。
+   */
+  mirrorSkillLinesToGlobalPath(i, e) {
+    const t = this.getReferSkill(i), o = g.skill[t];
+    if (!o || typeof o.audio != "string") return;
+    const s = o.audio.match(/^(.*):(\d+)$/);
+    if (!s) return;
+    const [, a, n] = s, r = Number(n);
+    if (!Number.isFinite(r) || r <= 0) return;
+    const u = `ext:WhichWay/audio/${this.getSkillLang(i, e)}/`;
+    if (u === `${a}/`) return;
+    const l = this.getAudioBaseName(i, e);
+    for (let d = 1; d <= r; d++)
+      this.copyLine(`#${u}${l}${d}`, `#${a}/${l}${d}`);
   }
   /** 台词别名：`to` 尚未登记时，把 `from` 的台词复制过去（`from` 不存在就什么都不做） */
   copyLine(i, e) {
-    const t = f.translate[i];
-    typeof t == "string" && f.translate[e] === void 0 && (f.translate[e] = t);
+    const t = g.translate[i];
+    typeof t == "string" && g.translate[e] === void 0 && (g.translate[e] = t);
   }
   /**
    * 解析 `audio` 配置得到音频数量与（可选的）配音标题列表。
@@ -1010,7 +1067,7 @@ class ai {
    * @returns 语音库目录名；查不到时返回 undefined（调用方按基础语音处理）
    */
   getVoiceIdBySkinId(i) {
-    return v.getSkinVoiceId(i);
+    return _.getSkinVoiceId(i);
   }
   /**
    * 把 voiceId 拼成 PRTS 的目录名。
@@ -1033,7 +1090,7 @@ class ai {
   getAudioBaseName(i, e) {
     const t = this.getReferSkill(i);
     if (this._suffixSkills.has(i)) return `${t}_${e}`;
-    const o = f.skill[t];
+    const o = g.skill[t];
     return o && Array.isArray(o.audioname) && o.audioname.includes(e) ? `${t}_${e}` : t;
   }
   /**
@@ -1042,23 +1099,23 @@ class ai {
   getSkillVoices(i, e) {
     const t = `${i}_${e}`, o = this._voiceCache.get(t);
     if (o) return o;
-    const s = _.onlineVoicesTitle[t];
+    const s = k.onlineVoicesTitle[t];
     if (Array.isArray(s) && s.length)
       return this._voiceCache.set(t, s), s;
-    const a = this.parseAudioCount(f.skill[this.getReferSkill(i)]?.audio);
-    let n;
+    const a = this.parseAudioCount(g.skill[this.getReferSkill(i)]?.audio);
+    let n, r = !1;
     if (a?.voices.length)
       n = a.voices.slice();
     else {
-      const r = Math.max(1, Math.min(a?.count ?? 2, j.length));
-      n = j.randomGets(r);
+      const c = Math.max(1, Math.min(a?.count ?? 2, j.length));
+      n = j.randomGets(c), r = !0;
     }
-    return this.cacheSkillVoices(i, e, n);
+    return this.cacheSkillVoices(i, e, n, r);
   }
   /** 固化 (技能, 干员) 的在线配音标题 */
-  cacheSkillVoices(i, e, t) {
-    const o = `${i}_${e}`;
-    return this._voiceCache.set(o, t), _.onlineVoicesTitle[o] = t, t;
+  cacheSkillVoices(i, e, t, o = !1) {
+    const s = `${i}_${e}`;
+    return this._voiceCache.set(s, t), k.onlineVoicesTitle[s] = t, o && C.saveConfig("audioConfig", k), t;
   }
   // ============ 在线配音表 ============
   getWebPlay(i, e) {
@@ -1075,12 +1132,31 @@ class ai {
    * 按玩家查找在线配音实例：依次尝试 name/name1/name2/显示名，再回退到引用技能
    */
   findWebPlay(i, e) {
-    const t = z(e), o = this.getReferSkill(i);
+    const t = N(e), o = this.getReferSkill(i);
     for (const s of i === o ? [i] : [i, o])
       for (const a of t) {
         const n = this.getWebPlay(s, a);
         if (n) return n;
       }
+  }
+  /**
+   * 按 (技能, 干员) 查找解析好的本地音频信息。
+   *
+   * 共享技能的全局 info.audio 只可能保留最后处理的干员语言；这里提供每个干员自己的
+   * 语言目录、文件名前缀与音频条数，播放钩子据此纠正被覆盖的路径。
+   */
+  findResolvedAudio(i, e) {
+    const t = this.getReferSkill(i);
+    for (const o of N(e)) {
+      const s = this._resolvedAudio.get(`${i}|${o}`) || this._resolvedAudio.get(`${t}|${o}`);
+      if (s) return s;
+    }
+  }
+  /** 构造某个 (技能, 干员) 的本地候选文件列表；本地没有文件时返回 undefined */
+  getPerCharLocalAudioFiles(i, e) {
+    const t = this.findResolvedAudio(i, e);
+    if (!(!t?.exists || t.count <= 0))
+      return Array.from({ length: t.count }, (o, s) => `ext:WhichWay/audio/${t.lang}/${t.base}${s + 1}.mp3`);
   }
   /**
    * 取 audioname2 中命中该玩家的配置值。
@@ -1097,62 +1173,70 @@ class ai {
   getAudioname2Value(i, e) {
     const t = i?.audioname2;
     if (t)
-      for (const o of z(e)) {
+      for (const o of N(e)) {
         const s = t[o];
         if (typeof s == "string") return s;
       }
   }
   // ============ 引擎 API 覆盖 ============
   async override() {
-    await b.appendHook("game.trySkillAudio", {
+    await M.appendHook("game.trySkillAudio", {
       //⚠ 这里**必须是同步函数**：appendHook 的同步包装层用 `beforeResult === false` 判断是否短路
       //（override/index.js:116），而 async 函数返回的是 Promise，`return false` 永远拦不住引擎。
       //一旦拦不住，在线配音就会既走扩展的 web.play() 又走引擎的本地文件请求（刷 404），
       //并且下面拦截重复配音的 `return false` 也会一并失效。
       before: function(i, e, t, o, s, a) {
-        if (!f.config.background_speak)
+        if (!g.config.background_speak)
           return !1;
-        const n = p.getReferSkill(i);
+        const n = A.getReferSkill(i);
         if (window.whichWaySave.hasSkill(i) || window.whichWaySave.hasSkill(n)) {
-          if (p.isRepeatedSkillAudio(i, e, t))
-            return console.log(`[驶舰之向] 已拦截重复的技能配音：${i} / ${typeof e == "string" ? e : y.name(e)}`), !1;
-          p.markSkillAudioPlayed(i, e);
+          if (A.isRepeatedSkillAudio(i, e, t))
+            return console.log(`[驶舰之向] 已拦截重复的技能配音：${i} / ${typeof e == "string" ? e : v.name(e)}`), !1;
+          A.markSkillAudioPlayed(i, e);
         }
-        const r = s || f.skill[n], l = s || f.skill[i];
-        if (!r || !l || l.direct && !t || f.skill.global.includes(i) && !l.forceaudio)
+        const r = s || g.skill[n], c = s || g.skill[i];
+        if (!r || !c || c.direct && !t || g.skill.global.includes(i) && !c.forceaudio)
           return !1;
-        const u = p.getAudioname2Value(l, e);
+        const u = A.getAudioname2Value(c, e);
         if (u !== void 0)
-          return u !== i && !u.startsWith("ext:") && window.whichWaySave.hasSkill(u) ? (D.trySkillAudio(u, e, t, !0, void 0, a), !1) : void 0;
-        const c = p.findWebPlay(i, e);
-        if (c && !c.useLocalAudio)
-          return c.play(), !1;
+          return u !== i && !u.startsWith("ext:") && window.whichWaySave.hasSkill(u) ? (S.trySkillAudio(u, e, t, !0, void 0, a), !1) : void 0;
+        const l = A.findWebPlay(i, e);
+        if (l && !l.useLocalAudio)
+          return l.play(), !1;
+        if (!s) {
+          const d = A.findResolvedAudio(i, e), f = g.skill[n], h = typeof f?.audio == "string" ? f.audio : "";
+          if (d?.exists && d.count > 0 && !h.startsWith(`ext:WhichWay/audio/${d.lang}:`)) {
+            const p = A.getPerCharLocalAudioFiles(i, e);
+            if (p?.length)
+              return S.tryAudio({ audioList: p }), !1;
+          }
+        }
       }
-    }), await b.appendHook("game.tryDieAudio", {
+    }), await M.appendHook("game.tryDieAudio", {
       before: function(i) {
-        const e = typeof i == "string" ? i : i ? y.name(i) : void 0;
+        const e = typeof i == "string" ? i : i ? v.name(i) : void 0;
         if (!e) return;
-        const t = y.character(e);
+        const t = v.character(e);
         if (t?.whichWay?.dieAudio && !C.config("useLocalAudio"))
           return t.whichWay.dieAudio.play(), !1;
       }
-    }), await b.appendHook("game.tryAudio", {
+    }), await M.appendHook("game.tryAudio", {
       //必须是同步函数：appendHook 的同步包装层用数组替换参数
       before: function(i) {
         if (!i || typeof i != "object" || Array.isArray(i)) return;
         const e = i.audioList;
         if (!Array.isArray(e) || !e.length) return;
-        p.auditEngineAudioList(e);
-        const t = p.trimOwnAudioList(e);
+        A.auditEngineAudioList(e);
+        const t = A.trimOwnAudioList(e);
         if (t != null)
           return [{ ...i, audioList: t }];
       }
-    }), await b.appendHook("game.playAudio", {
+    }), await M.appendHook("game.playAudio", {
       //必须是同步函数：appendHook 的同步包装层用 `beforeResult === false` 判短路、用数组替换参数
       before: function(...i) {
         const e = i.length === 1 ? i[0] : void 0;
-        if (!(!e || typeof e != "object" || Array.isArray(e)) && p.isOwnAudioPath(e.path))
-          return [{ ...e, onError: p.wrapSkillAudioError(e.path, e.onError) }];
+        if (!(!e || typeof e != "object" || Array.isArray(e)) && A.isOwnAudioPath(e.path))
+          return [{ ...e, onError: A.wrapSkillAudioError(e.path, e.onError) }];
       }
     });
   }
@@ -1176,12 +1260,47 @@ class ai {
   async downloadAudio(i, e, t, o, s = !1) {
     if (t === void 0) throw new Error("url is undefined");
     o === void 0 && (o = this.getCharacterLang(e));
-    const a = m.compilePath(`audio:${o}${s ? "/die" : ""}/`), n = s ? e : this.getAudioBaseName(i, e);
-    for (let r = 0; r < t.length; r++) {
-      const l = `${n}${r + 1}.mp3`;
-      await m.download(t[r], a, l), this._addAudioCacheEntry(`${a}${l}`), L.showToast(`下载${l}成功`), L.removeToastById(`whichWayAudioDownLoad_${l}`);
+    const a = m.compilePath(`audio:${o}${s ? "/die" : ""}/`), n = s ? e : this.getAudioBaseName(i, e), r = `json:cache/audio-download/${Date.now()}_${Math.random().toString(36).slice(2, 8)}/`, c = [], u = [];
+    try {
+      for (let d = 0; d < t.length; d++) {
+        const f = `${n}${d + 1}.mp3`, h = `${d + 1}.mp3`;
+        if (!await m.download(t[d], r, h)) throw new Error(`下载失败：${f}`);
+        const y = `${r}${h}`;
+        if (c.push(y), !await m.isLikelyAudioFile(y))
+          throw new Error(`下载内容不是有效音频：${f}`);
+        const w = await S.promises.readFile(m.compilePath(y));
+        u.push({ file: f, data: w });
+      }
+      const l = /* @__PURE__ */ new Map();
+      for (const d of u)
+        try {
+          l.set(d.file, await S.promises.readFile(m.compilePath(`${a}${d.file}`)));
+        } catch {
+          l.set(d.file, void 0);
+        }
+      try {
+        for (const d of u)
+          await S.promises.writeFile(d.data, a, d.file);
+      } catch (d) {
+        for (const f of u)
+          try {
+            const h = l.get(f.file);
+            h !== void 0 ? await S.promises.writeFile(h, a, f.file) : await m.removeFile(`${a}${f.file}`);
+          } catch (h) {
+            console.error(`[whichWayAudio] 回滚音频文件 ${f.file} 失败`, h);
+          }
+        throw d;
+      }
+      for (const d of u) {
+        const f = `${a}${d.file}`;
+        this._addAudioCacheEntry(f), L.showToast(`下载${d.file}成功`), L.removeToastById(`whichWayAudioDownLoad_${d.file}`);
+      }
+    } catch (l) {
+      throw L.showToast(`下载配音失败：${l?.message ?? l}`, 3e3, "topRight"), l;
+    } finally {
+      for (const l of c) await m.removeFile(l);
     }
-    s ? this.initDieAudio(y.character(e), e) : await this.initAudio(i, e);
+    s ? this.initDieAudio(v.character(e), e) : await this.initAudio(i, e);
   }
   /**
    * 获取所有缺失配音的信息列表
@@ -1192,29 +1311,29 @@ class ai {
     await this.ensureAudioCache();
     const e = [];
     for (const t of window.whichWaySave.allCharacters) {
-      const o = y.character(t);
-      if (!o?.skills) continue;
-      const s = v.getAviableLangs(t) || [], a = this.getCharacterLang(t), n = i ? s.filter((r) => r !== "CUSTOM") : [a];
+      const o = this.getAudioSkills(t);
+      if (!o.length) continue;
+      const s = _.getAviableLangs(t) || [], a = this.getCharacterLang(t), n = i ? s.filter((r) => r !== "CUSTOM") : [a];
       if (n.length) {
-        for (const r of o.skills) {
+        for (const r of o) {
           if (!window.whichWaySave.hasSkill(r)) continue;
-          const l = this.getAudioBaseName(r, t), u = this.charAudioTitlesOf(r, t), c = this.skinTitlesOf(r, t), A = u?.length ? u : c.length ? c : this.getSkillVoices(r, t), h = u?.length ? [] : this.skinVoicesOf(r, t);
-          for (const d of n)
-            d !== "CUSTOM" && (!i && this._audioExistCache.has(m.compilePath(`audio:${d}/${l}1.mp3`)) || A.length && e.push({
+          const c = this.getAudioBaseName(r, t), u = this.charAudioTitlesOf(r, t), l = this.skinTitlesOf(r, t), d = u?.length ? u : l.length ? l : this.getSkillVoices(r, t), f = u?.length ? [] : this.skinVoicesOf(r, t);
+          for (const h of n)
+            h === "CUSTOM" || !d.length || d.every((y, w) => this._audioExistCache.has(m.compilePath(`audio:${h}/${c}${w + 1}.mp3`))) || e.push({
               type: "skill",
               skill: r,
               char: t,
-              urls: A.map((g, k) => this.compileVoicePath(t, d, g, h[k])),
-              lang: d
-            }));
+              urls: d.map((y, w) => this.compileVoicePath(t, h, y, f[w])),
+              lang: h
+            });
         }
         for (const r of n) {
           if (r === "CUSTOM") continue;
-          const l = this.dieTitlesOf(t), u = l.length ? l : [S], c = this.dieVoicesOf(t), A = Math.max(this.getExistingDieAudioCount(t, r), this.hasLegacyDieAudio(t, r) ? 1 : 0);
-          !i && A >= u.length || e.push({
+          const c = this.dieTitlesOf(t), u = c.length ? c : [W], l = this.dieVoicesOf(t);
+          u.every((f, h) => this._audioExistCache.has(m.compilePath(`audio:${r}/die/${t}${h + 1}.mp3`)) || h === 0 && this.hasLegacyDieAudio(t, r)) || e.push({
             type: "die",
             char: t,
-            urls: u.map((h, d) => this.compileVoicePath(t, r, h, c[d])),
+            urls: u.map((f, h) => this.compileVoicePath(t, r, f, l[h])),
             lang: r
           });
         }
@@ -1256,23 +1375,23 @@ class ai {
     L.showToast(`发现 ${t.length} 个缺失配音（${o}），开始下载...`, 5e3, "topRight", "whichWayAudioDownloadAll");
     let s = 0, a = 0, n = 0;
     const r = 4;
-    let l = 0;
+    let c = 0;
     const u = Array.from({ length: Math.min(r, t.length) }, async () => {
       for (; ; ) {
-        const A = l++;
-        if (A >= t.length) return;
-        const h = t[A], d = ++n;
-        i && i(d, t.length, `正在下载 ${h.char}${h.skill ? ` - ${h.skill}` : " 死亡配音"} [${h.lang}]`);
+        const d = c++;
+        if (d >= t.length) return;
+        const f = t[d], h = ++n;
+        i && i(h, t.length, `正在下载 ${f.char}${f.skill ? ` - ${f.skill}` : " 死亡配音"} [${f.lang}]`);
         try {
-          await this.downloadAudio(h.skill || "", h.char, h.urls, h.lang, h.type === "die"), s++;
-        } catch (g) {
-          a++, console.warn(`下载失败: ${h.char}${h.skill ? ` - ${h.skill}` : " 死亡配音"}`, g);
+          await this.downloadAudio(f.skill || "", f.char, f.urls, f.lang, f.type === "die"), s++;
+        } catch (p) {
+          a++, console.warn(`下载失败: ${f.char}${f.skill ? ` - ${f.skill}` : " 死亡配音"}`, p);
         }
       }
     });
     await Promise.all(u);
-    const c = `下载完成！成功 ${s} 个${a > 0 ? `，失败 ${a} 个` : ""}`;
-    L.showToast(c, 5e3, "topRight", "whichWayAudioDownloadAll");
+    const l = `下载完成！成功 ${s} 个${a > 0 ? `，失败 ${a} 个` : ""}`;
+    L.showToast(l, 5e3, "topRight", "whichWayAudioDownloadAll");
   }
   /**
    * 获取技能的配音语言
@@ -1288,15 +1407,15 @@ class ai {
     if (!this.inArknightChars(e))
       s = "CUSTOM";
     else {
-      const a = this.getCharacterLang(e) || _.default, n = _.custom[e];
-      n ? s = this.expandSkills(n.skills).includes(i) ? n.lang : a : s = a;
+      const a = this.getCharacterLang(e) || k.default, n = k.custom[e];
+      n ? s = this.getAudioSkills(e).includes(i) ? n.lang : a : s = a;
     }
     return this._skillLangCache.set(t, s), s;
   }
   /** inArknightChars 的记忆化包装（内部是数组 includes，逐个调用是 O(n²)） */
   inArknightChars(i) {
     let e = this._inArkCache.get(i);
-    return e === void 0 && (e = v.inArknightChars(i), this._inArkCache.set(i, e)), e;
+    return e === void 0 && (e = _.inArknightChars(i), this._inArkCache.set(i, e)), e;
   }
   /**
    * 当前正在播放的「试听」音频.
@@ -1327,9 +1446,9 @@ class ai {
       const a = t.play();
       return a && this.trackPreview(a, { skill: i, name: e }), a;
     }
-    const o = y.Audio.skill({ skill: i, player: e }).fileList;
+    const o = this.getPerCharLocalAudioFiles(i, e) || v.Audio.skill({ skill: i, player: e }).fileList;
     this.clearAudioDedupe(o);
-    const s = D.tryAudio({ audioList: o });
+    const s = S.tryAudio({ audioList: o });
     return s && this.trackPreview(s, { skill: i, name: e }), s;
   }
   /**
@@ -1341,7 +1460,7 @@ class ai {
    * 这里按引擎同一套路径归一化后把记录摘掉，只影响本扩展自己点名要播的那几条。
    */
   clearAudioDedupe(i) {
-    const e = F.skillaudio;
+    const e = z.skillaudio;
     if (!(!Array.isArray(e) || !e.length))
       for (const t of i) {
         if (typeof t != "string" || !t) continue;
@@ -1369,16 +1488,17 @@ class ai {
       const r = s.playLine(t);
       return r && this.trackPreview(r, { skill: i, name: e, line: t }), r;
     }
-    let a;
-    try {
-      a = y.Audio.skill({ skill: i, player: o || e }).fileList[t];
-    } catch (r) {
-      console.warn(`[whichWayAudio] 取技能 ${i} 的第 ${t + 1} 条配音失败：`, r);
-      return;
-    }
+    let a = this.getPerCharLocalAudioFiles(i, e)?.[t];
+    if (!a)
+      try {
+        a = v.Audio.skill({ skill: i, player: o || e }).fileList[t];
+      } catch (r) {
+        console.warn(`[whichWayAudio] 取技能 ${i} 的第 ${t + 1} 条配音失败：`, r);
+        return;
+      }
     if (!a) return;
     this.clearAudioDedupe([a]);
-    const n = D.playAudio({ path: a, addVideo: !1 });
+    const n = S.playAudio({ path: a, addVideo: !1 });
     return n && this.trackPreview(n, { skill: i, name: e, line: t }), n;
   }
   /**
@@ -1455,7 +1575,7 @@ class ai {
   expandSkills(i) {
     const e = [...i];
     for (const t of i) {
-      const o = f.skill[t];
+      const o = g.skill[t];
       if (!o) continue;
       const s = o.audio;
       if (window.whichWaySave.hasSkill(s) && e.push(this.getReferSkill(s)), o.derivation) {
@@ -1476,16 +1596,16 @@ class ai {
     if (i === void 0) throw new Error("char is undefined");
     let t = this._charLangCache.get(i);
     if (t === void 0) {
-      const o = _.custom[i];
+      const o = k.custom[i];
       if (o)
         t = o.lang;
       else {
         const s = this.getCharacterAvailableLang(i);
-        s.length ? s.includes(_.default) ? t = _.default : t = s[0] : t = "CUSTOM";
+        s.length ? s.includes(k.default) ? t = k.default : t = s[0] : t = "CUSTOM";
       }
       this._charLangCache.set(i, t);
     }
-    return e ? v.getVoiceLangTranslation(t) : t;
+    return e ? _.getVoiceLangTranslation(t) : t;
   }
   /**
    * 获取角色可用的配音语言
@@ -1493,7 +1613,7 @@ class ai {
    * @returns {string[]} 角色可用的配音语言
    */
   getCharacterAvailableLang(i) {
-    return y.character(i)?.whichWay?.arknight?.avaiableLangs || [];
+    return v.character(i)?.whichWay?.arknight?.avaiableLangs || [];
   }
   /**
    * 技能的音频是否存在（同步版本，需先 ensureAudioCache）
@@ -1567,7 +1687,7 @@ class ai {
     if (typeof i != "string" || !i) return;
     let e = i;
     e.startsWith("../") && (e = e.slice(3));
-    const t = f.assetURL || "";
+    const t = g.assetURL || "";
     return t && e.startsWith(t) && (e = e.slice(t.length)), e.startsWith("ext:") && (e = e.slice(4)), e.startsWith("extension/") && (e = e.slice(10)), e;
   }
   /**
@@ -1646,14 +1766,14 @@ class ai {
     return await this.ensureAudioCache(), this.exsitAudioSync(i, e, t);
   }
   async setCustomAudio(i, e) {
-    const t = y.character(i)?.skills || [];
-    _.custom[i] ? (_.custom[i].lang = e, _.custom[i].skills = t) : _.custom[i] = { lang: e, skills: t }, C.saveConfig("audioConfig", _), this._charLangCache.delete(i);
+    const t = v.character(i)?.skills || [];
+    k.custom[i] ? (k.custom[i].lang = e, k.custom[i].skills = t) : k.custom[i] = { lang: e, skills: t }, C.saveConfig("audioConfig", k), this._charLangCache.delete(i);
     for (const o of [...this._skillLangCache.keys()])
       o.endsWith(`|${i}`) && this._skillLangCache.delete(o);
     await this.ensureAudioCache();
-    for (const o of t)
+    for (const o of this.getAudioSkills(i))
       this.applySkillAudio(o, i);
-    this.initDieAudio(y.character(i), i);
+    this.initDieAudio(v.character(i), i);
   }
   /**
    * 初始化单个技能的音频（下载完成 / 切换配音语言后调用）
@@ -1680,7 +1800,7 @@ class ai {
   }
   /** 这个字符串是不是本扩展认识的配音标题（`AudioTitle`，或 PRTS 的 `001` 这类索引） */
   isVoiceTitle(i) {
-    const e = v.shcema.audio;
+    const e = _.shcema.audio;
     return e.name.includes(i) || e.index.includes(i);
   }
   /**
@@ -1706,16 +1826,16 @@ class ai {
    *   地址 / `false`），原样保留、本模块不接管。
    */
   normalizeDieAudio(i, e) {
-    if (Array.isArray(i) && !i.length) return { entries: [{ title: S }] };
+    if (Array.isArray(i) && !i.length) return { entries: [{ title: W }] };
     if (Array.isArray(i) && i.length === 1 && this.isExtensionDefaultDieAudio(i[0], e))
-      return { entries: [{ title: S }] };
+      return { entries: [{ title: W }] };
     if (i === !1 || typeof i == "string") return { passThrough: !0 };
     if (Array.isArray(i) && !this.isVoiceTitleList(i)) return { passThrough: !0 };
     if (i != null && typeof i != "object" && i !== !0 && typeof i != "number") return { passThrough: !0 };
     if (i == null || i === !0 || typeof i == "number")
-      return { entries: [{ title: S }] };
+      return { entries: [{ title: W }] };
     const t = this.normalizeAudio(i);
-    return !t || this.isCountOnlyAudio(t) ? { entries: [{ title: S }] } : { entries: this.expandAudioEntries(t) ?? [{ title: S }] };
+    return !t || this.isCountOnlyAudio(t) ? { entries: [{ title: W }] } : { entries: this.expandAudioEntries(t) ?? [{ title: W }] };
   }
   /** 该武将展开后的阵亡配音标题序列（与 `dieVoicesOf` 等长同序） */
   dieTitlesOf(i) {
@@ -1765,16 +1885,16 @@ class ai {
     if (!e || e === "CUSTOM") return;
     const n = this.getVoiceWordkey(i, e);
     if (!n) return;
-    const r = `ext:WhichWay/audio/${e}/die/`, l = /* @__PURE__ */ new Map(), u = (c) => {
-      const A = c ? this.applyLangVariant(c, e) : n;
-      let h = l.get(A);
-      return h || (h = v.getVoiceLines(A), l.set(A, h)), Object.keys(h).length ? h : void 0;
+    const r = `ext:WhichWay/audio/${e}/die/`, c = /* @__PURE__ */ new Map(), u = (l) => {
+      const d = l ? this.applyLangVariant(l, e) : n;
+      let f = c.get(d);
+      return f || (f = _.getVoiceLines(d), c.set(d, f)), Object.keys(f).length ? f : void 0;
     };
-    for (let c = 0; c < t; c++) {
-      const A = o[c] ?? S, d = (u(s[c]) ?? u(void 0))?.[A];
-      if (!d) continue;
-      const g = a ? `#${r}${i}:die` : `#${r}${i}${c + 1}:die`;
-      f.translate[g] === void 0 && (f.translate[g] = d);
+    for (let l = 0; l < t; l++) {
+      const d = o[l] ?? W, h = (u(s[l]) ?? u(void 0))?.[d];
+      if (!h) continue;
+      const p = a ? `#${r}${i}:die` : `#${r}${i}${l + 1}:die`;
+      g.translate[p] === void 0 && (g.translate[p] = h);
     }
   }
   /**
@@ -1796,25 +1916,25 @@ class ai {
       this._dieEntries.delete(t), i.whichWay.dieAudio instanceof V && (i.whichWay.dieAudio = void 0);
       return;
     }
-    const a = s.entries ?? [{ title: S }], n = [];
-    for (const d of a) {
-      const g = n[n.length - 1];
-      g && g.voiceId === d.voiceId ? g.titles.push(d.title) : n.push({ skinId: d.voiceId ?? "default", voiceId: d.voiceId, titles: [d.title] });
+    const a = s.entries ?? [{ title: W }], n = [];
+    for (const h of a) {
+      const p = n[n.length - 1];
+      p && p.voiceId === h.voiceId ? p.titles.push(h.title) : n.push({ skinId: h.voiceId ?? "default", voiceId: h.voiceId, titles: [h.title] });
     }
     this._dieEntries.set(t, n);
-    const r = a.map((d) => d.title), l = a.map((d) => d.voiceId), u = this.getExistingDieAudioCount(t, o), c = this.hasLegacyDieAudio(t, o), A = `ext:WhichWay/audio/${o}/die/`;
+    const r = a.map((h) => h.title), c = a.map((h) => h.voiceId), u = this.getExistingDieAudioCount(t, o), l = this.hasLegacyDieAudio(t, o), d = `ext:WhichWay/audio/${o}/die/`;
     if (u > 0) {
-      const d = Math.max(1, Math.min(u, r.length));
-      i.dieAudios = [`ext:WhichWay/audio/${o}/die:${d}`], this.mirrorDieLines(t, o, d), this.fillDieOnlineLines(t, o, d, r, l);
-    } else if (c)
-      i.dieAudios = [`${A}${t}.mp3`], this.copyLine(`#${t}:die`, `#${A}${t}:die`), this.fillDieOnlineLines(t, o, 1, r, l, !0);
+      const h = Math.max(1, Math.min(u, r.length));
+      i.dieAudios = [`ext:WhichWay/audio/${o}/die:${h}`], this.mirrorDieLines(t, o, h), this.fillDieOnlineLines(t, o, h, r, c);
+    } else if (l)
+      i.dieAudios = [`${d}${t}.mp3`], this.copyLine(`#${t}:die`, `#${d}${t}:die`), this.fillDieOnlineLines(t, o, 1, r, c, !0);
     else {
-      const d = Math.max(1, r.length);
-      i.dieAudios = [`ext:WhichWay/audio/${o}/die:${d}`], this.mirrorDieLines(t, o, d), this.fillDieOnlineLines(t, o, d, r, l);
+      const h = Math.max(1, r.length);
+      i.dieAudios = [`ext:WhichWay/audio/${o}/die:${h}`], this.mirrorDieLines(t, o, h), this.fillDieOnlineLines(t, o, h, r, c);
     }
     this._writtenDieAudios.set(t, i.dieAudios.slice());
-    const h = !!i.whichWay.dieAudio && !(i.whichWay.dieAudio instanceof V);
-    !u && !c ? !h && o !== "CUSTOM" && v.inArknightChars(t) && (i.whichWay.dieAudio = new V(i, r, l, t)) : i.whichWay.dieAudio && !h && (i.whichWay.dieAudio = void 0);
+    const f = !!i.whichWay.dieAudio && !(i.whichWay.dieAudio instanceof V);
+    !u && !l ? !f && o !== "CUSTOM" && _.inArknightChars(t) && (i.whichWay.dieAudio = new V(i, r, c, t)) : i.whichWay.dieAudio && !f && (i.whichWay.dieAudio = void 0);
   }
   /**
    * 查找引用技能的最终目标技能
@@ -1838,7 +1958,7 @@ class ai {
     if (e.has(i))
       return console.warn(`Circular reference detected at skill: ${i}`), i;
     e.add(i);
-    const o = f.skill[i];
+    const o = g.skill[i];
     if (!o || !o.audio) return t || i;
     const s = o.audio;
     return typeof s == "string" && !/^\d+$/.test(s) ? this._resolveReferSkill(s, e, i) : i;
@@ -1854,7 +1974,7 @@ class ai {
    * @returns {string} 音频路径
    */
   compileVoicePath(i, e, t, o) {
-    i = v.shcema.transfer(i, "character", "whichWayUID") || i;
+    i = _.shcema.transfer(i, "character", "whichWayUID") || i;
     let s = o ? this.prtsVoiceDir(o) : i;
     return e === "CN_TOPOLECT" ? s = `${s}_cn_topolect` : e === "ITA" && (s = `${s}_ita`), t = this.transferVoiceTitle(t), e = this.transferLang(e), `${this.resourceUrl}assets/audio/${e}/${s}/${t}.wav`;
   }
@@ -1864,7 +1984,7 @@ class ai {
    * @returns {string} 符合PRTS规范的格式
    */
   transferLang(i) {
-    return v.getVoiceLangs().includes(i) ? i === "JP" || i === "LINKAGE" ? "voice" : this.customVoiceGroup.includes(i) ? "voice_custom" : i === "CN_MANDARIN" ? "voice_cn" : `voice_${i.toLowerCase()}` : i;
+    return _.getVoiceLangs().includes(i) ? i === "JP" || i === "LINKAGE" ? "voice" : this.customVoiceGroup.includes(i) ? "voice_custom" : i === "CN_MANDARIN" ? "voice_cn" : `voice_${i.toLowerCase()}` : i;
   }
   /**
    * 将音频标题转化为符合PRTS规范的格式
@@ -1872,21 +1992,21 @@ class ai {
    * @returns {string} 符合PRTS规范的格式
    */
   transferVoiceTitle(i) {
-    if (v.shcema.audio.index.includes(i)) return i;
-    let e = v.shcema.transfer(i, "audio", "index");
+    if (_.shcema.audio.index.includes(i)) return `cn_${i}`;
+    let e = _.shcema.transfer(i, "audio", "index");
     if (e === void 0) throw new Error(`voiceTitle ${i} is not exist`);
     return `cn_${e}`;
   }
 }
-const p = new ai();
-await p.init();
+const A = new ai();
+await A.init();
 G({
   name: "whichWayAudio_dev",
   fn() {
-    window.whichWayAudio = p;
+    window.whichWayAudio = A;
   }
 });
-window.whichWay.register("audio", p);
+window.whichWay.register("audio", A);
 export {
-  p as whichWayAudio
+  A as whichWayAudio
 };

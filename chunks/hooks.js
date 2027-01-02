@@ -116,7 +116,7 @@ const r = new p(), y = {
 };
 for (const a of Object.keys(r))
   a.startsWith("on") && typeof r[a] == "function" && (y[a] = r[a].bind(r));
-const { onSetDev: g, onExtension: w, onArenaReady: u, onContent: H, onBeforeContent: d, onConfig: C, onInit: l, onBeforeInit: b, whichWayHooksApi: x, registerHookContextAt: W } = y;
+const { onSetDev: g, onExtension: w, onArenaReady: u, onPrecontent: H, onContent: d, onBeforeContent: C, onConfig: l, onInit: b, onBeforeInit: x, whichWayHooksApi: W, registerHookContextAt: $ } = y;
 g({
   name: "whichWayHooks_dev",
   fn: () => {
@@ -132,13 +132,14 @@ w({
 });
 export {
   u as onArenaReady,
-  d as onBeforeContent,
-  b as onBeforeInit,
-  C as onConfig,
-  H as onContent,
+  C as onBeforeContent,
+  x as onBeforeInit,
+  l as onConfig,
+  d as onContent,
   w as onExtension,
-  l as onInit,
+  b as onInit,
+  H as onPrecontent,
   g as onSetDev,
-  W as registerHookContextAt,
-  x as whichWayHooksApi
+  $ as registerHookContextAt,
+  W as whichWayHooksApi
 };

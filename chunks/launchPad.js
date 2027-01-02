@@ -1,9 +1,10 @@
-import { lib as h, get as Tt, game as Rt } from "noname";
-import { defineComponent as Nt, ref as f, computed as Ot, reactive as wt, onMounted as Dt, nextTick as _, onBeforeUnmount as zt, openBlock as L, createElementBlock as A, createElementVNode as c, normalizeStyle as xt, toDisplayString as $, Fragment as _t, renderList as kt, normalizeClass as Et, createApp as Yt } from "vue";
-import { _ as Ft } from "./_plugin-vue_export-helper.js";
-import { onConfig as Bt } from "./hooks.js";
-import { whichWayToast as Ht } from "./toast.js";
-const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { class: "mcb-current" }, Vt = { class: "mcb-current-info" }, jt = { class: "mcb-info-wrapper" }, Gt = { class: "mcb-detail" }, Xt = { class: "mcb-nav-wrapper" }, Zt = ["onClick"], Jt = { class: "mcb-list-wrapper" }, Qt = ["onClick"], te = { class: "mcb-list-item-name" }, Lt = 20, ee = /* @__PURE__ */ Nt({
+import { lib as h, get as Ne, game as Oe } from "noname";
+import { defineComponent as ze, ref as f, computed as De, reactive as _e, onMounted as Ye, nextTick as k, onBeforeUnmount as Fe, openBlock as A, createElementBlock as C, createElementVNode as c, normalizeStyle as ke, toDisplayString as R, Fragment as Ee, renderList as Le, normalizeClass as Ae, createApp as He } from "vue";
+import { _ as Be } from "./_plugin-vue_export-helper.js";
+import { i as Ue, g as qe } from "./modes-framework-shared.js";
+import { onConfig as Ke } from "./hooks.js";
+import { whichWayToast as Ve } from "./toast.js";
+const je = { class: "mcb-root" }, Ge = { class: "mcb-container-box" }, Xe = { class: "mcb-current" }, Ze = { class: "mcb-current-info" }, Je = { class: "mcb-info-wrapper" }, Qe = { class: "mcb-detail" }, et = { class: "mcb-nav-wrapper" }, tt = ["onClick"], nt = { class: "mcb-list-wrapper" }, st = ["onClick"], it = { class: "mcb-list-item-name" }, Ce = 20, at = /* @__PURE__ */ ze({
   __name: "ModeCarousel",
   props: {
     items: {},
@@ -11,104 +12,104 @@ const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { cl
     initialMode: {}
   },
   emits: ["pick"],
-  setup(s, { emit: e }) {
-    const a = s, y = e, m = f(0), v = f(!1), I = f(""), T = f(""), R = f(""), Q = f(""), N = f(!1), tt = f(null), O = f(null), D = f(null), et = f(null), z = f(null), nt = f(null), st = f(null), at = f(null), Mt = Ot(() => a.items[m.value] || null), Y = (t) => t ? `url("${t}")` : "none", it = (t) => new Promise((n) => setTimeout(n, t));
-    async function F(t, n, i) {
-      if (!t) return;
-      const o = n * 50;
-      t.style.setProperty("--mcb-dx", o + "px"), t.classList.add("mcb-t-out"), await it(180), t.classList.remove("mcb-t-out"), i(), await _(), t.classList.add("mcb-t-in"), await _(), t.classList.remove("mcb-t-in");
+  setup(i, { emit: s }) {
+    const n = i, y = s, u = f(0), v = f(!1), _ = f(""), N = f(""), O = f(""), te = f(""), S = f(!1), ne = f(null), z = f(null), D = f(null), se = f(null), Y = f(null), ie = f(null), ae = f(null), oe = f(null), Re = De(() => n.items[u.value] || null), F = (e) => e ? `url("${e}")` : "none", re = (e) => new Promise((t) => setTimeout(t, e));
+    async function H(e, t, a) {
+      if (!e) return;
+      const o = t * 50;
+      e.style.setProperty("--mcb-dx", o + "px"), e.classList.add("mcb-t-out"), await re(180), e.classList.remove("mcb-t-out"), a(), await k(), e.classList.add("mcb-t-in"), await k(), e.classList.remove("mcb-t-in");
     }
-    async function ot(t, n) {
-      const i = tt.value;
-      if (!i) return;
-      for (; i.children.length < 2; ) {
-        const d = document.createElement("div");
-        d.className = "mcb-stage-img mcb-stage-hidden", i.appendChild(d);
+    async function ce(e, t) {
+      const a = ne.value;
+      if (!a) return;
+      for (; a.children.length < 2; ) {
+        const m = document.createElement("div");
+        m.className = "mcb-stage-img mcb-stage-hidden", a.appendChild(m);
       }
-      const o = i.children[0], r = i.children[1], u = t === 1 ? "right bottom" : "left top", x = t === 1 ? "left top" : "right bottom";
-      for (r.classList.remove("mcb-stage-hidden"), r.style.backgroundImage = Y(n), o.style.transformOrigin = u, r.style.transformOrigin = x, o.style.transition = "none", r.style.transition = "none", o.style.transform = "scale(1)", r.style.transform = "scale(0)", o.style.opacity = "1", r.style.opacity = "1", await _(), o.style.transition = "transform .42s cubic-bezier(.6,.05,.3,1)", r.style.transition = "transform .42s cubic-bezier(.6,.05,.3,1)", o.style.transform = "scale(0)", r.style.transform = "scale(1)", await it(420), o.remove(), r.classList.remove("mcb-stage-img-active"), Q.value = n, r.style.transform = "none", r.style.transition = "none"; i.children.length < 2; ) {
-        const d = document.createElement("div");
-        d.className = "mcb-stage-img mcb-stage-hidden", i.appendChild(d);
+      const o = a.children[0], r = a.children[1], d = e === 1 ? "right bottom" : "left top", x = e === 1 ? "left top" : "right bottom";
+      for (r.classList.remove("mcb-stage-hidden"), r.style.backgroundImage = F(t), o.style.transformOrigin = d, r.style.transformOrigin = x, o.style.transition = "none", r.style.transition = "none", o.style.transform = "scale(1)", r.style.transform = "scale(0)", o.style.opacity = "1", r.style.opacity = "1", await k(), o.style.transition = "transform .42s cubic-bezier(.6,.05,.3,1)", r.style.transition = "transform .42s cubic-bezier(.6,.05,.3,1)", o.style.transform = "scale(0)", r.style.transform = "scale(1)", await re(420), o.remove(), r.classList.remove("mcb-stage-img-active"), te.value = t, r.style.transform = "none", r.style.transition = "none"; a.children.length < 2; ) {
+        const m = document.createElement("div");
+        m.className = "mcb-stage-img mcb-stage-hidden", a.appendChild(m);
       }
     }
-    const rt = /* @__PURE__ */ new Set();
-    function ct(t) {
-      if (!t || rt.has(t)) return;
-      rt.add(t);
-      const n = new Image();
-      n.decoding = "async", n.src = t, n.decode?.().catch(() => {
+    const le = /* @__PURE__ */ new Set();
+    function ue(e) {
+      if (!e || le.has(e)) return;
+      le.add(e);
+      const t = new Image();
+      t.decoding = "async", t.src = e, t.decode?.().catch(() => {
       });
     }
-    function lt(t) {
-      const n = a.items.length;
-      if (!n) return;
-      const i = (u) => a.items[(u % n + n) % n].art;
-      [t, t + 1, t - 1].forEach((u) => ct(i(u)));
-      const o = () => a.items.forEach((u) => ct(u.art)), r = window.requestIdleCallback;
+    function de(e) {
+      const t = n.items.length;
+      if (!t) return;
+      const a = (d) => n.items[(d % t + t) % t].art;
+      [e, e + 1, e - 1].forEach((d) => ue(a(d)));
+      const o = () => n.items.forEach((d) => ue(d.art)), r = window.requestIdleCallback;
       typeof r == "function" ? r(o, { timeout: 2e3 }) : setTimeout(o, 600);
     }
-    async function B(t, n) {
-      if (v.value || N.value) return;
-      const i = a.items.length;
-      if (!i) return;
-      const o = (t + i) % i, r = a.items[o];
-      v.value = !0, m.value = o, await _(), ut(), lt(o), await Promise.all([F(nt.value, n, () => I.value = r.serial), F(st.value, n, () => T.value = r.title), F(at.value, n, () => R.value = r.desc), ot(n, r.art)]), v.value = !1;
+    async function B(e, t) {
+      if (v.value || S.value) return;
+      const a = n.items.length;
+      if (!a) return;
+      const o = (e + a) % a, r = n.items[o];
+      v.value = !0, u.value = o, await k(), me(), de(o), await Promise.all([H(ie.value, t, () => _.value = r.serial), H(ae.value, t, () => N.value = r.title), H(oe.value, t, () => O.value = r.desc), ce(t, r.art)]), v.value = !1;
     }
-    function ut() {
-      const t = et.value;
-      if (!t) return;
-      const n = t.children;
-      if (!n.length) return;
-      const i = n[0].offsetWidth || 200, o = m.value, r = n.length;
-      for (let u = 0; u < r; u++) {
-        const x = n[u], d = u - o;
-        let g = d * i, l = "1", j = "auto";
-        d <= -3 ? (g = -i, l = "0", j = "none") : d >= 3 && (g = i * 3, l = "0", j = "none"), x.style.transform = `translateX(${g}px)`, x.style.opacity = l, x.style.pointerEvents = j;
+    function me() {
+      const e = se.value;
+      if (!e) return;
+      const t = e.children;
+      if (!t.length) return;
+      const a = t[0].offsetWidth || 200, o = u.value, r = t.length;
+      for (let d = 0; d < r; d++) {
+        const x = t[d], m = d - o;
+        let g = m * a, l = "1", X = "auto";
+        m <= -3 ? (g = -a, l = "0", X = "none") : m >= 3 && (g = a * 3, l = "0", X = "none"), x.style.transform = `translateX(${g}px)`, x.style.opacity = l, x.style.pointerEvents = X;
       }
-    }
-    function H() {
-      B(m.value - 1, -1);
     }
     function U() {
-      B(m.value + 1, 1);
-    }
-    function dt(t) {
-      B(t, t > m.value ? 1 : -1);
+      B(u.value - 1, -1);
     }
     function q() {
-      const t = Mt.value;
-      !t || N.value || (N.value = !0, document.querySelector(".mcb-root")?.classList.add("mcb-leave"), y("pick", t.mode));
+      B(u.value + 1, 1);
     }
-    function mt(t) {
-      t.key === "ArrowLeft" ? H() : t.key === "ArrowRight" ? U() : t.key === "Enter" && q();
+    function fe(e) {
+      B(e, e > u.value ? 1 : -1);
     }
-    const w = wt({ x: 0.5, y: 0.5 }), p = wt({ x: 0.5, y: 0.5 }), ft = (t) => t * Lt - Lt / 2;
-    function ht(t) {
-      w.x = t.clientX / window.innerWidth, w.y = t.clientY / window.innerHeight, vt();
+    function K() {
+      const e = Re.value;
+      !e || S.value || (S.value = !0, document.querySelector(".mcb-root")?.classList.add("mcb-leave"), y("pick", e.mode));
     }
-    let S = 0, K = !1;
-    function yt() {
-      const t = ft(p.x), n = ft(p.y);
-      O.value && (O.value.style.transform = `translate3d(${t}px, ${n}px, 0) rotateX(${-n}deg) rotateY(${t}deg)`), D.value && (D.value.style.transform = `translate3d(${t * 7.7}px, ${n * 3}px, 50px) rotateX(${-n}deg) rotateY(${t}deg)`);
+    function he(e) {
+      e.key === "ArrowLeft" ? U() : e.key === "ArrowRight" ? q() : e.key === "Enter" && K();
     }
-    function pt() {
-      if (p.x += (w.x - p.x) / 10, p.y += (w.y - p.y) / 10, Math.abs(w.x - p.x) < 5e-4 && Math.abs(w.y - p.y) < 5e-4) {
-        p.x = w.x, p.y = w.y, yt(), S = 0, K = !1;
+    const b = _e({ x: 0.5, y: 0.5 }), p = _e({ x: 0.5, y: 0.5 }), pe = (e) => e * Ce - Ce / 2;
+    function ye(e) {
+      b.x = e.clientX / window.innerWidth, b.y = e.clientY / window.innerHeight, we();
+    }
+    let W = 0, V = !1;
+    function ve() {
+      const e = pe(p.x), t = pe(p.y);
+      z.value && (z.value.style.transform = `translate3d(${e}px, ${t}px, 0) rotateX(${-t}deg) rotateY(${e}deg)`), D.value && (D.value.style.transform = `translate3d(${e * 7.7}px, ${t * 3}px, 50px) rotateX(${-t}deg) rotateY(${e}deg)`);
+    }
+    function ge() {
+      if (p.x += (b.x - p.x) / 10, p.y += (b.y - p.y) / 10, Math.abs(b.x - p.x) < 5e-4 && Math.abs(b.y - p.y) < 5e-4) {
+        p.x = b.x, p.y = b.y, ve(), W = 0, V = !1;
         return;
       }
-      yt(), S = requestAnimationFrame(pt);
+      ve(), W = requestAnimationFrame(ge);
     }
-    function vt() {
-      K || (K = !0, S = requestAnimationFrame(pt));
+    function we() {
+      V || (V = !0, W = requestAnimationFrame(ge));
     }
-    let gt = [], V = 0, W = null;
-    function It() {
-      const t = z.value;
-      if (!t || (W = t.getContext("2d"), !W)) return;
-      const n = Math.min(window.devicePixelRatio || 1, 2), i = () => {
-        t.width = t.clientWidth * n, t.height = t.clientHeight * n, W.setTransform(n, 0, 0, n, 0, 0);
+    let be = [], j = 0, $ = null, I = null, G = 0;
+    function Te() {
+      const e = Y.value;
+      if (!e || ($ = e.getContext("2d"), !$)) return;
+      const t = Math.min(window.devicePixelRatio || 1, 2), a = () => {
+        e.width = e.clientWidth * t, e.height = e.clientHeight * t, $.setTransform(t, 0, 0, t, 0, 0);
       };
-      i(), window.addEventListener("resize", i), gt = Array.from({ length: 40 }, () => ({
+      a(), I = a, window.addEventListener("resize", a), be = Array.from({ length: 40 }, () => ({
         x: Math.random(),
         y: Math.random(),
         r: 0.5 + Math.random() * 1.3,
@@ -118,52 +119,57 @@ const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { cl
       }));
       const o = 1e3 / 30;
       let r = 0;
-      const u = (x = 0) => {
+      const d = (x = 0) => {
         if (x - r < o) {
-          V = requestAnimationFrame(u);
+          j = requestAnimationFrame(d);
           return;
         }
         r = x;
-        const d = W, g = z.value;
-        if (d && g) {
-          d.clearRect(0, 0, g.clientWidth, g.clientHeight);
-          for (const l of gt)
-            l.x += l.vx, l.y += l.vy, l.x < -0.02 && (l.x = 1.02), l.x > 1.02 && (l.x = -0.02), l.y < -0.02 && (l.y = 1.02), l.y > 1.02 && (l.y = -0.02), d.beginPath(), d.arc(l.x * g.clientWidth, l.y * g.clientHeight, l.r, 0, Math.PI * 2), d.fillStyle = `rgba(232,196,140,${l.a})`, d.fill();
+        const m = $, g = Y.value;
+        if (m && g) {
+          m.clearRect(0, 0, g.clientWidth, g.clientHeight);
+          for (const l of be)
+            l.x += l.vx, l.y += l.vy, l.x < -0.02 && (l.x = 1.02), l.x > 1.02 && (l.x = -0.02), l.y < -0.02 && (l.y = 1.02), l.y > 1.02 && (l.y = -0.02), m.beginPath(), m.arc(l.x * g.clientWidth, l.y * g.clientHeight, l.r, 0, Math.PI * 2), m.fillStyle = `rgba(232,196,140,${l.a})`, m.fill();
         }
-        V = requestAnimationFrame(u);
+        j = requestAnimationFrame(d);
       };
-      u();
+      d();
     }
-    function bt(t) {
-      t.deltaY > 0 ? U() : t.deltaY < 0 && H();
+    function xe(e) {
+      const t = performance.now();
+      if (v.value || S.value || t - G < 250) {
+        G = t;
+        return;
+      }
+      G = t, e.deltaY > 0 ? q() : e.deltaY < 0 && U();
     }
-    return Dt(async () => {
-      if (!a.items.length) return;
-      const t = a.items.findIndex((r) => r.mode === a.initialMode), n = a.items.findIndex((r) => r.mode === "identity"), i = t >= 0 ? t : n >= 0 ? n : 0;
-      m.value = i;
-      const o = a.items[i];
-      I.value = o.serial, T.value = o.title, R.value = o.desc, Q.value = o.art, await _(), ot(1, o.art), await _(), ut(), lt(i), window.addEventListener("mousemove", ht), window.addEventListener("keydown", mt), document.addEventListener("wheel", bt, { passive: !0 }), vt(), It();
-    }), zt(() => {
-      cancelAnimationFrame(S), cancelAnimationFrame(V), window.removeEventListener("mousemove", ht), window.removeEventListener("keydown", mt), document.removeEventListener("wheel", bt);
-    }), (t, n) => (L(), A("div", Ut, [
+    return Ye(async () => {
+      if (!n.items.length) return;
+      const e = n.items.findIndex((r) => r.mode === n.initialMode), t = n.items.findIndex((r) => r.mode === "identity"), a = e >= 0 ? e : t >= 0 ? t : 0;
+      u.value = a;
+      const o = n.items[a];
+      _.value = o.serial, N.value = o.title, O.value = o.desc, te.value = o.art, await k(), ce(1, o.art), await k(), me(), de(a), window.addEventListener("mousemove", ye), window.addEventListener("keydown", he), document.addEventListener("wheel", xe, { passive: !0 }), we(), Te();
+    }), Fe(() => {
+      cancelAnimationFrame(W), cancelAnimationFrame(j), window.removeEventListener("mousemove", ye), window.removeEventListener("keydown", he), document.removeEventListener("wheel", xe), I && (window.removeEventListener("resize", I), I = null);
+    }), (e, t) => (A(), C("div", je, [
       c("canvas", {
         ref_key: "canvasEl",
-        ref: z,
+        ref: Y,
         class: "mcb-particles"
       }, null, 512),
       c("div", {
         class: "mcb-bg",
-        style: xt({ backgroundImage: s.bg ? Y(s.bg) : "none" })
+        style: ke({ backgroundImage: i.bg ? F(i.bg) : "none" })
       }, null, 4),
-      n[2] || (n[2] = c("div", { class: "mcb-logo" }, [
+      t[2] || (t[2] = c("div", { class: "mcb-logo" }, [
         c("div", { class: "mcb-logo-main" }, "明日方舟"),
         c("div", { class: "mcb-logo-sub" }, "DIRECT LINK"),
         c("div", { class: "mcb-logo-sub2" }, "A.L.L.")
       ], -1)),
       c("div", {
         class: "mcb-arrow mcb-arrow-prev",
-        onClick: H
-      }, [...n[0] || (n[0] = [
+        onClick: U
+      }, [...t[0] || (t[0] = [
         c("svg", { viewBox: "0 0 60 60" }, [
           c("path", {
             d: "M38 12 L22 30 L38 48",
@@ -175,81 +181,81 @@ const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { cl
           })
         ], -1)
       ])]),
-      c("div", qt, [
+      c("div", Ge, [
         c("div", {
           ref_key: "mediaViewEl",
-          ref: O,
+          ref: z,
           class: "mcb-media-view"
         }, [
-          c("div", Kt, [
+          c("div", Xe, [
             c("div", {
               ref_key: "stageEl",
-              ref: tt,
+              ref: ne,
               class: "mcb-stage-pic",
-              onClick: q
+              onClick: K
             }, null, 512),
             c("div", {
               ref_key: "frontEl",
               ref: D,
               class: "mcb-user-interactive"
             }, [
-              c("div", Vt, [
-                c("div", jt, [
+              c("div", Ze, [
+                c("div", Je, [
                   c("div", {
                     ref_key: "serialEl",
-                    ref: nt,
+                    ref: ie,
                     class: "mcb-serial"
-                  }, $(I.value), 513),
+                  }, R(_.value), 513),
                   c("h1", {
                     ref_key: "titleEl",
-                    ref: st,
+                    ref: ae,
                     class: "mcb-title",
-                    onClick: q
-                  }, $(T.value), 513),
-                  c("div", Gt, [
+                    onClick: K
+                  }, R(N.value), 513),
+                  c("div", Qe, [
                     c("p", {
                       ref_key: "descEl",
-                      ref: at,
+                      ref: oe,
                       class: "mcb-desc"
-                    }, $(R.value), 513)
+                    }, R(O.value), 513)
                   ])
                 ]),
-                c("div", Xt, [
-                  (L(!0), A(_t, null, kt(s.items, (i, o) => (L(), A("span", {
-                    key: "nav-" + i.mode,
-                    class: Et(["mcb-ind", { on: o === m.value }]),
-                    onClick: (r) => dt(o)
-                  }, null, 10, Zt))), 128))
+                c("div", et, [
+                  (A(!0), C(Ee, null, Le(i.items, (a, o) => (A(), C("span", {
+                    key: "nav-" + a.mode,
+                    class: Ae(["mcb-ind", { on: o === u.value }]),
+                    onClick: (r) => fe(o)
+                  }, null, 10, tt))), 128))
                 ])
               ])
             ], 512)
           ]),
-          c("div", Jt, [
+          c("div", nt, [
             c("div", {
               ref_key: "thumbRow",
-              ref: et,
+              ref: se,
               class: "mcb-list"
             }, [
-              (L(!0), A(_t, null, kt(s.items, (i, o) => (L(), A("div", {
-                key: "th-" + i.mode,
-                class: Et(["mcb-list-item", { on: o === m.value }]),
-                onClick: (r) => dt(o)
+              (A(!0), C(Ee, null, Le(i.items, (a, o) => (A(), C("div", {
+                key: "th-" + a.mode,
+                class: Ae(["mcb-list-item", { on: o === u.value }]),
+                onClick: (r) => fe(o)
               }, [
                 c("div", {
                   class: "mcb-list-item-img",
-                  style: xt({ backgroundImage: Y(i.thumb || i.art) })
+                  style: ke({ backgroundImage: F(a.thumb || a.art) })
                 }, [
-                  c("span", te, $(i.title), 1)
+                  c("span", it, R(a.title), 1)
                 ], 4)
-              ], 10, Qt))), 128))
+              ], 10, st))), 128))
             ], 512)
           ])
         ], 512)
       ]),
       c("div", {
         class: "mcb-arrow mcb-arrow-next",
-        onClick: U
-      }, [...n[1] || (n[1] = [
+        onClick: q
+      }, [...t[1] || (t[1] = [
         c("svg", { viewBox: "0 0 60 60" }, [
           c("path", {
             d: "M22 12 L38 30 L22 48",
@@ -263,7 +269,7 @@ const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { cl
       ])])
     ]));
   }
-}), ne = /* @__PURE__ */ Ft(ee, [["__scopeId", "data-v-8a0e90fa"]]), se = "ext:WhichWay/image/splash/carousel/", G = 18, ae = {
+}), ot = /* @__PURE__ */ Be(at, [["__scopeId", "data-v-27853f87"]]), rt = "ext:WhichWay/image/splash/carousel/", Z = 18, ct = {
   identity: "身份局：主公与忠臣讨伐内奸与反贼的经典对局",
   guozhan: "国战：群雄逐鹿，问鼎中原",
   boss: "身份 3v3：三人小队携手挑战高难 BOSS",
@@ -276,103 +282,103 @@ const Ut = { class: "mcb-root" }, qt = { class: "mcb-container-box" }, Kt = { cl
   connect: "联机对战：与好友线上切磋",
   single: "单人挑战：自己与 AI 的对局",
   guandu: "官渡之战：历史战役还原"
-}, ie = {};
-function Pt(s) {
-  if (!s) return "";
+}, lt = {};
+function Se(i) {
+  if (!i) return "";
   try {
-    return h.init.parseResourceAddress(s)?.href || "";
+    return h.init.parseResourceAddress(i)?.href || "";
   } catch {
     return "";
   }
 }
-function X(s) {
-  const e = (s % G + G) % G + 1;
-  return Pt(`${se}carousel_${e}.png`);
+function J(i) {
+  const s = (i % Z + Z) % Z + 1;
+  return Se(`${rt}carousel_${s}.png`);
 }
-function St(s) {
-  return Array.isArray(h.config.all.stockmode) && h.config.all.stockmode.includes(s);
+function We(i) {
+  return Array.isArray(h.config.all.stockmode) && h.config.all.stockmode.includes(i);
 }
-function oe(s, e) {
-  const a = ie[s];
-  return typeof a == "number" ? X(a - 1) : St(s) ? X(e) : Pt(h.mode[s]?.splash) || X(e);
+function ut(i, s) {
+  const n = lt[i];
+  return typeof n == "number" ? J(n - 1) : We(i) ? J(s) : Se(h.mode[i]?.splash) || J(s);
 }
-function re() {
-  return (Array.isArray(h.config.all.mode) ? h.config.all.mode : []).map((e, a) => {
-    let y = "";
+function dt() {
+  return (Array.isArray(h.config.all.mode) ? h.config.all.mode : []).filter((n) => !Ue(n)).map((n, y) => {
+    let u = "";
     try {
-      y = Tt.translation(e) || e;
+      u = Ne.translation(n) || n;
     } catch {
-      y = e;
+      u = n;
     }
-    const m = St(e), v = oe(e, a);
+    const v = We(n), _ = ut(n, y);
     return {
-      mode: e,
-      serial: String(a + 1).padStart(2, "0"),
-      title: y,
-      desc: ae[e] || (m ? "选择此模式开始游戏" : "WhichWay 提供的自定义玩法"),
-      art: v,
-      thumb: v
+      mode: n,
+      serial: String(y + 1).padStart(2, "0"),
+      title: u,
+      desc: ct[n] || qe(n)?.desc || (v ? "选择此模式开始游戏" : "WhichWay 提供的自定义玩法"),
+      art: _,
+      thumb: _
     };
-  }).filter((e) => e.art || e.thumb);
+  }).filter((n) => n.art || n.thumb);
 }
-const b = "whichway-carousel", C = "驶舰之向", E = "extension_WhichWay_launchPad", At = "WhichWay_launchpad_prevStyle", ce = "extension_WhichWay_launchpad_autoset", Wt = "style1";
-function P(s) {
+const w = "whichway-carousel", P = "驶舰之向", L = "extension_WhichWay_launchPad", Pe = "WhichWay_launchpad_prevStyle", mt = "extension_WhichWay_launchpad_autoset", $e = "style1";
+function M(i) {
   try {
-    return h.config[s];
+    return h.config[i];
   } catch {
     return;
   }
 }
-function k(s, e) {
+function E(i, s) {
   try {
-    Rt.saveConfig(s, e);
-  } catch (a) {
-    console.warn(`[launchPad] 写入配置 ${s} 失败`, a);
+    Oe.saveConfig(i, s);
+  } catch (n) {
+    console.warn(`[launchPad] 写入配置 ${i} 失败`, n);
   }
 }
-function J() {
-  return P(E) === !0;
+function ee() {
+  return M(L) === !0;
 }
-function M() {
-  const s = P("splash_style");
-  return typeof s == "string" && s ? s : "";
+function T() {
+  const i = M("splash_style");
+  return typeof i == "string" && i ? i : "";
 }
-function le() {
-  return M() === b;
+function ft() {
+  return T() === w;
 }
-function $t(s) {
-  const e = M();
-  if (s)
-    e && e !== b && k(At, e), k("splash_style", b);
-  else if (e === b) {
-    const a = P(At);
-    k("splash_style", typeof a == "string" && a && a !== b ? a : Wt);
+function Ie(i) {
+  const s = T();
+  if (i)
+    s && s !== w && E(Pe, s), E("splash_style", w);
+  else if (s === w) {
+    const n = M(Pe);
+    E("splash_style", typeof n == "string" && n && n !== w ? n : $e);
   }
-  k(E, !!s);
+  E(L, !!i);
 }
-function ue() {
-  if (typeof P(E) == "boolean") {
-    J() && M() && !le() && k(E, !1);
+function ht() {
+  if (typeof M(L) == "boolean") {
+    ee() && T() && !ft() && E(L, !1);
     return;
   }
-  const e = M();
-  P(ce) === !0 || !e || e === Wt || e === b ? $t(!0) : k(E, !1);
+  const s = T();
+  M(mt) === !0 || !s || s === $e || s === w ? Ie(!0) : E(L, !1);
 }
-const Z = "launchPad";
-let Ct = !1;
-function de() {
-  return Ct ? !1 : (ue(), Bt({
-    name: Z,
+const Q = "launchPad";
+let Me = !1;
+function pt() {
+  return Me ? !1 : (ht(), Ke({
+    name: Q,
     priority: 798,
     obj: {
-      name: Z,
+      name: Q,
       options: {
-        name: `${C}启动页`,
+        name: `${P}启动页`,
         intro: "开启后,游戏启动页默认切换为「驶舰之向」视差轮播（下次启动游戏时生效;也可在 选项→外观→启动页 中手动切换）",
-        init: J(),
-        onclick(s) {
-          $t(s), Ht.showToast(
-            s ? `[${C}] 已开启驶舰之向启动页,下次启动游戏时生效` : `[${C}] 已关闭驶舰之向启动页,已还原为之前的启动页样式`,
+        init: ee(),
+        onclick(i) {
+          Ie(i), Ve.showToast(
+            i ? `[${P}] 已开启驶舰之向启动页,下次启动游戏时生效` : `[${P}] 已关闭驶舰之向启动页,已还原为之前的启动页样式`,
             3e3,
             "topLeft",
             "configTips_launchPad"
@@ -380,80 +386,80 @@ function de() {
         }
       }
     }
-  }), Ct = !0, console.info(`[launchPad] 设置项已注册：${Z}（${E}）`), !0);
+  }), Me = !0, console.info(`[launchPad] 设置项已注册：${Q}（${L}）`), !0);
 }
-let me = !1;
-class fe {
-  id = b;
-  name = C;
+let yt = !1;
+class vt {
+  id = w;
+  name = P;
   app = null;
   /** 启动页渲染：把 node 变为全屏轮播，用户点选模式后 resolve(mode) */
-  async init(e, a) {
-    const y = re();
+  async init(s, n) {
+    const y = dt();
     if (!y.length) {
-      a(h.config.mode), e.remove();
+      n(h.config.mode), s.remove();
       return;
     }
-    e.id = "mcb-host", e.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important;background:#0c0e13!important;z-index:2147483000!important;", e.classList.add("mcb-host-root");
-    let m = "";
+    s.id = "mcb-host", s.style.cssText = "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important;background:#0c0e13!important;z-index:2147483000!important;", s.classList.add("mcb-host-root");
+    let u = "";
     try {
-      m = h.init.parseResourceAddress("ext:WhichWay/image/splash/carousel/bg.jpg").href || "";
+      u = h.init.parseResourceAddress("ext:WhichWay/image/splash/carousel/bg.jpg").href || "";
     } catch {
-      m = "";
+      u = "";
     }
-    this.app = Yt(ne, {
+    this.app = He(ot, {
       items: y,
-      bg: m,
+      bg: u,
       //默认停在上一次启动的模式：引擎在 splash 返回后就会 game.saveConfig("mode", result)
       //（见 noname/init/index.ts），所以 lib.config.mode 就是「上一次启动的模式」；
       //没有记录、或该模式已不在列表里时，由组件回落到身份模式。
       initialMode: typeof h.config.mode == "string" ? h.config.mode : "",
       onPick: (v) => {
-        this.dispose(e), a(v);
+        this.dispose(s), n(v);
       }
-    }), this.app.mount(e);
+    }), this.app.mount(s);
   }
   /** 点击进入后的清理：卸载组件、移除节点（自行管理，返回 true 告知引擎） */
-  async dispose(e) {
+  async dispose(s) {
     try {
       this.app && (this.app.unmount(), this.app = null);
     } catch {
     }
     try {
-      e.remove();
+      s.remove();
     } catch {
     }
     return !0;
   }
   /** 外观设置里的样式小预览 */
-  async preview(e) {
-    e.className = "button character", e.style.width = "200px", e.style.height = `${e.offsetWidth * 9 / 16}px`, e.style.display = "flex", e.style.flexDirection = "column", e.style.alignItems = "center", e.style.backgroundSize = "100% 100%";
+  async preview(s) {
+    s.className = "button character", s.style.width = "200px", s.style.height = `${s.offsetWidth * 9 / 16}px`, s.style.display = "flex", s.style.flexDirection = "column", s.style.alignItems = "center", s.style.backgroundSize = "100% 100%";
     try {
-      const a = h.init.parseResourceAddress("ext:WhichWay/image/splash/carousel/whichway_preview.png");
-      e.setBackgroundImage(a.href);
-    } catch (a) {
-      console.warn("[launchPad] 预览图加载失败", a);
+      const n = h.init.parseResourceAddress("ext:WhichWay/image/splash/carousel/whichway_preview.png");
+      s.setBackgroundImage(n.href);
+    } catch (n) {
+      console.warn("[launchPad] 预览图加载失败", n);
     }
   }
 }
-function be() {
+function Et() {
   try {
-    const s = h.onloadSplashes;
-    if (!Array.isArray(s)) return !1;
-    const e = s.some((a) => a.id === b);
-    return e || s.push(new fe()), me = !0, de(), console.info(
-      `[launchPad] 启动页样式已注册：${C}（${b}），设置项状态：${J() ? "开启" : "关闭"}（可在 选项→扩展→WhichWay 或 选项→外观→启动页 调整）`
-    ), !e;
-  } catch (s) {
-    return console.error("[launchPad] 启动页样式注册失败（不影响扩展本体）", s), !1;
+    const i = h.onloadSplashes;
+    if (!Array.isArray(i)) return !1;
+    const s = i.some((n) => n.id === w);
+    return s || i.push(new vt()), yt = !0, pt(), console.info(
+      `[launchPad] 启动页样式已注册：${P}（${w}），设置项状态：${ee() ? "开启" : "关闭"}（可在 选项→扩展→WhichWay 或 选项→外观→启动页 调整）`
+    ), !s;
+  } catch (i) {
+    return console.error("[launchPad] 启动页样式注册失败（不影响扩展本体）", i), !1;
   }
 }
 export {
-  b as LAUNCH_PAD_ID,
-  C as LAUNCH_PAD_NAME,
-  $t as applyLaunchPadStyle,
-  ue as ensureLaunchPadDefault,
-  le as isLaunchPadActive,
-  J as isLaunchPadEnabled,
-  be as registerLaunchPadSplash
+  w as LAUNCH_PAD_ID,
+  P as LAUNCH_PAD_NAME,
+  Ie as applyLaunchPadStyle,
+  ht as ensureLaunchPadDefault,
+  ft as isLaunchPadActive,
+  ee as isLaunchPadEnabled,
+  Et as registerLaunchPadSplash
 };
