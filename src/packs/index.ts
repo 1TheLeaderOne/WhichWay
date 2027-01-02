@@ -328,16 +328,23 @@ class WhichWayPackManager {
 	}
 
 	/**
-	 * 按名称去重（保留首次出现者）后返回模块名清单。
+	 * 返回模块名清单；同名模块（如同时存在 x.ts 与 x/index.ts）直接报错。
+	 * 这些模块是 eager glob 的静态依赖，两份都会在求值时把内容缓冲进 packHooks，
+	 * 不能靠“去重名字清单”静默忽略，必须在启动时明确暴露。
 	 * @param modules import.meta.glob 得到的「路径 → 模块」映射
 	 * @param getName 从路径推导模块名
 	 * @param accept 可选的过滤条件
 	 */
 	private pickModuleNames(modules: Record<string, unknown>, getName: (path: string) => string, accept?: (name: string, path: string) => boolean): string[] {
 		const picked = new Set<string>();
+		const byName = new Map<string, string>();
 		for (const path in modules) {
 			const name = getName(path);
 			if (accept && !accept(name, path)) continue;
+			if (byName.has(name)) {
+				throw new Error(`[WhichWayPack] 模块名重复：「${byName.get(name)}」与「${path}」都解析为 "${name}"，请删除其中一个`);
+			}
+			byName.set(name, path);
 			picked.add(name);
 		}
 		return [...picked];
