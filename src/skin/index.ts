@@ -18,6 +18,8 @@ import { adoptOwnSkins, applyAll, bindSkinSync, installSkinSync, normalize, qhly
 
 /** v1.6 清缓存的标记位（与 arkidMigrated 同一套一次性开关写法，落库为 extension_WhichWay_ 前缀） */
 const SKIN_CACHE_CLEARED_KEY = "skinCacheClearedV16";
+/** 动皮初始化钩子只需安装一次（onContent 重复触发时避免 appendHook 层层包裹） */
+let skinDycHooksInstalled = false;
 
 class WhichWaySkin {
 	/**
@@ -92,6 +94,8 @@ class WhichWaySkin {
 				if (!spineWorker.needEnable()) return;
 				let mode = whichWayUtil.config("WhichWayDynamicSkinSwitch");
 				if (mode === "sjzx") {
+					if (skinDycHooksInstalled) return;
+					skinDycHooksInstalled = true;
 					//`sjzx` 模式**不注入**动皮资产：本扩展自己渲染，注入只会让千幻重复接管同一批动皮。
 					whichWayAPIOverride.appendHook("lib.element.player.init", {
 						before(character, character2) {
@@ -145,7 +149,7 @@ class WhichWaySkin {
 		onArenaReady({
 			name: "whichWayInitPortraitDragging",
 			fn() {
-				//皮肤拖拽：玩家自助调整干员立绘/皮肤的位置与大小（仅本扩展绘制的方舟立绘可拖）。
+				//皮肤拖拽：玩家自助调整干员立绘/皮肤的位置与大小（仅开启 mixedBackground 的武将可拖）。
 				//和上面「动皮拖拽」的区别是它不锁开发模式 —— 位置设定是给玩家用的功能。
 				ui.create.system("皮肤拖拽", togglePortraitDragging, true);
 			},
@@ -308,10 +312,15 @@ class WhichWaySkin {
 	async autoUpdateSkinData(forced = false) {
 		await this.clearSkinCacheOnce();
 		if ((await whichWayFile.exsitFile("json:cache/skin.json", "file")) && forced === false) {
-			const { version, data } = await whichWayFile.readFile("json:cache/skin.json");
-			if (version === whichWayVersion.ext) {
-				this.skinData = data;
-				return;
+			try {
+				const { version, data } = await whichWayFile.readFile("json:cache/skin.json");
+				if (version === whichWayVersion.ext && data && typeof data === "object") {
+					this.skinData = data;
+					return;
+				}
+			} catch (error) {
+				//缓存被截断 / 非法 JSON：视为缓存未命中，重新扫描重建
+				console.warn("[whichWaySkin] 皮肤缓存损坏，将重新扫描重建", error);
 			}
 		}
 		await this.initSkinData();
@@ -495,7 +504,7 @@ class WhichWaySkin {
 			}
 			if (player.name2 && player.node?.avatar2) {
 				player.node.avatar2.setBackground(player.name2, "character");
-				if (allowDyc) spineWorker.updateDyc(player.name2, player);
+				if (allowDyc) spineWorker.updateDyc(player.name2, player.node.avatar2);
 			}
 		}
 	}

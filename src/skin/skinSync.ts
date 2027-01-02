@@ -132,8 +132,8 @@ export function mode(): SyncMode {
  * （`lib.config.skin = {qhly_config:'yes'}` 会被 `game.saveConfig` 写盘），
  * 而千幻被关掉之后**没有任何代码会把它拆掉**。只看配置形态的话，
  * 关掉千幻的用户会永久停留在「哨兵模式」：本体那份永远不写 ⇒
- * 走本体绘制的角色（非官方干员、本体武将、其它扩展角色）换肤后
- * 场上立绘永远不刷新（只有淌舰之向自己接管绘制的官方干员不受影响）。
+ * 走本体绘制的角色（未开启 mixedBackground 的武将、本体武将、其它扩展角色）换肤后
+ * 场上立绘永远不刷新（只有淌舰之向自己接管绘制的混合背景武将不受影响）。
  */
 export function qhlySentinelMode(): boolean {
 	if (!qhlyEnabled()) return false;
@@ -289,7 +289,8 @@ function repaint(char: string) {
 		}
 		if (player.name2 === char) {
 			player.node.avatar2?.setBackground?.(char, "character");
-			spineRef?.updateDyc?.(char, player);
+			//副将必须传 avatar2 元素，传整个 Player 会解析成主将头像
+			spineRef?.updateDyc?.(char, player.node.avatar2);
 		}
 	}
 }
