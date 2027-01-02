@@ -1,5 +1,14 @@
 <template>
-	<div class="container-CC-SJZX" :style="backgroundStyle">
+	<div
+		class="container-CC-SJZX"
+		:class="{ charCardAdjustingPreview: preview && isAdjusting }"
+		:style="backgroundStyle"
+		@pointerdown="onPreviewAdjustPointerDown"
+		@pointermove="onPreviewAdjustPointerMove"
+		@pointerup="onPreviewAdjustPointerUp"
+		@pointercancel="onPreviewAdjustPointerUp"
+		@wheel="onPreviewAdjustWheel"
+	>
 		<!-- 势力 logo（明日方舟图标反色；没有图标就显示势力文字） -->
 		<div v-if="!preview" class="camplogo-wrapper">
 			<div class="img-def" :class="{ arknightCamp: camp.useFilter }" :style="camp.logoUrl ? { backgroundImage: `url('${camp.logoUrl}')` } : null">
@@ -116,9 +125,10 @@
 			<div class="LLM-Content">技能代码由AI生成</div>
 		</div>
 
-		<!-- 立绘调整模式（F 或开发面板的预览）：整卡透明层接管拖动 / 滚轮，HUD 浮在最上方 -->
+		<!-- 游戏内按 F 的调整模式：整卡透明层接管拖动 / 滚轮，HUD 浮在最上方。
+		     开发面板的预览已经有面板工具行与读数，不渲染任何额外遮罩 / HUD，直接在根节点接收拖动与滚轮。 -->
 		<div
-			v-if="isAdjusting"
+			v-if="isAdjusting && !preview"
 			ref="adjustLayerEl"
 			class="charCardAdjustLayer"
 			@pointerdown="onAdjustPointerDown"
@@ -129,7 +139,7 @@
 			@contextmenu.prevent
 		>
 			<div class="charCardAdjustHud" @pointerdown.stop @wheel.stop>
-				<div class="charCardAdjustTitle">武将卡立绘调整 · {{ preview ? "面板预览" : "F 模式" }}</div>
+				<div class="charCardAdjustTitle">武将卡立绘调整 · F 模式</div>
 				<div class="charCardAdjustLine">{{ name }} · {{ skinName }} · {{ dycShown ? "动皮" : "静皮" }}</div>
 				<div class="charCardAdjustLine">
 					X {{ portraitPos.x.toFixed(3) }} · Y {{ portraitPos.y.toFixed(3) }} · 缩放 {{ portraitPos.scale.toFixed(2) }}×
@@ -137,7 +147,7 @@
 				<div class="charCardAdjustTip">拖动移动 · 滚轮缩放 · 方向键微调位置 · Shift+方向键大步 · +/- 缩放</div>
 				<div class="charCardAdjustButtons">
 					<button type="button" class="charCardAdjustBtn" @click.stop="resetCurrentPortrait">重置当前</button>
-					<button type="button" class="charCardAdjustBtn" @click.stop="exitAdjustMode">退出{{ preview ? "调整" : "（F）" }}</button>
+					<button type="button" class="charCardAdjustBtn" @click.stop="exitAdjustMode">退出（F）</button>
 				</div>
 			</div>
 		</div>
@@ -196,8 +206,6 @@ const props = defineProps({
 	/** 预览模式下是否处于拖拽调整状态（由面板开关控制，避免预览卡自己抢 F 键） */
 	previewAdjust: { type: Boolean, default: false },
 });
-/** 预览卡里 HUD 的「退出调整」回传给开发面板，由面板关掉拖拽开关 */
-const emit = defineEmits(["exit-adjust"]);
 
 /**
  * 武将卡背景（存 `extension_WhichWay_characterCardBackground`，值为 `<scheme>:<file>`）。
@@ -529,6 +537,24 @@ function onAdjustWheel(event) {
 	// 滚轮会连续触发几十次：这里只更新内存并交给 300ms 防抖合并落盘，退出 / 卸载时再 flush
 }
 
+/** 面板预览没有独立遮罩，直接在整卡根节点处理拖动 / 捏合；右键等其它事件照常冒泡给面板 */
+function onPreviewAdjustPointerDown(event) {
+	if (!props.preview || !isAdjusting.value) return;
+	onAdjustPointerDown(event);
+}
+function onPreviewAdjustPointerMove(event) {
+	if (!props.preview || !isAdjusting.value) return;
+	onAdjustPointerMove(event);
+}
+function onPreviewAdjustPointerUp(event) {
+	if (!props.preview || !isAdjusting.value) return;
+	onAdjustPointerUp(event);
+}
+function onPreviewAdjustWheel(event) {
+	if (!props.preview || !isAdjusting.value) return;
+	onAdjustWheel(event);
+}
+
 /** 重置当前干员 + 皮肤的立绘设定为默认（0,0,1），同时删掉存档条目 */
 function resetCurrentPortrait() {
 	const existed = resetCharCardPos(props.name, skinName.value);
@@ -536,15 +562,10 @@ function resetCurrentPortrait() {
 	whichWayToast.showToast(existed ? `[驶舰之向] 已重置 ${skinName.value} 的立绘调整` : "[驶舰之向] 当前立绘已是默认位置 / 大小", 2000);
 }
 
-/** 退出调整：普通卡关掉 F 模式；预览卡通知面板把拖拽开关关掉 */
+/** 退出游戏内 F 调整模式（预览卡的调整由开发面板开关直接控制） */
 function exitAdjustMode() {
 	adjustPointers.clear();
 	adjustPinchDistance = 0;
-	if (props.preview) {
-		flushCharCardPos();
-		emit("exit-adjust");
-		return;
-	}
 	if (!adjustMode.value) return;
 	adjustMode.value = false;
 	flushCharCardPos();
@@ -1355,7 +1376,14 @@ const LLM_icon = computed(() => {
 	z-index: 1;
 }
 
-/* ============================ 立绘调整覆盖层 ============================ */
+/* 面板预览调整中：不渲染覆盖层 / HUD，只给整卡一个可拖动光标并禁用触摸滚动 */
+.container-CC-SJZX.charCardAdjustingPreview {
+	cursor: move;
+	touch-action: none;
+	user-select: none;
+}
+
+/* ============================ 立绘调整覆盖层（游戏内 F 模式） ============================ */
 /* 按 F（或开发面板开启拖拽）后整张卡面由透明层接管指针；HUD 在最上层显示读数与重置/退出按钮。
    引擎全局给 div 设了 inline-block / absolute / transition all，所以每层都显式钉住布局与过渡。 */
 .charCardAdjustLayer {

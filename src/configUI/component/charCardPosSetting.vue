@@ -72,7 +72,6 @@
 						:preview-skin="currentSkin"
 						:preview-dynamic="previewDynamic"
 						:preview-adjust="dragOn"
-						@exit-adjust="dragOn = false"
 					/>
 					<div v-else class="previewEmpty">未选择干员</div>
 				</div>
@@ -91,7 +90,7 @@
 						设定按「干员 + 皮肤名」存进 json/charCardPos.json（静皮与同名动皮共用一条），拖动 / 松手即落盘。
 					</div>
 					<div class="sideTip">
-						X / Y 是相对立绘框宽高的比例；缩放范围 0.20× ~ 5.00×。开启拖拽后在预览上拖动改位置、滚轮缩放，方向键微调、Shift+方向键大步、+/- 缩放；HUD 或面板的「重置当前」回到默认。
+						X / Y 是相对立绘框宽高的比例；缩放范围 0.20× ~ 5.00×。开启拖拽后在预览上拖动改位置、滚轮缩放；面板的「重置当前」回到默认。
 					</div>
 				</div>
 			</div>
@@ -289,9 +288,8 @@ function nextSkinOrChar() {
 	nextChar();
 }
 
-/** 右键切下一个皮肤，皮肤已轮完则换下一名干员；拖拽调整中右键用于取消指针动作，不切换 */
+/** 右键切下一个皮肤，皮肤已轮完则换下一名干员；拖拽调整中也始终可用 */
 function onStageContextMenu() {
-	if (dragOn.value) return;
 	nextSkinOrChar();
 }
 
