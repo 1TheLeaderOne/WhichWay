@@ -55,44 +55,61 @@
 						:class="{ derivationWindow: displayMode === 'window' }"
 						:style="derivationWindowStyle(item, 'skill')"
 						@pointerdown="bringDerivationWindowToFront(item, 'skill')"
+						@touchstart="onWindowTouchStart($event, item, 'skill')"
+						@touchmove="onWindowTouchMove($event, item, 'skill')"
+						@touchend="onWindowTouchEnd($event, item, 'skill')"
+						@touchcancel="onWindowTouchEnd($event, item, 'skill')"
 					>
-						<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'skill')">
-							<span class="derivationWindowTitle">{{ item.label }} · 衍生技能</span>
-							<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'skill')">×</span>
-						</div>
-						<div v-for="d in item.derivations" :key="d.id" class="derivationItem">
-							<div class="headWrapper">
-								<div class="dskillname">{{ d.label }}</div>
-								<!-- 附属技能有自己的 audio（如 reed2 的 newminghuomrfz），
-								     试听与台词都必须走 d.id，不能借用父技能的 -->
-								<div class="audioBtn" :class="{ audioBtnPlaying: isSkillPlaying(d.id) }" @click="toggleAudio(d.id)"></div>
-								<div class="lineBtn lineBtnSmall" :class="{ lineBtnOpened: d.showLines }" @click="toggleLines(d)"></div>
-								<div
-									v-if="d.frequent !== undefined"
-									class="autoSkill"
-									:class="d.auto ? 'autoSkillOpened' : 'autoSkillClosed'"
-									@click="toggleAuto(d)"
-								>
-									自动发动
-								</div>
+						<!-- 滚动层与窗口外层分开：外层的边角缩放手柄必须固定在窗口边缘，
+						     不能跟着内容一起滚走；内层单独负责滚动，标题栏 sticky 也还在它里面 -->
+						<div class="derivationScroll">
+							<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'skill')">
+								<span class="derivationWindowTitle">{{ item.label }} · 衍生技能</span>
+								<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'skill')">×</span>
 							</div>
-							<div class="derivationInfo" v-html="d.info"></div>
-	
-							<!-- 附属技能的台词：显示在它自己的条目里，不混进父技能 -->
-							<div v-show="d.showLines" class="derivationLineBox">
-								<div v-if="!d.audioEntries.length" class="lineItem lineEmpty">无台词</div>
-								<div v-for="entry in d.audioEntries" :key="entry.index" class="lineItem">
+							<div v-for="d in item.derivations" :key="d.id" class="derivationItem">
+								<div class="headWrapper">
+									<div class="dskillname">{{ d.label }}</div>
+									<!-- 附属技能有自己的 audio（如 reed2 的 newminghuomrfz），
+									     试听与台词都必须走 d.id，不能借用父技能的 -->
+									<div class="audioBtn" :class="{ audioBtnPlaying: isSkillPlaying(d.id) }" @click="toggleAudio(d.id)"></div>
+									<div class="lineBtn lineBtnSmall" :class="{ lineBtnOpened: d.showLines }" @click="toggleLines(d)"></div>
 									<div
-										class="linePlayBtn"
-										:class="{ linePlayBtnPlaying: isLinePlaying(d.id, entry.index) }"
-										@click="toggleLine(d.id, entry.index)"
-									></div>
-									<span v-if="d.audioEntries.length > 1" class="lineIndex">{{ entry.index + 1 }}.</span>
-									<span v-if="entry.text" class="lineText" v-html="entry.text"></span>
-									<span v-else class="lineText lineEmptyText">无台词</span>
+										v-if="d.frequent !== undefined"
+										class="autoSkill"
+										:class="d.auto ? 'autoSkillOpened' : 'autoSkillClosed'"
+										@click="toggleAuto(d)"
+									>
+										自动发动
+									</div>
+								</div>
+								<div class="derivationInfo" v-html="d.info"></div>
+
+								<!-- 附属技能的台词：显示在它自己的条目里，不混进父技能 -->
+								<div v-show="d.showLines" class="derivationLineBox">
+									<div v-if="!d.audioEntries.length" class="lineItem lineEmpty">无台词</div>
+									<div v-for="entry in d.audioEntries" :key="entry.index" class="lineItem">
+										<div
+											class="linePlayBtn"
+											:class="{ linePlayBtnPlaying: isLinePlaying(d.id, entry.index) }"
+											@click="toggleLine(d.id, entry.index)"
+										></div>
+										<span v-if="d.audioEntries.length > 1" class="lineIndex">{{ entry.index + 1 }}.</span>
+										<span v-if="entry.text" class="lineText" v-html="entry.text"></span>
+										<span v-else class="lineText lineEmptyText">无台词</span>
+									</div>
 								</div>
 							</div>
 						</div>
+						<template v-if="displayMode === 'window'">
+							<div
+								v-for="dir in RESIZE_HANDLES"
+								:key="dir"
+								class="derivationResizeHandle"
+								:class="'derivationResize-' + dir"
+								@pointerdown.stop.prevent="startWindowResize($event, item, 'skill', dir)"
+							></div>
+						</template>
 					</div>
 				</Teleport>
 			</div>
@@ -112,18 +129,33 @@
 						:class="{ derivationWindow: displayMode === 'window', derivationWindowCard: displayMode === 'window' }"
 						:style="derivationWindowStyle(item, 'card')"
 						@pointerdown="bringDerivationWindowToFront(item, 'card')"
+						@touchstart="onWindowTouchStart($event, item, 'card')"
+						@touchmove="onWindowTouchMove($event, item, 'card')"
+						@touchend="onWindowTouchEnd($event, item, 'card')"
+						@touchcancel="onWindowTouchEnd($event, item, 'card')"
 					>
-						<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'card')">
-							<span class="derivationWindowTitle">{{ item.label }} · 衍生卡牌</span>
-							<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'card')">×</span>
-						</div>
-						<div v-for="c in item.cards" :key="c.id" class="derivationCardItem">
-							<div class="derivationCards buttons" :ref="el => setCardHost(item.id + '|' + c.id, el)"></div>
-							<div class="cardText">
-								<div class="cardName">{{ c.label }}</div>
-								<div class="derivationInfo" v-html="c.info"></div>
+						<div class="derivationScroll">
+							<div v-if="displayMode === 'window'" class="derivationWindowBar" @pointerdown="startWindowDrag($event, item, 'card')">
+								<span class="derivationWindowTitle">{{ item.label }} · 衍生卡牌</span>
+								<span class="derivationWindowClose" title="关闭" @click.stop="closeDerivationWindow(item, 'card')">×</span>
+							</div>
+							<div v-for="c in item.cards" :key="c.id" class="derivationCardItem">
+								<div class="derivationCards buttons" :ref="el => setCardHost(item.id + '|' + c.id, el)"></div>
+								<div class="cardText">
+									<div class="cardName">{{ c.label }}</div>
+									<div class="derivationInfo" v-html="c.info"></div>
+								</div>
 							</div>
 						</div>
+						<template v-if="displayMode === 'window'">
+							<div
+								v-for="dir in RESIZE_HANDLES"
+								:key="dir"
+								class="derivationResizeHandle"
+								:class="'derivationResize-' + dir"
+								@pointerdown.stop.prevent="startWindowResize($event, item, 'card', dir)"
+							></div>
+						</template>
 					</div>
 				</Teleport>
 			</div>
@@ -261,6 +293,8 @@ const setWindowHost = (key, el) => {
  * 组件卸载（关武将卡 / 切面板）时窗口随组件的 DOM 一起销毁，不会留下孤儿节点。
  */
 const DERIVATION_WINDOW_WIDTH = 380;
+/** 自由缩放后的最小 / 最大尺寸约束（最大尺寸随视口实时计算，不写死） */
+const DERIVATION_WINDOW_MIN_WIDTH = 220;
 /** 窗口右边缘相对标题左边缘的间距 */
 const DERIVATION_WINDOW_GAP = 12;
 /** 浮窗离视口边缘的最小距离 */
@@ -273,12 +307,21 @@ const DERIVATION_WINDOW_Z_BASE = 100;
 let derivationWindowZ = 0;
 /** 正在进行的拖拽的收尾函数；卸载时用它拆掉挂在 window 上的监听 */
 let stopWindowDrag = null;
+/** 正在进行的边缘缩放的收尾函数 */
+let stopWindowResize = null;
+/** 移动端双指捏合的状态；一次只允许捏合一个窗口 */
+let activePinch = null;
+/** 桌面端八向缩放手柄（边 + 角） */
+const RESIZE_HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
 /** 浮窗最小可用高度：拖动到视口底部时也不至于被压成一条线 */
 const DERIVATION_WINDOW_MIN_HEIGHT = 120;
 
-/** 每个「衍生技能 / 衍生卡牌」区各一份浮窗状态：是否打开、fixed 坐标、层叠顺序、高度上限 */
-const createDerivationWindowState = () => ({ open: false, left: 0, top: 0, z: 0, maxHeight: 0 });
+/**
+ * 每个「衍生技能 / 衍生卡牌」区各一份浮窗状态：是否打开、fixed 坐标、层叠顺序、高度上限，
+ * 以及用户自由缩放后的宽高（0 表示还没缩放过，沿用 CSS 的默认尺寸 / 自适应高度）。
+ */
+const createDerivationWindowState = () => ({ open: false, left: 0, top: 0, z: 0, maxHeight: 0, width: 0, height: 0 });
 
 /** 视口尺寸：取 documentElement 的 client 尺寸，比 innerWidth / innerHeight 更贴近真实可视区 */
 const viewportSize = () => ({
@@ -463,8 +506,12 @@ async function toggleDerivationWindow(item, kind, titleEl) {
 	//记下标题元素：Teleport 后窗口不在 .derivationBox 里了，视口 resize 重排时只能靠它定位
 	setWindowTitle(`${item.id}|${kind}`, titleEl);
 	const viewport = viewportSize();
-	//窗口宽度有 CSS 上限（min(380px, 100vw - 16px)），先用同样的估算值摆一个初值，避免第一帧闪到别处
-	const estimatedWidth = Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
+	//窗口宽度有 CSS 上限（min(380px, 100vw - 16px)），先用同样的估算值摆一个初值，避免第一帧闪到别处；
+	//已经手动缩放过则沿用上次的宽度
+	const estimatedWidth = Math.min(
+		state.width > 0 ? state.width : DERIVATION_WINDOW_WIDTH,
+		viewport.width - DERIVATION_WINDOW_MARGIN * 2,
+	);
 	state.left = rect ? rect.left - estimatedWidth - DERIVATION_WINDOW_GAP : DERIVATION_WINDOW_MARGIN;
 	state.top = rect ? rect.top : DERIVATION_WINDOW_MARGIN;
 	//上一次打开时按旧位置算过的高度上限要清掉，否则这次会先被压矮再量高度
@@ -493,9 +540,16 @@ function placeDerivationWindow(item, kind, titleEl) {
 	const anchor = title?.isConnected ? title.getBoundingClientRect() : null;
 	if (!anchor) return;
 	const viewport = viewportSize();
+	//手动缩放过的尺寸也不能超出当前视口（旋转屏幕 / 缩小浏览器窗口后重新摆位）
+	const maxWidth = Math.max(1, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
+	const minWidth = Math.min(DERIVATION_WINDOW_MIN_WIDTH, maxWidth);
+	const maxAllowedHeight = Math.max(1, viewport.height - DERIVATION_WINDOW_MARGIN * 2);
+	const minAllowedHeight = Math.min(DERIVATION_WINDOW_MIN_HEIGHT, maxAllowedHeight);
+	if (state.width > 0) state.width = clamp(state.width, minWidth, maxWidth);
+	if (state.height > 0) state.height = clamp(state.height, minAllowedHeight, maxAllowedHeight);
 	const rect = el.getBoundingClientRect();
-	const width = rect.width || Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
-	const height = rect.height || 0;
+	const width = state.width > 0 ? state.width : rect.width || Math.min(DERIVATION_WINDOW_WIDTH, viewport.width - DERIVATION_WINDOW_MARGIN * 2);
+	const height = state.height > 0 ? state.height : rect.height || 0;
 	//横向：右边缘贴标题左边缘；纵向：尽量与标题顶对齐 —— 两边都夹回视口
 	state.left = clamp(anchor.left - width - DERIVATION_WINDOW_GAP, DERIVATION_WINDOW_MARGIN, viewport.width - width - DERIVATION_WINDOW_MARGIN);
 	state.top = clamp(anchor.top, DERIVATION_WINDOW_MARGIN, viewport.height - height - DERIVATION_WINDOW_MARGIN);
@@ -514,6 +568,7 @@ function reflowDerivationWindows() {
 }
 
 function closeDerivationWindow(item, kind) {
+	if (activePinch?.key === `${item.id}|${kind}`) activePinch = null;
 	item.windows[kind].open = false;
 }
 
@@ -532,6 +587,9 @@ function derivationWindowStyle(item, kind) {
 		left: `${state.left}px`,
 		top: `${state.top}px`,
 		zIndex: String(state.z),
+		//自由缩放后宽高变成显式值；未缩放过时仍是 undefined，交给 CSS 的自适应尺寸
+		width: state.width > 0 ? `${state.width}px` : undefined,
+		height: state.height > 0 ? `${state.height}px` : undefined,
 		//打开后由 placeDerivationWindow 按剩余视口高度兜底；0 表示还没算过，交给 CSS 的 max-height
 		maxHeight: state.maxHeight > 0 ? `${state.maxHeight}px` : undefined,
 	};
@@ -544,13 +602,15 @@ function derivationWindowStyle(item, kind) {
  * 指针拖出窗口、甚至拖出武将卡都还能继续跟手，松手（pointerup / pointercancel）立即拆卸。
  */
 function startWindowDrag(event, item, kind) {
-	if (event.button !== 0) return;
+	if (event.button !== 0 || event.isPrimary === false) return;
 	const state = item.windows[kind];
 	if (!state.open) return;
 	//关闭按钮在标题栏里：点它不应该变成一次拖拽
 	if (event.target?.closest?.(".derivationWindowClose")) return;
 	event.preventDefault();
 	event.stopPropagation();
+	stopWindowResize?.();
+	activePinch = null;
 	bringDerivationWindowToFront(item, kind);
 	const viewport = viewportSize();
 	//拖拽夹边用窗口的实际宽度，而不是硬编码的 380（CSS 里宽度会随视口缩到 100vw - 16px）
@@ -562,7 +622,10 @@ function startWindowDrag(event, item, kind) {
 	const onMove = moveEvent => {
 		//横向允许拖出左边缘一部分（宽窗口在小屏上也能读），但必须留一截在视口里
 		state.left = clamp(originLeft + (moveEvent.clientX - startX), DERIVATION_WINDOW_MIN_VISIBLE - width, viewport.width - DERIVATION_WINDOW_MIN_VISIBLE);
-		state.top = clamp(originTop + (moveEvent.clientY - startY), 0, viewport.height - DERIVATION_WINDOW_TITLE_KEEP);
+		//手动指定过高度的窗口保持底边不出屏，避免拖动时被 max-height 压扁；
+		//自适应高度的窗口沿用「至少露出标题栏」，剩余可视高度由 maxHeight 限制、内容内部滚动
+		const maxTop = state.height > 0 ? Math.max(0, viewport.height - state.height - DERIVATION_WINDOW_MARGIN) : viewport.height - DERIVATION_WINDOW_TITLE_KEEP;
+		state.top = clamp(originTop + (moveEvent.clientY - startY), 0, maxTop);
 		//拖得越低可用的高度越小：窗口始终不越过视口底部，超出部分交给内部滚动
 		state.maxHeight = Math.max(DERIVATION_WINDOW_MIN_HEIGHT, viewport.height - state.top - DERIVATION_WINDOW_MARGIN);
 	};
@@ -581,6 +644,184 @@ function startWindowDrag(event, item, kind) {
 }
 
 /**
+ * 桌面端：从浮窗的边缘 / 角落拖拽缩放。
+ *
+ * 和拖动标题栏一样用 pointer 事件并监听 window，指针拖出窗口后仍能跟手；
+ * 开始缩放时先把当前的**真实尺寸**固化成显式宽高（此前宽高为 0，沿用 CSS 自适应），
+ * 这样第一下移动不会因为从 0 起算而跳变。
+ */
+function startWindowResize(event, item, kind, dir) {
+	if (event.isPrimary === false) return;
+	if (event.pointerType === "mouse" && event.button !== 0) return;
+	const state = item.windows[kind];
+	if (!state.open) return;
+	const el = windowHosts.get(`${item.id}|${kind}`);
+	if (!el) return;
+	event.preventDefault();
+	event.stopPropagation();
+	bringDerivationWindowToFront(item, kind);
+	stopWindowDrag?.();
+	stopWindowResize?.();
+	activePinch = null;
+	const rect = el.getBoundingClientRect();
+	state.left = rect.left;
+	state.top = rect.top;
+	state.width = rect.width;
+	state.height = rect.height;
+	const start = {
+		left: rect.left,
+		top: rect.top,
+		width: rect.width,
+		height: rect.height,
+	};
+	const startX = event.clientX;
+	const startY = event.clientY;
+	const pointerId = event.pointerId;
+	const onMove = moveEvent => {
+		if (moveEvent.pointerId !== pointerId) return;
+		applyWindowResize(state, start, moveEvent.clientX - startX, moveEvent.clientY - startY, dir);
+	};
+	const onEnd = endEvent => {
+		if (endEvent && endEvent.pointerId !== undefined && endEvent.pointerId !== pointerId) return;
+		window.removeEventListener("pointermove", onMove);
+		window.removeEventListener("pointerup", onEnd);
+		window.removeEventListener("pointercancel", onEnd);
+		if (stopWindowResize === onEnd) stopWindowResize = null;
+	};
+	stopWindowResize = onEnd;
+	window.addEventListener("pointermove", onMove);
+	window.addEventListener("pointerup", onEnd);
+	window.addEventListener("pointercancel", onEnd);
+}
+
+/**
+ * 按拖拽方向把位移换算成新的窗口矩形。
+ * 拖哪条边就固定对边；先把尺寸夹进 [最小尺寸, 视口可用空间]，再让左 / 上边跟着修正，
+ * 保证窗口既不会被缩成一条线，也不会被拖出视口之外。
+ */
+function applyWindowResize(state, start, dx, dy, dir) {
+	const viewport = viewportSize();
+	const margin = DERIVATION_WINDOW_MARGIN;
+	const maxWidth = Math.max(1, viewport.width - margin * 2);
+	const maxHeight = Math.max(1, viewport.height - margin * 2);
+	//无论初始内容多矮，缩放下限都固定为最小宽高（视口比它还小时才跟着视口缩小）
+	const minWidth = Math.min(DERIVATION_WINDOW_MIN_WIDTH, maxWidth);
+	const minHeight = Math.min(DERIVATION_WINDOW_MIN_HEIGHT, maxHeight);
+	let left = start.left;
+	let top = start.top;
+	let width = start.width;
+	let height = start.height;
+
+	if (dir.includes("e")) {
+		const limit = Math.max(minWidth, Math.min(maxWidth, viewport.width - margin - left));
+		width = clamp(start.width + dx, minWidth, limit);
+	} else if (dir.includes("w")) {
+		const right = start.left + start.width;
+		const minLeft = Math.max(margin, right - maxWidth);
+		const maxLeft = Math.max(minLeft, right - minWidth);
+		left = clamp(start.left + dx, minLeft, maxLeft);
+		width = clamp(right - left, minWidth, maxWidth);
+		left = right - width;
+	}
+
+	if (dir.includes("s")) {
+		const limit = Math.max(minHeight, Math.min(maxHeight, viewport.height - margin - top));
+		height = clamp(start.height + dy, minHeight, limit);
+	} else if (dir.includes("n")) {
+		const bottom = start.top + start.height;
+		const minTop = Math.max(margin, bottom - maxHeight);
+		const maxTop = Math.max(minTop, bottom - minHeight);
+		top = clamp(start.top + dy, minTop, maxTop);
+		height = clamp(bottom - top, minHeight, maxHeight);
+		top = bottom - height;
+	}
+
+	state.left = left;
+	state.top = top;
+	state.width = width;
+	state.height = height;
+	state.maxHeight = Math.max(height, viewport.height - top - margin);
+}
+
+/** 两指之间的距离 */
+const touchDistance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+/**
+ * 移动端：双指捏合缩放浮窗。
+ *
+ * 用 touch 事件而不是 pointer：只有两指同时按在窗口上才进入缩放，单指仍然可以正常
+ * 滚动内容 / 拖动标题栏；进入缩放后接管手势（preventDefault 掉浏览器的页面缩放）。
+ * 第二根手指落下的瞬间会取消可能正在进行的标题栏拖动，避免一边拖一边缩。
+ */
+function onWindowTouchStart(event, item, kind) {
+	if (event.touches.length < 2) return;
+	const state = item.windows[kind];
+	if (!state.open) return;
+	const el = windowHosts.get(`${item.id}|${kind}`);
+	if (!el) return;
+	const [first, second] = event.touches;
+	const distance = touchDistance(first, second);
+	if (!(distance > 0)) return;
+	const rect = el.getBoundingClientRect();
+	const viewport = viewportSize();
+	stopWindowDrag?.();
+	stopWindowResize?.();
+	//把当前真实尺寸固化为显式宽高，捏合过程中按比例缩放
+	state.width = rect.width;
+	state.height = rect.height;
+	state.left = rect.left;
+	state.top = rect.top;
+	state.maxHeight = Math.max(state.height, viewport.height - state.top - DERIVATION_WINDOW_MARGIN);
+	activePinch = {
+		key: `${item.id}|${kind}`,
+		state,
+		startDistance: distance,
+		startWidth: rect.width,
+		startHeight: rect.height,
+		startLeft: rect.left,
+		startTop: rect.top,
+	};
+	bringDerivationWindowToFront(item, kind);
+	if (event.cancelable) event.preventDefault();
+}
+
+function onWindowTouchMove(event, item, kind) {
+	if (!activePinch || activePinch.key !== `${item.id}|${kind}`) return;
+	if (event.touches.length < 2) {
+		activePinch = null;
+		return;
+	}
+	if (event.cancelable) event.preventDefault();
+	const [first, second] = event.touches;
+	const distance = touchDistance(first, second);
+	if (!(distance > 0)) return;
+	const { state, startDistance, startWidth, startHeight, startLeft, startTop } = activePinch;
+	const factor = distance / startDistance;
+	const viewport = viewportSize();
+	const margin = DERIVATION_WINDOW_MARGIN;
+	const maxWidth = Math.max(1, viewport.width - margin * 2);
+	const maxHeight = Math.max(1, viewport.height - margin * 2);
+	const minWidth = Math.min(DERIVATION_WINDOW_MIN_WIDTH, maxWidth);
+	const minHeight = Math.min(DERIVATION_WINDOW_MIN_HEIGHT, maxHeight);
+	const width = clamp(startWidth * factor, minWidth, maxWidth);
+	const height = clamp(startHeight * factor, minHeight, maxHeight);
+	//以窗口中心为缩放锚点，再夹回视口，两个方向按同一比例放大 / 缩小
+	const centerX = startLeft + startWidth / 2;
+	const centerY = startTop + startHeight / 2;
+	state.width = width;
+	state.height = height;
+	state.left = clamp(centerX - width / 2, margin, Math.max(margin, viewport.width - width - margin));
+	state.top = clamp(centerY - height / 2, margin, Math.max(margin, viewport.height - height - margin));
+	state.maxHeight = Math.max(height, viewport.height - state.top - margin);
+}
+
+function onWindowTouchEnd(event) {
+	if (!activePinch) return;
+	//还有两指及以上（比如三指时抬起一根）继续当前缩放；不足两指则结束
+	if (!event.touches || event.touches.length < 2) activePinch = null;
+}
+
+/**
  * 收起全部浮窗（关武将卡 / 切面板时调用）。
  *
  * 浮窗是 SkillPanel 自己的 DOM（`position: fixed`，没有挂到 body 上），组件卸载时 Vue 会连带销毁；
@@ -589,6 +830,9 @@ function startWindowDrag(event, item, kind) {
 function closeAllDerivationWindows() {
 	stopWindowDrag?.();
 	stopWindowDrag = null;
+	stopWindowResize?.();
+	stopWindowResize = null;
+	activePinch = null;
 	for (const item of skillItems.value) {
 		if (!item.windows) continue;
 		item.windows.skill.open = false;
@@ -683,7 +927,8 @@ onBeforeUnmount(() => {
 	offPreviewChange?.();
 	offPreviewChange = null;
 	//面板关掉就没人能再点「停止」了，顺手把还在响的试听停掉（避免离开界面后声音一直循环）
-	whichWayAudio.stopPreviewAudio();
+	const previewTarget = whichWayAudio.getPreviewTarget();
+	if (previewTarget?.name === props.name) whichWayAudio.stopPreviewAudio();
 });
 
 onUnmounted(() => {
@@ -882,6 +1127,15 @@ onUnmounted(() => {
 	width: 100%;
 }
 
+/* 引擎全局 `div{display:inline-block;position:absolute}` 会命中所有 div，
+   滚动包装层必须显式声明为普通文档流块，否则内嵌高度塌陷、浮窗内无法滚动。 */
+.derivationScroll {
+	position: relative;
+	display: block;
+	width: 100%;
+	transition: none;
+}
+
 .derivationItem {
 	position: relative;
 	width: 100%;
@@ -901,7 +1155,7 @@ onUnmounted(() => {
 .derivationItem > .headWrapper > .dskillname {
 	position: relative;
 	font-size: 24px;
-	color: blue;
+	color: #dca0a0;
 	background: linear-gradient(90deg, #70000d, #d01eb0);
 	border-radius: 20px;
 	padding-left: 8px;
@@ -969,7 +1223,10 @@ onUnmounted(() => {
 	display: flex;
 	flex-direction: column;
 	width: min(380px, calc(100vw - 16px));
-	/* 高度上限同时兜住「视口比 70vh 还矮」的极端情况，保证窗口本身不会高过屏幕 */
+	/* 初始就保留可用的最小宽高，避免内容很少的窗口扁成一条；极窄 / 极矮视口下随视口收缩 */
+	min-width: min(220px, calc(100vw - 16px));
+	min-height: min(120px, 70vh, calc(100vh - 16px));
+	/* 高度上限兜住「视口比 70vh 还矮」的极端情况；手动缩放后由内联宽高 + maxHeight 接管 */
 	max-height: min(70vh, calc(100vh - 16px));
 	padding: 0 10px 8px;
 	box-sizing: border-box;
@@ -978,10 +1235,22 @@ onUnmounted(() => {
 	border-left: 3px solid rgba(206, 191, 40, 0.9);
 	border-radius: 6px;
 	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-	overflow-x: hidden;
-	overflow-y: auto;
+	/* 窗口外层不滚动：滚动交给里面的 .derivationScroll，边角缩放手柄才能固定在窗口边缘 */
+	overflow: hidden;
 	/* 引擎给所有 div 写了 transition: all .5s：不关掉的话拖动会整块「追」着指针滑 */
 	transition: none;
+}
+
+/* 滚动层：窗口内部真正滚动的内容区。与外层分开后，标题栏 sticky 仍留在滚动层顶部，
+   而缩放手柄位于外层、不会随内容滚走。 */
+.derivationBody.derivationWindow > .derivationScroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	/* 单指纵向滚动留给内容，禁用浏览器页面缩放 / 横向手势，双指捏合交给脚本处理 */
+	touch-action: pan-y;
 }
 
 /* 衍生卡牌窗口换成蓝色描边，与内嵌的「衍生卡牌」区配色一致 */
@@ -990,10 +1259,105 @@ onUnmounted(() => {
 	border-left-color: rgba(0, 151, 218, 0.9);
 }
 
-/* 纵向 flex 容器里条目不能被压缩（压缩会把描述文字挤扁），超高交给滚动条 */
-.derivationBody.derivationWindow > .derivationItem,
-.derivationBody.derivationWindow > .derivationCardItem {
+/* 条目不能被压缩（压缩会把描述文字挤扁），超高交给滚动层 */
+.derivationBody.derivationWindow .derivationScroll > .derivationItem,
+.derivationBody.derivationWindow .derivationScroll > .derivationCardItem {
 	flex: none;
+}
+
+/* ---------- 桌面端边缘 / 角落缩放手柄 ---------- */
+.derivationResizeHandle {
+	position: absolute;
+	z-index: 5;
+	touch-action: none;
+}
+
+.derivationResize-n {
+	top: 0;
+	left: 16px;
+	right: 16px;
+	height: 8px;
+	cursor: ns-resize;
+}
+
+.derivationResize-s {
+	bottom: 0;
+	left: 14px;
+	right: 14px;
+	height: 8px;
+	cursor: ns-resize;
+}
+
+.derivationResize-e {
+	right: 0;
+	top: 14px;
+	bottom: 14px;
+	width: 8px;
+	cursor: ew-resize;
+}
+
+.derivationResize-w {
+	left: 0;
+	top: 14px;
+	bottom: 14px;
+	width: 8px;
+	cursor: ew-resize;
+}
+
+.derivationResize-ne,
+.derivationResize-nw,
+.derivationResize-se,
+.derivationResize-sw {
+	width: 14px;
+	height: 14px;
+}
+
+.derivationResize-nw {
+	top: 0;
+	left: 0;
+	cursor: nwse-resize;
+}
+
+.derivationResize-ne {
+	top: 0;
+	right: 0;
+	cursor: nesw-resize;
+}
+
+.derivationResize-sw {
+	bottom: 0;
+	left: 0;
+	cursor: nesw-resize;
+}
+
+.derivationResize-se {
+	bottom: 0;
+	right: 0;
+	cursor: nwse-resize;
+}
+
+/* 右下角画一个小折角，提示窗口可在这里拖动缩放 */
+.derivationResize-se::after {
+	content: "";
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	width: 7px;
+	height: 7px;
+	border-right: 2px solid rgba(206, 191, 40, 0.75);
+	border-bottom: 2px solid rgba(206, 191, 40, 0.75);
+	pointer-events: none;
+}
+
+.derivationWindowCard .derivationResize-se::after {
+	border-color: rgba(0, 151, 218, 0.8);
+}
+
+/* 手机 / 平板等没有精确指针的设备不显示边缘手柄，改用双指捏合缩放 */
+@media (hover: none), (pointer: coarse) {
+	.derivationResizeHandle {
+		display: none;
+	}
 }
 
 /* 标题栏同时是拖拽手柄；sticky 让它跟随滚动留在窗口顶部 */
@@ -1007,7 +1371,8 @@ onUnmounted(() => {
 	gap: 8px;
 	flex: none;
 	margin-bottom: 4px;
-	padding: 6px 0;
+	/* 右侧多留一点，避免右上角的缩放手柄压住关闭按钮 */
+	padding: 6px 8px 6px 0;
 	background-color: rgba(18, 18, 18, 0.98);
 	border-bottom: 1px solid rgba(206, 191, 40, 0.4);
 	cursor: move;
@@ -1016,7 +1381,7 @@ onUnmounted(() => {
 	transition: none;
 }
 
-.derivationWindowCard > .derivationWindowBar {
+.derivationWindowCard > .derivationScroll > .derivationWindowBar {
 	border-bottom-color: rgba(0, 151, 218, 0.45);
 }
 
@@ -1032,7 +1397,7 @@ onUnmounted(() => {
 	color: #cebf28;
 }
 
-.derivationWindowCard > .derivationWindowBar > .derivationWindowTitle {
+.derivationWindowCard > .derivationScroll > .derivationWindowBar > .derivationWindowTitle {
 	color: #6fd0ff;
 }
 
