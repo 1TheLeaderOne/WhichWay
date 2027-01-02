@@ -5,11 +5,11 @@ import { onExtension, onSetDev } from "./hooks/index.js";
 const whichWayVersionInfo = {
 	noname: {
         //最佳版本
-		new: "1.11.6",
+		new: "1.11.7",
         //最低版本
-		over: "1.11.6",
+		over: "1.11.7",
 	},
-	ext: "1.7",
+	ext: "1.8",
 };
 
 class WhichWayVersion {
@@ -47,7 +47,7 @@ class WhichWayVersion {
 		const extUnchanged = this.checkVersion(this.ext, this.lastCheckedExtVersion) === 0;
 		const nonameUnchanged = this.checkVersion(lib.version, this.lastCheckedNonameVersion) === 0;
 		if (extUnchanged && nonameUnchanged) {
-			return;
+			return true;
 		} else {
 			this.extVersionChanged =!extUnchanged;
 			this.nonameVersionChanged =!nonameUnchanged;
@@ -56,7 +56,7 @@ class WhichWayVersion {
 		const consqOver = this.checkVersion(lib.version, this.noname.over);
 		const consqNew = this.checkVersion(lib.version, this.noname.new);
 
-		this._saveLastCheckedVersions();
+		let disabled = false;
 
 		if (consqOver < 0) {
 			const close = confirm(
@@ -67,17 +67,22 @@ class WhichWayVersion {
 			);
 			if (close) {
 				whichWayUtil.disableExtension();
+				disabled = true;
 			}
-		} else if (consqNew !== 0) {
+		} else if (consqNew < 0) {
+			//只有低于推荐版本才提示；使用更新的无名杀不应被当成异常
 			const close = confirm(
-				`ℹ️ 【驶舰之向】当前无名杀版本 (${lib.version}) 与推荐版本 (${this.noname.new}) 不一致。\n` +
+				`ℹ️ 【驶舰之向】当前无名杀版本 (${lib.version}) 低于推荐版本 (${this.noname.new})。\n` +
 				`部分新功能可能受限或表现异常。\n` +
 				`点击“确定”可禁用本扩展。`
 			);
 			if (close) {
 				whichWayUtil.disableExtension();
+				disabled = true;
 			}
 		}
+		this._saveLastCheckedVersions();
+		return !disabled;
 	}
 
 	/**

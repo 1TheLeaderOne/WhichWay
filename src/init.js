@@ -42,7 +42,7 @@ export const whichWayInit = async () => {
 	lib.translate.extension_WhichWay = "驶舰之向";
 
 	//检查版本
-	whichWayVersion.checkVersionCompatible();
+	if (whichWayVersion.checkVersionCompatible() === false) return;
 
 	//旧干员id 存档迁移：必须赶在任何阶段模块求值之前，globalSave/skin/audio/modules 都在
 	//模块顶层抓取配置对象，晚了抓到的就是迁移前的旧键。
