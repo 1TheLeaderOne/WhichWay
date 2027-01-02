@@ -1,8 +1,8 @@
-import { get as c, _status as k, game as S, lib as l } from "noname";
-import { whichWayFile as u } from "./file.js";
-import { onContent as g, onSetDev as y } from "./hooks.js";
-import { whichWayUtil as f } from "./utill.js";
-const m = {
+import { get as d, lib as h, _status as b, game as v } from "noname";
+import { whichWayFile as k } from "./file.js";
+import { onContent as x, onSetDev as A } from "./hooks.js";
+import { whichWayUtil as M } from "./utill.js";
+const C = {
   //普瑞赛斯
   puruisaisimrfz: {
     zaowuzhu: {
@@ -14,10 +14,10 @@ const m = {
           "·体力上限/初始体力值 + 1",
           "·变更技能组：",
           "【编译】",
-          () => c.skillInfoTranslation("bianyimrfz")
+          () => d.skillInfoTranslation("bianyimrfz")
         ],
-        content(o) {
-          o && (o.hp = 4, o.maxHp = 4);
+        content(c) {
+          c && (c.hp = 4, c.maxHp = 4);
         }
       }
     }
@@ -45,23 +45,32 @@ const m = {
         intro: [
           "·变更技能组：",
           "【千相】",
-          () => c.skillInfoTranslation("qianxianmrfz"),
+          () => d.skillInfoTranslation("qianxianmrfz"),
           "【自悟】",
-          () => c.skillInfoTranslation("ziwumrfz"),
+          () => d.skillInfoTranslation("ziwumrfz"),
           "【遁空】(非初始技能)",
-          () => c.skillInfoTranslation("dunkongmrfz")
+          () => d.skillInfoTranslation("dunkongmrfz")
         ]
       }
     }
   }
-}, w = Object.values(m).flatMap((o) => Object.keys(o)), r = window.whichWaySave.modulesSet;
-class M {
+}, O = Object.values(C).flatMap((c) => Object.keys(c)), l = window.whichWaySave.modulesSet;
+class H {
   modules = {};
   modulesList = [];
+  /**
+   * 角色被模组改写前的原始数据快照。
+   *
+   * 模组效果直接写 `lib.character[name]`（hp/maxHp/skills 等），必须保留一份不可变原值，
+   * 否则切回默认模组或切换其它模组时会一直残留上一次的效果。
+   */
+  charOriginals = /* @__PURE__ */ new Map();
+  /** 记录模组应用过程中新增到角色模板上的字段（例如 maxHp），还原时只清理这些字段 */
+  moduleAddedKeys = /* @__PURE__ */ new Map();
   async init() {
     this.modules = {
-      ...m
-    }, this.modulesList.push(...w), g({
+      ...C
+    }, this.modulesList.push(...O), x({
       name: "whichWayCharacterModules_init",
       fn: () => {
         this.initCharModules();
@@ -71,41 +80,41 @@ class M {
   /**
    * 构造基础证章（`default`）模组。`intro` 会内嵌角色译名，故需传入角色名。
    */
-  buildDefaultModule(e) {
+  buildDefaultModule(i) {
     return {
-      url: u.compilePath("mod:default.png"),
+      url: k.compilePath("mod:default.png"),
       name: "基础证章",
       id: "default",
-      intro: ["基础证章，无特殊效果。", `${c.translation(e)}通过罗德岛人事部考核，准许参加外勤任务`, "特别颁发此证章", "以兹证明"]
+      intro: ["基础证章，无特殊效果。", `${d.translation(i)}通过罗德岛人事部考核，准许参加外勤任务`, "特别颁发此证章", "以兹证明"]
     };
   }
-  getCharModules(e, n = !0) {
-    const t = c.itemtype(e) === "player" ? e.name : e;
-    if (window.whichWaySave.hasChar(t) && this.modulesList.includes(t))
-      throw new Error(`${t} 即是角色名也是模组名，请重新命名模组！`);
-    if (t === "default") return this.buildDefaultModule(t);
-    if (window.whichWaySave.hasChar(t)) {
-      if (n)
-        return r[t] ? this.getCharModules(r[t]) : this.buildDefaultModule(t);
-      const i = { default: this.buildDefaultModule(t) }, a = this.modules[t];
-      if (!a) return i;
+  getCharModules(i, r = !0) {
+    const e = d.itemtype(i) === "player" ? i.name : i;
+    if (window.whichWaySave.hasChar(e) && this.modulesList.includes(e))
+      throw new Error(`${e} 即是角色名也是模组名，请重新命名模组！`);
+    if (e === "default") return this.buildDefaultModule(e);
+    if (window.whichWaySave.hasChar(e)) {
+      if (r)
+        return l[e] ? this.getCharModules(l[e]) : this.buildDefaultModule(e);
+      const t = { default: this.buildDefaultModule(e) }, a = this.modules[e];
+      if (!a) return t;
       for (const s in a) {
-        const h = a[s];
-        h.url || (h.url = u.compilePath(`mod:${t}/${s}.png`)), h.id || (h.id = s), i[s] = h;
+        const n = a[s];
+        n.url || (n.url = k.compilePath(`mod:${e}/${s}.png`)), n.id || (n.id = s), t[s] = n;
       }
-      return i;
+      return t;
     }
-    if (this.modulesList.includes(t))
-      for (const i in this.modules) {
-        const a = this.modules[i];
-        if (Object.keys(a).includes(t))
+    if (this.modulesList.includes(e))
+      for (const t in this.modules) {
+        const a = this.modules[t];
+        if (Object.keys(a).includes(e))
           return {
-            url: u.compilePath(`mod:${i}/${t}.png`),
-            id: t,
-            ...a[t]
+            url: k.compilePath(`mod:${t}/${e}.png`),
+            id: e,
+            ...a[e]
           };
       }
-    f.isDeveloperMode() && console.warn(`角色或模组 ${t} 不存在`);
+    M.isDeveloperMode() && console.warn(`角色或模组 ${e} 不存在`);
   }
   /**
    * 设置角色的模组
@@ -118,62 +127,107 @@ class M {
    * @param {string} [moduleName] - 要设置的模组名称，默认为 "default"。
    * @returns {string} 模组名。
    */
-  setCharModules(e, n = "default") {
-    const t = this.getCharModules(e, !1);
-    if (!t) return n;
-    if (!t[n]) throw new Error(`设置失败：${e} 的模组 ${n} 不存在`);
-    return r[e] = n, f.saveConfig("modulesSet", r), this.initCharModules(), n;
+  setCharModules(i, r = "default") {
+    const e = this.getCharModules(i, !1);
+    if (!e) return r;
+    if (!e[r]) throw new Error(`设置失败：${i} 的模组 ${r} 不存在`);
+    return l[i] = r, M.saveConfig("modulesSet", l), this.initCharModules(), r;
+  }
+  /** 首次改写某角色前保存原始快照（skills 单独复制，避免后续数组操作改到快照） */
+  saveOriginalCharacter(i) {
+    if (this.charOriginals.has(i)) return;
+    const r = h.character[i];
+    if (!r) return;
+    const e = { ...r };
+    Array.isArray(r.skills) && (e.skills = [...r.skills]), this.charOriginals.set(i, e);
+  }
+  /** 把角色数据还原到首次应用模组前的状态 */
+  restoreOriginalCharacter(i) {
+    const r = this.charOriginals.get(i), e = h.character[i];
+    if (!r || !e) return;
+    const t = this.moduleAddedKeys.get(i);
+    if (t) {
+      for (const a of t)
+        a in r || delete e[a];
+      this.moduleAddedKeys.delete(i);
+    }
+    Object.assign(e, r), Array.isArray(r.skills) && (e.skills = [...r.skills]);
+  }
+  /** 记录本次模组应用到模板上新增的字段，供 restoreOriginalCharacter 精准清理 */
+  recordModuleAddedKeys(i) {
+    const r = this.charOriginals.get(i), e = h.character[i];
+    if (!r || !e) return;
+    const t = /* @__PURE__ */ new Set();
+    for (const a of Object.keys(e))
+      a in r || t.add(a);
+    t.size ? this.moduleAddedKeys.set(i, t) : this.moduleAddedKeys.delete(i);
   }
   initCharModules() {
-    if (k.gameStarted) {
-      for (let e of S.players)
-        if (Object.keys(r).includes(e.name)) {
-          let t = this.getCharModules(e);
-          if (!t) continue;
-          if (l.character[e.name].copySJZX || (l.character[e.name].copySJZX = {
-            ...l.character[e.name]
-          }), t.id === "default") {
-            let { skills: i } = l.character[e.name].copySJZX;
-            l.character[e.name].skills !== i && (e.removeSkill(l.character[e.name].skills), e.addSkill(i)), l.character[e.name] = l.character[e.name].copySJZX;
-            continue;
+    if (b.gameStarted) {
+      const i = [...v.players, ...v.dead || []], r = /* @__PURE__ */ new Map(), e = /* @__PURE__ */ new Map();
+      for (const t of i) {
+        if (!t?.name) continue;
+        const a = h.character[t.name];
+        r.set(t, Array.isArray(a?.skills) ? [...a.skills] : []), a && e.set(t, {
+          hp: typeof a.hp == "number" ? a.hp : void 0,
+          maxHp: typeof a.maxHp == "number" ? a.maxHp : typeof a.hp == "number" ? a.hp : void 0
+        });
+      }
+      for (const t of this.charOriginals.keys()) this.restoreOriginalCharacter(t);
+      for (const t of i) {
+        const a = t?.name;
+        if (!a || !h.character[a]) continue;
+        const s = h.character[a], n = Array.isArray(s.skills) ? [...s.skills] : [], m = r.get(t) || [];
+        (m.length !== n.length || m.some((o) => !n.includes(o))) && (t.removeSkill(m), t.addSkill(n));
+        const y = l[a], p = y && y !== "default" ? this.getCharModules(y) : void 0;
+        if (p && p.id !== "default" && p.effect) {
+          this.saveOriginalCharacter(a);
+          const o = p.effect;
+          if (o.content && o.content(s, t), o.changeSkill) {
+            const u = Array.isArray(o.changeSkill) ? o.changeSkill : [o.changeSkill];
+            t.removeSkill(n), t.addSkill(u), s.skills = u;
           }
-          if (t.effect) {
-            let i = t.effect;
-            if (i.content && i.content(l.character[e.name], e), i.changeSkill) {
-              let a = Array.isArray(i.changeSkill) ? i.changeSkill : [i.changeSkill];
-              e.removeSkill(e.getOriginalSkills()), e.addSkill(a), l.character[e.name].skills = a;
-            }
-          }
+          this.recordModuleAddedKeys(a);
         }
-    } else {
-      this.clearCharModuleDefaultSet();
-      for (let e in r) {
-        let n = r[e], t = this.getCharModules(n), i = l.character[e];
-        if (t && t.effect) {
-          let a = t.effect;
-          if (a.content && a.content(i), a.changeSkill) {
-            let s = Array.isArray(a.changeSkill) ? a.changeSkill : [a.changeSkill];
-            l.character[e].skills = s;
-          }
+        const f = e.get(t), g = typeof s.maxHp == "number" ? s.maxHp : typeof s.hp == "number" ? s.hp : void 0, S = typeof s.hp == "number" ? s.hp : g;
+        if (f && f.maxHp !== void 0 && f.hp !== void 0 && g !== void 0 && S !== void 0) {
+          const o = g - f.maxHp, u = S - f.hp;
+          o && (t.maxHp = Math.max(1, t.maxHp + o)), u && (t.hp = Math.max(1, t.hp + u)), t.hp > t.maxHp && (t.hp = t.maxHp);
         }
+      }
+      return;
+    }
+    for (const i of this.charOriginals.keys()) this.restoreOriginalCharacter(i);
+    this.clearCharModuleDefaultSet();
+    for (let i in l) {
+      let r = l[i];
+      if (!r || r === "default") continue;
+      let e = this.getCharModules(r), t = h.character[i];
+      if (!(!e || e.id === "default" || !t) && (this.saveOriginalCharacter(i), e.effect)) {
+        let a = e.effect;
+        if (a.content && a.content(t), a.changeSkill) {
+          let s = Array.isArray(a.changeSkill) ? a.changeSkill : [a.changeSkill];
+          h.character[i].skills = s;
+        }
+        this.recordModuleAddedKeys(i);
       }
     }
   }
   clearCharModuleDefaultSet() {
-    for (let e in r)
-      r[e] === "default" && delete r[e];
-    return f.saveConfig("modulesSet", r), r;
+    for (let i in l)
+      l[i] === "default" && delete l[i];
+    return M.saveConfig("modulesSet", l), l;
   }
 }
-const d = new M();
-await d.init();
-y({
+const w = new H();
+await w.init();
+A({
   name: "whichWayCharacterModules_setDev",
   fn: () => {
-    window.whichWayCharacterModules = d;
+    window.whichWayCharacterModules = w;
   }
 });
-window.whichWay.register("characterModules", d);
+window.whichWay.register("characterModules", w);
 export {
-  d as whichWayCharacterModules
+  w as whichWayCharacterModules
 };

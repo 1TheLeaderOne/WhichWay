@@ -1,8 +1,8 @@
-import { game as f, ui as T, _status as k, lib as c, get as h, Game as ee, Get as te } from "noname";
-import { r as se, a as oe } from "./tips-prompt-shared.js";
+import { game as f, ui as b, _status as p, lib as i, get as h, Game as ee, Get as te } from "noname";
+import { r as se, a as oe } from "./tips-hand-shared.js";
 import { onBeforeContent as ie } from "./hooks.js";
-import { j as le, g as ce, s as fe } from "./nonameEx-custom-gameUtils-shared.js";
-const S = "whichWayFakeCard", I = ["prompt", "prompt2", "promptx", "selectCard", "filterOk", "ai", "forced", "complexCard", "complexSelect", "allowChooseAll", "hsskill", "type"], Z = [
+import { j as le, g as ce, s as fe } from "./nonameEx-custom-boundCards-decorations-shared.js";
+const M = "whichWayFakeCard", I = ["prompt", "prompt2", "promptx", "selectCard", "filterOk", "ai", "forced", "complexCard", "complexSelect", "allowChooseAll", "hsskill", "type"], Z = [
   "prompt",
   "prompt2",
   "promptx",
@@ -23,104 +23,104 @@ const S = "whichWayFakeCard", I = ["prompt", "prompt2", "promptx", "selectCard",
   "animate"
 ];
 function B(a, t) {
-  const e = a.node.handcards1, r = a.node.handcards2, n = T.handcards1Container, s = T.handcards2Container;
+  const e = a.node.handcards1, r = a.node.handcards2, n = b.handcards1Container, s = b.handcards2Container;
   if (!n || !e) return null;
-  const o = new Set(t), i = 10;
-  let d = "real";
-  const u = /* @__PURE__ */ new Set(), g = /* @__PURE__ */ new Set();
-  let y = 0;
-  const C = [], x = [
+  const o = new Set(t), l = 10;
+  let u = "real";
+  const d = /* @__PURE__ */ new Set(), y = /* @__PURE__ */ new Set();
+  let C = 0;
+  const k = [], x = [
     { inner: e, outer: n },
     { inner: r, outer: s }
-  ], l = T.updatehl, p = (m) => o.has(m) || m.classList.contains("glows"), b = (m) => d === "fake" ? p(m) : !p(m), A = (m) => {
-    let w = 0;
+  ], c = b.updatehl, g = (m) => o.has(m) || m.classList.contains("glows"), w = (m) => u === "fake" ? g(m) : !g(m), S = (m) => {
+    let T = 0;
     for (const { inner: H } of x)
       if (H)
-        for (const O of H.childNodes) {
-          const D = (
+        for (const D of H.childNodes) {
+          const G = (
             /** @type { HTMLElement } */
-            O
+            D
           );
-          !D.classList || !D.classList.contains("card") || D.classList.contains("removing") || p(D) === m && w++;
+          !G.classList || !G.classList.contains("card") || G.classList.contains("removing") || g(G) === m && T++;
         }
-    return w;
-  }, L = () => {
-    const m = d === "real" ? "fake" : "real";
-    A(m === "fake") && (d = m, T.updatehl());
-  }, R = function() {
-    if (k.dragged || k.justdragged || !b(this) || this.classList.contains("removing")) return;
+    return T;
+  }, v = () => {
+    const m = u === "real" ? "fake" : "real";
+    S(m === "fake") && (u = m, b.updatehl());
+  }, F = function() {
+    if (p.dragged || p.justdragged || !w(this) || this.classList.contains("removing")) return;
     const m = Date.now();
-    m - y < 350 || (y = m, L());
-  }, v = (m) => {
-    g.has(m) || (g.add(m), m.addEventListener(c.config.touchscreen ? "touchend" : "click", R));
-  }, E = () => {
-    const m = T._handcardHover;
-    for (const { inner: w, outer: H } of x) {
-      if (!w || !H || !w.childNodes.length) continue;
-      const O = Array.from(w.childNodes).filter(
-        (F) => F.classList && F.classList.contains("card") && !F.classList.contains("removing")
+    m - C < 350 || (C = m, v());
+  }, E = (m) => {
+    y.has(m) || (y.add(m), m.addEventListener(i.config.touchscreen ? "touchend" : "click", F));
+  }, L = () => {
+    const m = b._handcardHover;
+    for (const { inner: T, outer: H } of x) {
+      if (!T || !H || !T.childNodes.length) continue;
+      const D = Array.from(T.childNodes).filter(
+        (P) => P.classList && P.classList.contains("card") && !P.classList.contains("removing")
       );
-      if (!O.length) continue;
-      const D = (F, N, _) => {
-        const G = /translateX\((-?[\d.]+)px\)/.exec(F.style.transform || "");
-        return G ? parseFloat(G[1]) : N * _;
-      }, j = c.config.fold_card && O.length > 1 ? Math.max(32, Math.min(112, (H.offsetWidth - 128) / (O.length - 1))) : 112;
-      let J = 0, U, X = 0;
-      O.forEach((F, N) => {
+      if (!D.length) continue;
+      const G = (P, j, _) => {
+        const R = /translateX\((-?[\d.]+)px\)/.exec(P.style.transform || "");
+        return R ? parseFloat(R[1]) : j * _;
+      }, N = i.config.fold_card && D.length > 1 ? Math.max(32, Math.min(112, (H.offsetWidth - 128) / (D.length - 1))) : 112;
+      let U = 0, W, X = 0;
+      D.forEach((P, j) => {
         const _ = (
           /** @type { HTMLElement } */
-          F
+          P
         );
-        if (v(_), b(_)) {
-          const ae = _ === m ? Math.max(i, _.offsetWidth || 0) : i;
-          X = N * j - J, J += j - ae, _.classList.contains("selectable") && (u.add(_), _.classList.remove("selectable"));
+        if (E(_), w(_)) {
+          const ae = _ === m ? Math.max(l, _.offsetWidth || 0) : l;
+          X = j * N - U, U += N - ae, _.classList.contains("selectable") && (d.add(_), _.classList.remove("selectable"));
         } else
-          X = D(_, N, j) - J, u.delete(_) && _.classList.add("selectable");
-        const G = `translateX(${Math.round(X)}px)`;
-        _._transform = G, _.style.transform = _.classList.contains("selected") ? `${G} translateY(-20px)` : G, U = _;
+          X = G(_, j, N) - U, d.delete(_) && _.classList.add("selectable");
+        const R = `translateX(${Math.round(X)}px)`;
+        _._transform = R, _.style.transform = _.classList.contains("selected") ? `${R} translateY(-20px)` : R, W = _;
       });
-      const $ = Math.round(X) + (U?.offsetWidth || 0);
-      w.style.setProperty("width", `${$}px`, "important"), H.classList.toggle("scrollh", $ > H.offsetWidth);
+      const $ = Math.round(X) + (W?.offsetWidth || 0);
+      T.style.setProperty("width", `${$}px`, "important"), H.classList.toggle("scrollh", $ > H.offsetWidth);
     }
   }, ne = function(...m) {
-    const w = l.apply(this, m);
+    const T = c.apply(this, m);
     try {
-      E();
+      L();
     } catch (H) {
       console.warn("[chooseFakeCard] 应用假牌布局失败：", H);
     }
-    return w;
-  }, W = () => {
-    T.updatehl = l;
-    for (const m of g) m.removeEventListener(c.config.touchscreen ? "touchend" : "click", R);
-    g.clear();
-    for (const m of u) m.classList.add("selectable");
-    u.clear();
-    for (const { inner: m, outer: w } of x)
-      !m || !w || (m.style.removeProperty("width"), w.classList.remove("scrollh"));
-    for (const { card: m, origin: w } of C)
-      m.parentNode !== e && m.parentNode !== r || w.appendChild(m);
-    T.updatehl();
+    return T;
+  }, J = () => {
+    b.updatehl = c;
+    for (const m of y) m.removeEventListener(i.config.touchscreen ? "touchend" : "click", F);
+    y.clear();
+    for (const m of d) m.classList.add("selectable");
+    d.clear();
+    for (const { inner: m, outer: T } of x)
+      !m || !T || (m.style.removeProperty("width"), T.classList.remove("scrollh"));
+    for (const { card: m, origin: T } of k)
+      m.parentNode !== e && m.parentNode !== r || T.appendChild(m);
+    b.updatehl();
   };
   try {
     if (!h.is.singleHandcard())
       for (const m of Array.from(r.childNodes)) {
-        const w = (
+        const T = (
           /** @type { Card } */
           m
         );
-        w.classList.contains("removing") || w.classList.contains("glows") || o.has(w) || (C.push({ card: w, origin: r }), e.appendChild(w));
+        T.classList.contains("removing") || T.classList.contains("glows") || o.has(T) || (k.push({ card: T, origin: r }), e.appendChild(T));
       }
-    T.updatehl = ne, T.updatehl();
+    b.updatehl = ne, b.updatehl();
   } catch (m) {
-    throw W(), m;
+    throw J(), m;
   }
-  return W;
+  return J;
 }
 const re = "ExtChooseCardTargetJudgeGainTag";
 function q() {
   f.broadcastAll((a) => {
-    c.translate[a] = "判定区";
+    i.translate[a] = "判定区";
   }, re);
 }
 function z(a) {
@@ -162,25 +162,28 @@ const Q = {
       try {
         if (n.length) {
           q();
-          const C = K(e, n);
-          s = C.fakes, o = C.fakeToReal;
+          const x = K(e, n);
+          s = x.fakes, o = x.fakeToReal;
         }
-        let i = r.replace(/j/g, "");
-        s.length && !i.includes("s") && (i += "s"), i || (i = s.length ? "s" : "h");
-        const d = { position: i };
-        Object.assign(d, Y(a, I));
-        const u = a.filterCard;
+        let l = r.replace(/j/g, "");
+        s.length && !l.includes("s") && (l += "s"), l || (l = s.length ? "s" : "h");
+        const u = { position: l };
+        Object.assign(u, Y(a, I));
+        const d = a.filterCard, y = d === !0 ? i.filter.all : d === !1 ? () => !1 : typeof d == "function" ? d : d && typeof d == "object" ? h.filter(d) : void 0;
         if (s.length) {
-          const C = new Set(s);
-          d.filterCard = (x, l, p) => C.has(x) ? !0 : u ? u(x, l, p) : !0;
-        } else u != null && (d.filterCard = u);
-        const g = await e.chooseCard(d).forResult() || {}, y = V(g.cards || [], o);
+          const x = new Set(s);
+          u.filterCard = (c, g, w) => {
+            const S = x.has(c) && o.get(c) || c;
+            return y ? y(S, g, w) : !0;
+          };
+        } else y != null && (u.filterCard = y);
+        const C = await e.chooseCard(u).forResult() || {}, k = V(C.cards || [], o);
         a.result = {
-          ...g,
-          bool: g.bool ?? !1,
-          cards: y,
-          links: y
-        }, a.glow_result && y.forEach((C) => C?.classList?.add("glow"));
+          ...C,
+          bool: C.bool ?? !1,
+          cards: k,
+          links: k
+        }, a.glow_result && k.forEach((x) => x?.classList?.add("glow"));
       } finally {
         s.length && f.deleteFakeCards(s);
       }
@@ -207,31 +210,34 @@ const Q = {
       try {
         if (n.length) {
           q();
-          const x = K(e, n);
-          s = x.fakes, o = x.fakeToReal;
+          const g = K(e, n);
+          s = g.fakes, o = g.fakeToReal;
         }
-        let i = r.replace(/j/g, "");
-        s.length && !i.includes("s") && (i += "s"), i || (i = s.length ? "s" : "h");
-        const d = { position: i };
-        Object.assign(d, Y(a, Z));
-        const u = a.filterTarget;
-        u != null && (d.filterTarget = (x, l, p) => {
-          const b = o.get(x) || x;
-          return u(b, l, p);
+        let l = r.replace(/j/g, "");
+        s.length && !l.includes("s") && (l += "s"), l || (l = s.length ? "s" : "h");
+        const u = { position: l };
+        Object.assign(u, Y(a, Z));
+        const d = a.filterTarget, y = d === !0 ? i.filter.all : d === !1 ? () => !1 : typeof d == "function" ? d : d && typeof d == "object" ? h.filter(d, 2) : void 0;
+        y != null && (u.filterTarget = (g, w, S) => {
+          const v = o.get(g) || g;
+          return y(v, w, S);
         });
-        const g = a.filterCard;
+        const C = a.filterCard, k = C === !0 ? i.filter.all : C === !1 ? () => !1 : typeof C == "function" ? C : C && typeof C == "object" ? h.filter(C) : void 0;
         if (s.length) {
-          const x = new Set(s);
-          d.filterCard = (l, p, b) => x.has(l) ? !0 : g ? g(l, p, b) : !0;
-        } else g != null && (d.filterCard = g);
-        const y = await e.chooseCardTarget(d).forResult() || {}, C = V(y.cards || [], o);
+          const g = new Set(s);
+          u.filterCard = (w, S, v) => {
+            const F = g.has(w) && o.get(w) || w;
+            return k ? k(F, S, v) : !0;
+          };
+        } else k != null && (u.filterCard = k);
+        const x = await e.chooseCardTarget(u).forResult() || {}, c = V(x.cards || [], o);
         a.result = {
-          ...y,
-          bool: y.bool ?? !1,
-          cards: C,
-          targets: y.targets || [],
-          links: C
-        }, a.glow_result && C.forEach((x) => x?.classList?.add("glow"));
+          ...x,
+          bool: x.bool ?? !1,
+          cards: c,
+          targets: x.targets || [],
+          links: c
+        }, a.glow_result && c.forEach((g) => g?.classList?.add("glow"));
       } finally {
         s.length && f.deleteFakeCards(s);
       }
@@ -256,34 +262,34 @@ const Q = {
       if (!r.length) return;
       const n = [];
       let s = null;
-      const o = a.tagName ?? a.name, i = S in c.translate, d = c.translate[S];
-      o && (c.translate[S] = h.translation(o));
+      const o = a.tagName ?? a.name, l = M in i.translate, u = i.translate[M];
+      o && (i.translate[M] = h.translation(o));
       try {
-        n.push(...f.createFakeCards(r)), n.forEach((l, p) => {
-          l._cardid || (l._cardid = `whichWayFake_${p}_${h.id()}`);
+        n.push(...f.createFakeCards(r)), n.forEach((c, g) => {
+          c._cardid || (c._cardid = `whichWayFake_${g}_${h.id()}`);
         });
-        const u = new Map(n.map((l, p) => [l, r[p]])), g = new Set(n);
-        e.directgains(n, null, S), e == f.me && (s = B(e, n));
-        const y = {
+        const d = new Map(n.map((c, g) => [c, r[g]])), y = new Set(n);
+        e.directgains(n, null, M), e == f.me && (s = B(e, n));
+        const C = {
           //position 固定为 "s"：只迭代「特殊区」。配合 filterCard 限定，
           //既不会误选真手牌，也不会误选木牛流马等其它既有的特殊区牌
           position: "s",
           //filterCard 需要额外包裹：只允许选中本次创建的假牌
-          filterCard: (l, p, b) => g.has(l) && a.filterCard(l, p, b)
+          filterCard: (c, g, w) => y.has(c) && a.filterCard(c, g, w)
         };
-        for (const l of I)
-          a[l] != null && (y[l] = a[l]);
-        const C = await e.chooseCard(y).forResult() || {}, x = (C.cards || []).map((l) => u.get(l) || l);
+        for (const c of I)
+          a[c] != null && (C[c] = a[c]);
+        const k = await e.chooseCard(C).forResult() || {}, x = (k.cards || []).map((c) => d.get(c) || c);
         a.result = {
-          ...C,
-          bool: C.bool ?? !1,
+          ...k,
+          bool: k.bool ?? !1,
           //cards 与本体 result 保持一致：就是玩家选中的那几张假牌
-          cards: C.cards || [],
+          cards: k.cards || [],
           //links 携带上面的假牌对应的真实值（本体在纯选牌场景下不会往 links 写内容）
           links: x
-        }, a.glow_result && x.forEach((l) => l?.classList?.add("glow"));
+        }, a.glow_result && x.forEach((c) => c?.classList?.add("glow"));
       } finally {
-        s && s(), n.length && f.deleteFakeCards(n), i ? c.translate[S] = d : delete c.translate[S];
+        s && s(), n.length && f.deleteFakeCards(n), l ? i.translate[M] = u : delete i.translate[M];
       }
     }
   ],
@@ -310,36 +316,36 @@ const Q = {
       if (!r.length) return;
       const n = [];
       let s = null;
-      const o = a.tagName ?? a.name, i = S in c.translate, d = c.translate[S];
-      o && (c.translate[S] = h.translation(o));
+      const o = a.tagName ?? a.name, l = M in i.translate, u = i.translate[M];
+      o && (i.translate[M] = h.translation(o));
       try {
-        n.push(...f.createFakeCards(r)), n.forEach((l, p) => {
-          l._cardid || (l._cardid = `whichWayFake_${p}_${h.id()}`);
+        n.push(...f.createFakeCards(r)), n.forEach((c, g) => {
+          c._cardid || (c._cardid = `whichWayFake_${g}_${h.id()}`);
         });
-        const u = new Map(n.map((l, p) => [l, r[p]])), g = new Set(n);
-        e.directgains(n, null, S), e == f.me && (s = B(e, n));
-        const y = {
+        const d = new Map(n.map((c, g) => [c, r[g]])), y = new Set(n);
+        e.directgains(n, null, M), e == f.me && (s = B(e, n));
+        const C = {
           //position 固定为 "s"：Check.card 只迭代「特殊区」。配合 filterCard 限定，
           //既不会误选真手牌，也不会误选木牛流马等其它既有的特殊区牌
           position: "s",
           //filterCard 需要额外包裹：只允许选中本次创建的假牌
-          filterCard: (l, p, b) => g.has(l) && a.filterCard(l, p, b)
+          filterCard: (c, g, w) => y.has(c) && a.filterCard(c, g, w)
         };
-        for (const l of Z)
-          a[l] != null && (y[l] = a[l]);
-        const C = await e.chooseCardTarget(y).forResult() || {}, x = (C.cards || []).map((l) => u.get(l) || l);
+        for (const c of Z)
+          a[c] != null && (C[c] = a[c]);
+        const k = await e.chooseCardTarget(C).forResult() || {}, x = (k.cards || []).map((c) => d.get(c) || c);
         a.result = {
-          ...C,
-          bool: C.bool ?? !1,
+          ...k,
+          bool: k.bool ?? !1,
           //cards 与本体 result 保持一致：就是玩家选中的那几张假牌
-          cards: C.cards || [],
+          cards: k.cards || [],
           //targets 原样保留（本体选目标阶段的产物）
-          targets: C.targets || [],
+          targets: k.targets || [],
           //links 携带上面的假牌对应的真实值
           links: x
-        }, a.glow_result && x.forEach((l) => l?.classList?.add("glow"));
+        }, a.glow_result && x.forEach((c) => c?.classList?.add("glow"));
       } finally {
-        s && s(), n.length && f.deleteFakeCards(n), i ? c.translate[S] = d : delete c.translate[S];
+        s && s(), n.length && f.deleteFakeCards(n), l ? i.translate[M] = u : delete i.translate[M];
       }
     }
   ],
@@ -376,29 +382,29 @@ const Q = {
       a.result = { bool: !1, targets: [], control: void 0, index: -1, confirm: "cancel" };
       let r, n = [];
       const s = a.isMine();
-      let o, i, d = null, u, g = !1;
-      const y = (l) => {
-        const p = typeof a.controls == "function" ? a.controls(l.slice()) : a.controls;
-        return Array.isArray(p) ? p.slice() : [];
+      let o, l, u = null, d, y = !1;
+      const C = (c) => {
+        const g = typeof a.controls == "function" ? a.controls(c.slice()) : a.controls;
+        return Array.isArray(g) ? g.slice() : [];
       };
-      function C(l, p) {
-        if (!(g || k.dragged || k.justdragged)) {
-          if (g = !0, setTimeout(() => g = !1, 200), r = l, l === "cancel2") {
-            T.confirm && (T.confirm.close(), delete T.confirm), T.click.cancel();
+      function k(c, g) {
+        if (!(y || p.dragged || p.justdragged)) {
+          if (y = !0, setTimeout(() => y = !1, 200), r = c, c === "cancel2") {
+            b.confirm && (b.confirm.close(), delete b.confirm), b.click.cancel();
             return;
           }
           x(), f.check();
         }
       }
       function x() {
-        const l = T.selected.targets.slice();
-        l.length && (n = l);
-        const p = y(l), b = p.join("\0");
-        if (b !== d && (d = b, r != null && !p.includes(r) && (r = void 0), s && (p.length ? i ? i.replace(p.concat(C)) : i = T.create.control(p.concat(C)) : i && (i.close(), i = void 0))), !!i)
-          for (const A of Array.from(i.childNodes)) A.classList.toggle("glow", A.link === r);
+        const c = b.selected.targets.slice();
+        c.length && (n = c);
+        const g = C(c), w = g.join("\0");
+        if (w !== u && (u = w, r != null && !g.includes(r) && (r = void 0), s && (g.length ? l ? l.replace(g.concat(k)) : l = b.create.control(g.concat(k)) : l && (l.close(), l = void 0))), !!l)
+          for (const S of Array.from(l.childNodes)) S.classList.toggle("glow", S.link === r);
       }
       try {
-        if (s && (f.uncheck(), o = T.create.dialog("", "hidden"), a.prompt && o.addText(a.prompt, a.prompt.length <= 20), a.prompt2 && o.addText(a.prompt2, a.prompt2.length <= 20), o.open(), x()), u = e.chooseTarget({
+        if (s && (f.uncheck(), o = b.create.dialog("", "hidden"), a.prompt && o.addText(a.prompt, a.prompt.length <= 20), a.prompt2 && o.addText(a.prompt2, a.prompt2.length <= 20), o.open(), x()), d = e.chooseTarget({
           filterTarget: a.filterTarget,
           selectTarget: a.selectTarget,
           //隐藏技能：与本体一致，引擎会在需要时（`_status.prehidden_skills`）直接取消本次选择
@@ -412,37 +418,37 @@ const Q = {
           //「确定」门控：本地交互时必须已点选选项才会出现（见文件头注释）。
           //AI / 托管 / 联机客机走引擎自己的收尾（选项由事件结束后按 controlAi 补），这里不能拦：
           //引擎的 AI 分支会因 filterOk 不通过而直接取消事件，AI 就永远选不到选项了。
-          filterOk: () => typeof a.filterOk == "function" && !a.filterOk() ? !1 : !s || k.auto || u?.result === "ai" ? !0 : r != null || !y(T.selected.targets.slice()).length
+          filterOk: () => typeof a.filterOk == "function" && !a.filterOk() ? !1 : !s || p.auto || d?.result === "ai" ? !0 : r != null || !C(b.selected.targets.slice()).length
         }), s) {
-          u.custom || (u.custom = { add: {}, replace: {} }), u.custom.add || (u.custom.add = {});
-          const v = u.custom.add.target;
-          u.custom.add.target = () => {
-            typeof v == "function" && v.call(this), x();
+          d.custom || (d.custom = { add: {}, replace: {} }), d.custom.add || (d.custom.add = {});
+          const E = d.custom.add.target;
+          d.custom.add.target = () => {
+            typeof E == "function" && E.call(this), x();
           };
         }
-        const l = await u.forResult() || {}, p = !!l.bool, b = p && Array.isArray(l.targets) ? l.targets.slice() : n.slice();
-        if (r == null && b.length) {
-          const v = y(b);
-          if (v.length) {
-            let E = typeof a.controlAi == "function" ? a.controlAi(a.getParent(), e) : void 0;
-            typeof E == "number" && (E = v[E]), E == null && (E = v[0]), r = E;
+        const c = await d.forResult() || {}, g = !!c.bool, w = g && Array.isArray(c.targets) ? c.targets.slice() : n.slice();
+        if (r == null && w.length) {
+          const E = C(w);
+          if (E.length) {
+            let L = typeof a.controlAi == "function" ? a.controlAi(a.getParent(), e) : void 0;
+            typeof L == "number" && (L = E[L]), L == null && (L = E[0]), r = L;
           }
         }
-        const A = y(b), L = r != null && A.includes(r) ? r : void 0, R = L != null && L !== "cancel2";
+        const S = C(w), v = r != null && S.includes(r) ? r : void 0, F = v != null && v !== "cancel2";
         a.result = {
-          bool: p && R,
-          targets: b,
-          control: L,
-          index: L != null ? A.indexOf(L) : -1,
-          confirm: R ? "ok" : "cancel"
+          bool: g && F,
+          targets: w,
+          control: v,
+          index: v != null ? S.indexOf(v) : -1,
+          confirm: F ? "ok" : "cancel"
         };
       } finally {
-        i && i.close(), o && o.close(), f.uncheck();
+        l && l.close(), o && o.close(), f.uncheck();
       }
     }
   ]
 };
-class de extends c.element.Player {
+class de extends i.element.Player {
   /**
    * 移除手牌中所有的（驶舰之向）提示
    * @param { string } id 删除指定id的描述，不填删除所有
@@ -505,7 +511,7 @@ class de extends c.element.Player {
    */
   chooseFakeCard(t) {
     const e = f.createEvent("chooseFakeCard");
-    return e.player = this, Object.assign(e, t), e.filterCard != null && typeof e.filterCard == "object" && (e.filterCard = h.filter(e.filterCard)), typeof e.selectCard == "number" && (e.selectCard = [e.selectCard, e.selectCard]), t != null && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.cards = Array.isArray(e.cards) ? e.cards.slice(0) : [], e.filterCard == null && (e.filterCard = c.filter.all), e.selectCard == null && (e.selectCard = [1, 1]), e.ai == null && (e.ai = h.unuseful3), e.setContent("chooseFakeCard"), e._args = [t], e;
+    return e.player = this, Object.assign(e, t), e.filterCard === !0 ? e.filterCard = i.filter.all : e.filterCard === !1 ? e.filterCard = () => !1 : e.filterCard != null && typeof e.filterCard == "object" && (e.filterCard = h.filter(e.filterCard)), typeof e.selectCard == "number" && (e.selectCard = [e.selectCard, e.selectCard]), t != null && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.cards = Array.isArray(e.cards) ? e.cards.slice(0) : [], e.filterCard == null && (e.filterCard = i.filter.all), e.selectCard == null && (e.selectCard = [1, 1]), e.ai == null && (e.ai = h.unuseful3), e.setContent("chooseFakeCard"), e._args = [t], e;
   }
   /**
    * 从传入的牌中选牌并选目标（假牌版）。
@@ -543,7 +549,7 @@ class de extends c.element.Player {
    */
   chooseFakeCardTarget(t) {
     const e = f.createEvent("chooseFakeCardTarget");
-    return e.player = this, Object.assign(e, t), e.filterCard != null && typeof e.filterCard == "object" && (e.filterCard = h.filter(e.filterCard)), e.filterTarget != null && typeof e.filterTarget == "object" && (e.filterTarget = h.filter(e.filterTarget, 2)), typeof e.selectCard == "number" && (e.selectCard = [e.selectCard, e.selectCard]), typeof e.selectTarget == "number" && (e.selectTarget = [e.selectTarget, e.selectTarget]), t != null && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.cards = Array.isArray(e.cards) ? e.cards.slice(0) : [], e.filterCard == null && (e.filterCard = c.filter.all), e.filterTarget == null && (e.filterTarget = c.filter.all), e.selectCard == null && (e.selectCard = [1, 1]), e.selectTarget == null && (e.selectTarget = [1, 1]), e.ai1 == null && (e.ai1 = h.unuseful2), e.ai2 == null && (e.ai2 = h.attitude2), e.setContent("chooseFakeCardTarget"), e._args = [t], e;
+    return e.player = this, Object.assign(e, t), e.filterCard === !0 ? e.filterCard = i.filter.all : e.filterCard === !1 ? e.filterCard = () => !1 : e.filterCard != null && typeof e.filterCard == "object" && (e.filterCard = h.filter(e.filterCard)), e.filterTarget === !0 ? e.filterTarget = i.filter.all : e.filterTarget === !1 ? e.filterTarget = () => !1 : e.filterTarget != null && typeof e.filterTarget == "object" && (e.filterTarget = h.filter(e.filterTarget, 2)), typeof e.selectCard == "number" && (e.selectCard = [e.selectCard, e.selectCard]), typeof e.selectTarget == "number" && (e.selectTarget = [e.selectTarget, e.selectTarget]), t != null && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.cards = Array.isArray(e.cards) ? e.cards.slice(0) : [], e.filterCard == null && (e.filterCard = i.filter.all), e.filterTarget == null && (e.filterTarget = i.filter.all), e.selectCard == null && (e.selectCard = [1, 1]), e.selectTarget == null && (e.selectTarget = [1, 1]), e.ai1 == null && (e.ai1 = h.unuseful2), e.ai2 == null && (e.ai2 = h.attitude2), e.setContent("chooseFakeCardTarget"), e._args = [t], e;
   }
   /**
    * 同时选择角色（目标）与选项。
@@ -592,7 +598,7 @@ class de extends c.element.Player {
    */
   chooseTargetControl(t) {
     const e = f.createEvent("chooseTargetControl");
-    return e.player = this, Object.assign(e, t), typeof e.selectTarget == "number" && (e.selectTarget = [e.selectTarget, e.selectTarget]), e.filterTarget == null && (e.filterTarget = c.filter.all), e.selectTarget == null && (e.selectTarget = [1, 1]), e.ai == null && (e.ai = h.attitude2), e.controls == null && Array.isArray(e.choiceList) && (e.controls = e.choiceList.slice()), e.controls == null && (e.controls = []), t && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.setContent("chooseTargetControl"), e._args = [t], e;
+    return e.player = this, Object.assign(e, t), typeof e.selectTarget == "number" && (e.selectTarget = [e.selectTarget, e.selectTarget]), e.filterTarget == null && (e.filterTarget = i.filter.all), e.selectTarget == null && (e.selectTarget = [1, 1]), e.ai == null && (e.ai = h.attitude2), e.controls == null && Array.isArray(e.choiceList) && (e.controls = e.choiceList.slice()), e.controls == null && (e.controls = []), t && t.prompt != null && (delete e.prompt, h.evtprompt(e, t.prompt)), e.setContent("chooseTargetControl"), e._args = [t], e;
   }
   /**
    * 显示提示
@@ -602,14 +608,14 @@ class de extends c.element.Player {
    */
   showPrompt(t, e, r = !1) {
     let n;
-    r === !0 && this.node.prompt && (this.node.prompt.remove(), delete this.node.prompt), this.node.prompt ? (n = this.node.prompt, n.innerHTML = n.innerHTML) : (n = T.create.div("promptCharacterSJZX", this), this.node.prompt = n, T.refresh(n)), n.classList.add("promptCharacterSJZX"), n.classList.add("hiddenSJZX"), n.innerHTML = n.innerHTML + t, n.dataset.nature = e || "soil", function(o) {
+    r === !0 && this.node.prompt && (this.node.prompt.remove(), delete this.node.prompt), this.node.prompt ? (n = this.node.prompt, n.innerHTML = n.innerHTML) : (n = b.create.div("promptCharacterSJZX", this), this.node.prompt = n, b.refresh(n)), n.classList.add("promptCharacterSJZX"), n.classList.add("hiddenSJZX"), n.innerHTML = n.innerHTML + t, n.dataset.nature = e || "soil", function(o) {
       if (!o) return;
-      const i = o.querySelectorAll(".promptTextSJZX"), d = o.clientWidth;
-      i.forEach((u) => {
-        let g = parseFloat(window.getComputedStyle(u).fontSize);
-        const y = () => u.offsetWidth > d - 10;
-        for (; y() && g > 12; )
-          g -= 1, u.style.fontSize = `${g}px`;
+      const l = o.querySelectorAll(".promptTextSJZX"), u = o.clientWidth;
+      l.forEach((d) => {
+        let y = parseFloat(window.getComputedStyle(d).fontSize);
+        const C = () => d.offsetWidth > u - 10;
+        for (; C() && y > 12; )
+          y -= 1, d.style.fontSize = `${y}px`;
       });
     }(n), requestAnimationFrame(() => {
       n.classList.remove("hiddenSJZX");
@@ -626,7 +632,7 @@ class de extends c.element.Player {
     var r = this;
     typeof t == "string" && (t = { name: t }), t = h.autoViewAs(t);
     var n = h.info(t).usable;
-    return typeof n == "function" && (n = n(t, r)), n = f.checkMod(t, r, n, "cardUsable", r), typeof n == "boolean" && n === !1 ? 0 : typeof n != "number" ? 1 / 0 : !e && k.currentPhase == r ? n - r.countUsed(t) : n;
+    return typeof n == "function" && (n = n(t, r)), n = f.checkMod(t, r, n, "cardUsable", r), typeof n == "boolean" && n === !1 ? 0 : typeof n != "number" ? 1 / 0 : !e && p.currentPhase == r ? n - r.countUsed(t) : n;
   }
   /**
    * @description: 是否满足某个应变条件
@@ -636,7 +642,7 @@ class de extends c.element.Player {
    * @return {boolean}
    */
   satisfyYingbian(t, e = h.event()) {
-    const r = new Map([...c.yingbian.condition.simple, ...c.yingbian.condition.complex]);
+    const r = new Map([...i.yingbian.condition.simple, ...i.yingbian.condition.complex]);
     if (typeof t != "string") throw new TypeError("The parameter type is incorrect");
     if (!Array.from(r.keys()).includes(t)) throw new Error("The conditional does not exist");
     const n = r.get(t);
@@ -651,40 +657,40 @@ class de extends c.element.Player {
     var e = this, r = e.name || e.name1;
     let n = "noChangeSJZX_mark" + r;
     if (t != !1) {
-      c.skill[n] = {
+      i.skill[n] = {
         charlotte: !0,
         mark: !0,
         intro: {
           content: "隐匿前体力值"
         }
-      }, c.translate[n] = `${e.hp}/${e.maxHp}`, e.storage[n] = {
+      }, i.translate[n] = `${e.hp}/${e.maxHp}`, e.storage[n] = {
         hp: e.hp,
         maxHp: e.maxHp
       }, e.addTempSkill(n, { player: "showCharacterAfter" });
-      const i = {
+      const l = {
         hp: e.hp,
         maxHp: e.maxHp,
         skillName: n
       };
-      e.when("showCharacterAfter").then(async (d, u, g) => {
-        g.hp = i.hp, g.maxHp = i.maxHp, delete g.storage[i.skillName];
+      e.when("showCharacterAfter").then(async (u, d, y) => {
+        y.hp = l.hp, y.maxHp = l.maxHp, delete y.storage[l.skillName];
       });
     }
-    if (r && c.character[r]) {
+    if (r && i.character[r]) {
       e.storage.rawHp = e.hp, e.storage.rawMaxHp = e.maxHp, e.hp = 1, e.maxHp = 1, e.update();
-      var s = c.character[r][3].slice(0);
+      var s = i.character[r][3].slice(0);
       if (e.name2)
-        for (var o of c.character[e.name2][3])
+        for (var o of i.character[e.name2][3])
           s.add(o);
-      for (let i = 0; i < s.length; i++)
-        c.translate[s[i] + "_info"] || s.splice(i--, 1);
+      for (let l = 0; l < s.length; l++)
+        i.translate[s[l] + "_info"] || s.splice(l--, 1);
       for (var o of s)
         e.removeSkill(o);
-      e.hiddenSkills || (e.hiddenSkills = []), e.hiddenSkills.addArray(s), e.classList.add("unseen"), e.name2 && e.classList.add("unseen2"), e.name = "unknown", !e.node.name_seat && !k.video && (e.node.name_seat = T.create.div(".name.name_seat", h.verticalStr(h.translation(e.name)), e), e.node.name_seat.dataset.nature = h.groupnature(e.group)), e.sex = "male", e.storage.nohp = !0, e.node.hp.hide(), e.update();
+      e.hiddenSkills || (e.hiddenSkills = []), e.hiddenSkills.addArray(s), e.classList.add("unseen"), e.name2 && e.classList.add("unseen2"), e.name = "unknown", !e.node.name_seat && !p.video && (e.node.name_seat = b.create.div(".name.name_seat", h.verticalStr(h.translation(e.name)), e), e.node.name_seat.dataset.nature = h.groupnature(e.group)), e.sex = "male", e.storage.nohp = !0, e.node.hp.hide(), e.update();
     }
     t != !1 && setTimeout(() => {
-      let i = document.querySelector(".mark-text.small-text");
-      i && i.textContent && (i.textContent = c.translate[n]);
+      let l = document.querySelector(".mark-text.small-text");
+      l && l.textContent && (l.textContent = i.translate[n]);
     }, 500);
   }
   adjustHandCardTo(t) {
@@ -736,7 +742,7 @@ class de extends c.element.Player {
     }).length;
   }
   isPhase(t, e) {
-    return !e && k.currentPhase != this ? !1 : k.event.name == t || k.event.getParent(t).name == t;
+    return !e && p.currentPhase != this ? !1 : p.event.name == t || p.event.getParent(t).name == t;
   }
   canUseToAnyone(t, e = !0, r = !0) {
     typeof t == "string" && (t = { name: t, isCard: !0 });
@@ -772,24 +778,24 @@ class de extends c.element.Player {
     t !== !0 && (t = !1), typeof e == "string" && (e = [e]);
     let r = this;
     var n = [], s = [], o = [];
-    r.name1 != null ? s = c.character[r.name1][3] : s = c.character[r.name][3], r.name2 != null && (o = c.character[r.name2][3]), s = s.concat(o);
-    for (var i = function(g) {
-      var y = h.info(g);
-      if (!y || y.charlotte) return !1;
+    r.name1 != null ? s = i.character[r.name1][3] : s = i.character[r.name][3], r.name2 != null && (o = i.character[r.name2][3]), s = s.concat(o);
+    for (var l = function(y) {
+      var C = h.info(y);
+      if (!C || C.charlotte) return !1;
       if (Array.isArray(e)) {
-        for (var C of e)
-          if (y[C]) return !1;
+        for (var k of e)
+          if (C[k]) return !1;
       }
       return !0;
-    }, d = 0; d < s.length; d++)
-      i(s[d]) && n.add(s[d]);
+    }, u = 0; u < s.length; u++)
+      l(s[u]) && n.add(s[u]);
     if (r.disabledSkills && t)
-      for (var u in r.disabledSkills)
-        n.remove(u);
+      for (var d in r.disabledSkills)
+        n.remove(d);
     return n;
   }
 }
-class ue extends c.element.Card {
+class ue extends i.element.Card {
   /**
    * 移除卡牌上的（驶舰之向）提示
    * @param {string} [id] 只移除该 id 的提示；不传则移除全部
@@ -812,23 +818,19 @@ class ue extends c.element.Card {
     return oe(this, { id: e || t, text: t, type: "card", keepOnLeave: r }), this;
   }
   isConnect() {
-    return f.broadcastAll(() => {
-      k.sxrmConnectCards ??= [];
-    }), k.sxrmConnectCards.includes(this);
+    return Array.isArray(p.sxrmConnectCards) || (p.sxrmConnectCards = []), p.sxrmConnectCards.includes(this);
   }
   addConnect() {
     if (this.isConnect()) return this;
-    f.broadcastAll((e) => {
-      e.addGaintag("visible_sxrm_connect_tag"), k.sxrmConnectCards.add(e);
+    Array.isArray(p.sxrmConnectCards) || (p.sxrmConnectCards = []), f.online ? (p.sxrmConnectCards.add(this), this.addGaintag("visible_sxrm_connect_tag")) : f.broadcastAll((e) => {
+      Array.isArray(p.sxrmConnectCards) || (p.sxrmConnectCards = []), e.addGaintag("visible_sxrm_connect_tag"), p.sxrmConnectCards.add(e);
     }, this);
     const t = h.owner(this);
     return t?.isIn() && t.markSkill("_sxrm_connect"), this.refreshMark(), this;
   }
   removeConnect() {
-    return k.sxrmConnectCards ??= [], k.sxrmConnectCards.remove(this), f.broadcast((t) => {
-      k.sxrmConnectCards = t;
-    }, k.sxrmConnectCards), f.broadcastAll((t) => {
-      t.removeGaintag("visible_sxrm_connect_tag");
+    return Array.isArray(p.sxrmConnectCards) || (p.sxrmConnectCards = []), p.sxrmConnectCards.remove(this), f.online ? this.removeGaintag("visible_sxrm_connect_tag") : f.broadcastAll((t) => {
+      Array.isArray(p.sxrmConnectCards) || (p.sxrmConnectCards = []), p.sxrmConnectCards.remove(t), t.removeGaintag("visible_sxrm_connect_tag");
     }, this), this.refreshMark(), this;
   }
   refreshMark() {
@@ -843,7 +845,7 @@ class he extends ee {
    * @returns { Card[] | Array }
    */
   getConnectCards() {
-    return k.sxrmConnectCards || [];
+    return p.sxrmConnectCards || [];
   }
   /**
    * 刷新连接标记
@@ -888,16 +890,16 @@ class he extends ee {
    * @param { { translate: string, config: { [key: string]: object } } } info2
    */
   addModeSJZX(t, e, r) {
-    c.config.all.mode.push(t), c.translate[t] = r.translate;
-    let n, s = k.extension || r.extension;
-    e.splash ? n = e.splash : k.evaluatingExtension ? n = "extension-" + s + ":image/mode/backgroud/" + t + ".jpg" : n = "ext:" + s + "/image/mode/backgroud/" + t + ".jpg", c.mode[t] = {
+    i.config.all.mode.push(t), i.translate[t] = r.translate;
+    let n, s = p.extension || r.extension;
+    e.splash ? n = e.splash : p.evaluatingExtension ? n = "extension-" + s + ":image/mode/backgroud/" + t + ".jpg" : n = "ext:" + s + "/image/mode/backgroud/" + t + ".jpg", i.mode[t] = {
       name: r.translate,
       config: r.config,
       splash: n,
       fromextension: !0
-    }, c.init["setMode_" + t] = async () => {
-      await f.import("mode", (o, i, d, u, g, y) => (e.name = t, e));
-    }, c.config.extensionInfo[s] || (c.config.extensionInfo[s] = {}), c.config.extensionInfo[s].mode || (c.config.extensionInfo[s].mode = []), c.config.extensionInfo[s].mode.indexOf(t) == -1 && c.config.extensionInfo[s].mode.push(t), f.saveConfig("extensionMode", c.config.extensionInfo);
+    }, i.init["setMode_" + t] = async () => {
+      await f.import("mode", (o, l, u, d, y, C) => (e.name = t, e));
+    }, i.config.extensionInfo[s] || (i.config.extensionInfo[s] = {}), i.config.extensionInfo[s].mode || (i.config.extensionInfo[s].mode = []), i.config.extensionInfo[s].mode.indexOf(t) == -1 && i.config.extensionInfo[s].mode.push(t), f.saveConfig("extensionMode", i.config.extensionInfo);
   }
   totalmark(t) {
     let e = 0;
@@ -920,8 +922,8 @@ class he extends ee {
   }
   mostStr(t) {
     let e = t.slice().sort(), r = 0, n = [], s = 1, o = e[0];
-    for (let i = 1; i <= e.length; i++)
-      i < e.length && e[i] === o ? s++ : (s >= r && (s > r && (n = []), r = s, n.push(o)), i < e.length && (o = e[i], s = 1));
+    for (let l = 1; l <= e.length; l++)
+      l < e.length && e[l] === o ? s++ : (s >= r && (s > r && (n = []), r = s, n.push(o)), l < e.length && (o = e[l], s = 1));
     return n;
   }
   getGlobalmark(t) {
@@ -934,6 +936,27 @@ class he extends ee {
 }
 class ge extends te {
   /**
+   * 获取当前处于什么阶段
+   * @param event 传入指定事件，默认当前事件
+   * @returns 当前阶段
+   */
+  currentPhase(t) {
+    return (t ?? h.event())?.getParent("phase", !0, !0)?.currentPhase;
+  }
+  /**
+   * 返回牌的点数；点数未知或无法取得时返回 `undefined`。
+   *
+   * 与本体 {@link get.number} 的取值一致（含 `cardnumber` 的技能修正），只把 `"unsure"`
+   * 与 `null` 统一收敛成 `undefined`，调用方无需再区分「点数未知」与「取不到点数」。
+   * @param card 牌对象
+   * @param player 传入 `false` 时跳过 `cardnumber` 的技能修正
+   * @returns 点数；点数未知或无法取得时为 `undefined`
+   */
+  cardNumber(t, e) {
+    const r = h.number(t, e);
+    return typeof r == "number" ? r : void 0;
+  }
+  /**
    * 获取此牌的目标数。
    * 未收录的牌名、或 `notarget` 的牌返回 0；`selectTarget` 为 -1 时返回 Infinity（`toself` 则为 1）。
    * @param card 牌对象或牌名
@@ -942,7 +965,7 @@ class ge extends te {
   targetCounts(t) {
     let e = typeof t == "string" ? t : t?.name;
     if (t === void 0) return 0;
-    const r = c.card[e];
+    const r = i.card[e];
     return !r || r.notarget ? 0 : r.selectTarget !== void 0 ? Array.isArray(r.selectTarget) ? Math.max(...r.selectTarget) : r.selectTarget === -1 && r.toself ? 1 : r.selectTarget === -1 ? 1 / 0 : r.selectTarget : r.filterTarget ? 1 : 0;
   }
   /**
@@ -994,7 +1017,7 @@ class ge extends te {
     return Math.floor(Math.random() * 1e6).toString().padStart(6, "0") + "SJZX";
   }
 }
-class me extends c.element.GameEvent {
+class me extends i.element.GameEvent {
   getChildren(t, e = 20) {
     let r = this;
     if (e <= 0) return {};
@@ -1105,32 +1128,32 @@ class pe extends Array {
    * arr.insert(-1, 3, true, true, true); // 在倒数第一个元素之后插入3，结果为[1, 2, 4, 3]
    */
   insert(t, e, r = !0, n = !0, s = !1) {
-    let o = n ? this : i(this);
+    let o = n ? this : l(this);
     if (s) {
       if (typeof t == "number" && t >= -o.length - 1 && t <= o.length) {
-        let d = t < 0 ? o.length + t + 1 : t, u = r ? d + 1 : d;
-        o.splice(u, 0, e);
+        let u = t < 0 ? o.length + t + 1 : t, d = r ? u + 1 : u;
+        o.splice(d, 0, e);
       }
     } else {
-      let d = o.indexOf(t);
-      if (d !== -1) {
-        let u = r ? d + 1 : d;
-        o.splice(u, 0, e);
+      let u = o.indexOf(t);
+      if (u !== -1) {
+        let d = r ? u + 1 : u;
+        o.splice(d, 0, e);
       }
     }
     return n ? this : o;
-    function i(d) {
-      if (d === null || typeof d != "object")
-        return d;
-      if (d instanceof Date)
-        return new Date(d.getTime());
-      if (d instanceof Array)
-        return d.map((u) => i(u));
-      if (typeof d == "object") {
-        const u = {};
-        for (let g in d)
-          d[g] && (u[g] = i(d[g]));
+    function l(u) {
+      if (u === null || typeof u != "object")
         return u;
+      if (u instanceof Date)
+        return new Date(u.getTime());
+      if (u instanceof Array)
+        return u.map((d) => l(d));
+      if (typeof u == "object") {
+        const d = {};
+        for (let y in u)
+          u[y] && (d[y] = l(u[y]));
+        return d;
       }
     }
   }
@@ -1197,7 +1220,7 @@ const Ce = {
     HMS_Archer: "弓手"
   },
   trigger: {
-    name: c.hookmap,
+    name: i.hookmap,
     translation: {
       addJudgeAfter: "添加判定牌后",
       addToExpansionAfter: "将牌移除游戏后",
@@ -1226,7 +1249,7 @@ const Ce = {
     },
     get() {
       const a = ["Begin", "After", "End"], t = { ...this.translation };
-      for (let r of c.phaseName) this.translation[r] = h.translation(r);
+      for (let r of i.phaseName) this.translation[r] = h.translation(r);
       for (let r in this.translation)
         a.some((n) => r.endsWith(n)) || (t.hasOwnProperty(r + "Begin") || (t[r + "Begin"] = this.translation[r] + "时", delete t[r]), t.hasOwnProperty(r + "After") || (t[r + "After"] = this.translation[r] + "后", delete t[r]));
       return {
@@ -1291,49 +1314,49 @@ const Ce = {
     countCard_bigger: {
       intro: "手牌数大于X",
       filter: function(a, t, e) {
-        return t.countCards("h") > k.weinaData[e].random.num.num(a, t);
+        return t.countCards("h") > p.weinaData[e].random.num.num(a, t);
       }
     },
     countCard_lower: {
       intro: "手牌数小于X",
       filter: function(a, t, e) {
-        return t.countCards("h") < k.weinaData[e].random.num.num(a, t);
+        return t.countCards("h") < p.weinaData[e].random.num.num(a, t);
       }
     },
     countHp_bigger: {
       intro: "体力值大于X",
       filter: function(a, t, e) {
-        return t.hp > k.weinaData[e].random.num.num(a, t);
+        return t.hp > p.weinaData[e].random.num.num(a, t);
       }
     },
     countHp_lower: {
       intro: "体力值小于X",
       filter: function(a, t, e) {
-        return t.hp < k.weinaData[e].random.num.num(a, t);
+        return t.hp < p.weinaData[e].random.num.num(a, t);
       }
     },
     countloseCard_bigger: {
       intro: "本回合失去过不少于X牌",
       filter: function(a, t, e) {
-        return t.getHistory("lose").length > k.weinaData[e].random.num.num(a, t);
+        return t.getHistory("lose").reduce((n, s) => n + (s.cards?.length || 0), 0) >= p.weinaData[e].random.num.num(a, t);
       }
     },
     countloseCard_lower: {
       intro: "本回合失去过至多X张牌",
       filter: function(a, t, e) {
-        return !t.getHistory("lose").length < k.weinaData[e].random.num.num(a, t);
+        return t.getHistory("lose").reduce((n, s) => n + (s.cards?.length || 0), 0) <= p.weinaData[e].random.num.num(a, t);
       }
     },
     countUseCard_bigger: {
       intro: "本回合使用过至少X+1张牌名不同的牌",
       filter: function(a, t, e) {
-        return Object.keys(t.getStat().card).length > k.weinaData[e].random.num.num(a, t);
+        return Object.keys(t.getStat().card).length > p.weinaData[e].random.num.num(a, t);
       }
     },
     countUseCard_lower: {
       intro: "本回合使用过至多X+1张牌名不同的牌",
       filter: function(a, t, e) {
-        return Object.keys(t.getStat().card).length < k.weinaData[e].random.num.num(a, t);
+        return Object.keys(t.getStat().card).length < p.weinaData[e].random.num.num(a, t);
       }
     }
   },
@@ -1390,7 +1413,7 @@ const Ce = {
             "step 0";
             player.chooseTarget("请选择一名其他角色", function(a, t, e) {
               return e != t;
-            }).set("ai", (a) => h.attitude2(player) < 0), result.targets && player.gainPlayerCard("hej", result.targets[0], !0).set("target", result.targets[0]).set("complexSelect", !1).set("ai", c.card.shunshou.ai.button);
+            }).set("ai", (a) => h.attitude2(player) < 0), result.targets && player.gainPlayerCard("hej", result.targets[0], !0).set("target", result.targets[0]).set("complexSelect", !1).set("ai", i.card.shunshou.ai.button);
           }
         },
         jump: {
@@ -1430,10 +1453,10 @@ const Ce = {
     }
   },
   getName() {
-    return c.inpile.filter((t) => h.type(t) !== "delay" && h.type(t) !== "equip").randomGet();
+    return i.inpile.filter((t) => h.type(t) !== "delay" && h.type(t) !== "equip").randomGet();
   },
   getPhase() {
-    return c.phaseName.randomGet();
+    return i.phaseName.randomGet();
   },
   getInfo(a, t = "", e = {}, r) {
     a || (a = this);
@@ -1466,19 +1489,19 @@ const Ce = {
 };
 window.whichWaySave.weinaData = Ce;
 window.whichWay.nonameEx ??= {};
-const M = window.whichWay.nonameEx;
-M.customFuc = {
+const A = window.whichWay.nonameEx;
+A.customFuc = {
   skill: fe,
   gameUtils: ce,
   junling: le
 };
-M.jsExt ??= {};
-M.ArrayExt = P(pe, Array.prototype, Array.prototype);
-M.HTMLDivElementExt = P(ye, HTMLDivElement.prototype);
+A.jsExt ??= {};
+A.ArrayExt = O(pe, Array.prototype, Array.prototype);
+A.HTMLDivElementExt = O(ye, HTMLDivElement.prototype);
 ie({
   name: "WhichWayNonameEx",
   fn: async () => {
-    M.CardExt = P(ue, c.element.card), M.PlayerExt = P(de, c.element.player), M.GameExt = P(he, ee.prototype), M.GetExt = P(ge, te.prototype), M.GameEventExt = P(me, c.element.GameEvent.prototype), M.ContentExt = Q, Object.assign(c.element.content, Q), "ext" in c.element.player || (Object.defineProperty(c.element.player, "ext", {
+    A.CardExt = O(ue, i.element.card), A.PlayerExt = O(de, i.element.player), A.GameExt = O(he, ee.prototype), A.GetExt = O(ge, te.prototype), A.GameEventExt = O(me, i.element.GameEvent.prototype), A.ContentExt = Q, Object.assign(i.element.content, Q), "ext" in i.element.player || (Object.defineProperty(i.element.player, "ext", {
       enumerable: !1,
       configurable: !0,
       get() {
@@ -1489,7 +1512,7 @@ ie({
           value: ke(this)
         }), this._whichWayExtCache;
       }
-    }), M.PlayerExtChooser = { mounted: !0 }), await import("./nonameEx-custom-override.js");
+    }), A.PlayerExtChooser = { mounted: !0 }), await import("./nonameEx-custom-override.js");
   }
 });
 function ke(a) {
@@ -1501,7 +1524,7 @@ function ke(a) {
     return n.player = a, Object.assign(n, r), n.setContent("extChooseCard"), n._args = [r], n;
   } };
 }
-function P(a, t, e) {
+function O(a, t, e) {
   e = e || Object.getPrototypeOf(t);
   const r = Object.getOwnPropertyDescriptors(a.prototype), n = {};
   for (const [s, o] of Object.entries(r))

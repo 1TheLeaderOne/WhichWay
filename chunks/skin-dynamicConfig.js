@@ -1123,6 +1123,18 @@ let l = {
       speed: 1,
       alpha: !0,
       background: "场景_庆典"
+    },
+    // 自动补全：位置/缩放/背景是默认值，请按实际立绘画调整
+    栖玄羽: {
+      name: "dyn_illust_char_4133_logos_sale21",
+      x: [0, 0.48],
+      y: [0, -0.69],
+      scale: 0.21,
+      version: "3.8",
+      action: ["Idle", "Special", "Interact"],
+      speed: 1,
+      alpha: !0,
+      background: "场景_青穰"
     }
   },
   // 玛恩纳 叔叔
@@ -1351,6 +1363,36 @@ let l = {
       speed: 1,
       alpha: !0,
       background: "场景_意塑"
+    }
+  },
+  // 阿米娅（动皮自动补全，参数待调整）
+  char_002_amiya: {
+    // 自动补全：位置/缩放/背景是默认值，请按实际立绘画调整
+    溶溶月: {
+      name: "dyn_illust_char_002_amiya_sale21",
+      x: [0, 0.48],
+      y: [0, -0.69],
+      scale: 0.21,
+      version: "3.8",
+      action: ["Idle", "Special", "Interact"],
+      speed: 1,
+      alpha: !0,
+      background: "场景_青穰"
+    }
+  },
+  // 克洛丝（动皮自动补全，参数待调整）
+  char_124_kroos: {
+    // 自动补全：位置/缩放/背景是默认值，请按实际立绘画调整
+    星月漂流记: {
+      name: "dyn_illust_char_124_kroos_sale14",
+      x: [0, 0.48],
+      y: [0, -0.69],
+      scale: 0.21,
+      version: "3.8",
+      action: ["Idle", "Special", "Interact"],
+      speed: 1,
+      alpha: !0,
+      background: "场景_青穰"
     }
   }
 };

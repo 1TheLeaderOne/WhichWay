@@ -1,10 +1,10 @@
-import { whichWayFile as g } from "./file.js";
-import { onInit as W, onConfig as _, onSetDev as I } from "./hooks.js";
-import { get as w } from "noname";
-import { whichWayUtil as u } from "./utill.js";
-import { w as D } from "./arknight-arkidMigration-shared.js";
-import { whichWayToast as d } from "./toast.js";
-class A {
+import { whichWayFile as d } from "./file.js";
+import { onInit as W, onConfig as A, onSetDev as I } from "./hooks.js";
+import { get as p } from "noname";
+import { whichWayUtil as w } from "./utill.js";
+import { w as b } from "./arknight-arkidMigration-shared.js";
+import { whichWayToast as m } from "./toast.js";
+class _ {
   audio = {
     index: ["001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031", "032", "033", "034", "036", "037", "038", "042", "043", "044"],
     name: ["任命助理", "交谈1", "交谈2", "交谈3", "晋升后交谈1", "晋升后交谈2", "信赖提升后交谈1", "信赖提升后交谈2", "信赖提升后交谈3", "闲置", "干员报到", "观看作战记录", "精英化晋升1", "精英化晋升2", "编入队伍", "任命队长", "行动出发", "行动开始", "选中干员1", "选中干员2", "部署1", "部署2", "作战中1", "作战中2", "作战中3", "作战中4", "完成高难行动", "3星结束行动", "非3星结束行动", "行动失败", "进驻设施", "戳一下", "信赖触摸", "标题", "新年祝福", "问候", "生日", "周年庆典"]
@@ -12,7 +12,7 @@ class A {
   character = {
     arknightUID: {},
     whichWayUID: {},
-    chineseName: new C()
+    chineseName: new U()
   };
   group = {
     whichWay: ["yimrfz", "luomrfz", "laimrfz", "xiemrfz", "xumrfz", "bamrfz", "liemrfz", "qimrfz", "kamrfz", "gemrfz", "longmrfz", "weimrfz", "lamrfz", "wumrfz", "samrfz", "othermrfz", "suimrfz", "limrfz", "ximrfz", "hongmrfz", "dongmrfz", "yanmrfz", "lymrfz", "shimrfz", "mimrfz", "leimrfz", "a_groupmrfz", "shenmrfz", "haimrfz", "samimrfz", "bomrfz", "luoElitemrfz"],
@@ -29,23 +29,23 @@ class A {
     if (typeof t != "string" || i !== void 0 && typeof i != "string") throw new Error("参数类型错误！");
     if (t === "audio") {
       if (i) {
-        const e = i === "index" ? "name" : "index", r = this[t][e], s = this[t][i], n = r.indexOf(a);
-        return n !== -1 ? s[n] : void 0;
+        const e = i === "index" ? "name" : "index", s = this[t][e], n = this[t][i], h = s.indexOf(a);
+        return h !== -1 ? n[h] : void 0;
       }
-      return u.bidirectionalLookup(this[t].index, this[t].name, a);
+      return w.bidirectionalLookup(this[t].index, this[t].name, a);
     } else if (t === "group") {
       if (i) {
-        const e = i === "whichWay" ? "arknight" : "whichWay", r = this[t][e], s = this[t][i], n = r.indexOf(a);
-        return n !== -1 ? s[n] : void 0;
+        const e = i === "whichWay" ? "arknight" : "whichWay", s = this[t][e], n = this[t][i], h = s.indexOf(a);
+        return h !== -1 ? n[h] : void 0;
       }
-      return u.bidirectionalLookup(this[t].whichWay, this[t].arknight, a);
+      return w.bidirectionalLookup(this[t].whichWay, this[t].arknight, a);
     } else if (t === "character") {
       const e = this.character;
       return i ? i === "chineseName" ? e.chineseName.get(a) : e[i][a] : e.whichWayUID[a] || e.arknightUID[a] || e.chineseName.get(a);
     }
   }
 }
-class C {
+class U {
   arkUID = {};
   whichWayUID = {};
   /**
@@ -67,14 +67,15 @@ class C {
     e && console.warn(`[WhichWayArkChineseName] 翻译覆盖: 角色 ${a},${t} 已存在中文翻译 ${e}`), this.arkUID[a] = i, this.whichWayUID[t] = i;
   }
 }
-const U = new A();
-class v {
+const v = new _();
+class x {
   normal = {
     爱布拉娜: "死芒",
     隐德莱希: "隐德来希",
     奇尔查克: "齐尔查克",
     紫野遥: "遥",
     逻格斯: "逻各斯",
+    精逻格斯: "逻各斯",
     行著: "行箸",
     mon3tr: "Mon3tr",
     ASH: "灰烬",
@@ -99,36 +100,40 @@ class v {
     return t ? this[t][a] || a : this.normal[a] || this.amiya[a] || a;
   }
 }
-const x = new v();
-class z {
+const C = new x();
+class T {
   /**
    * 初始化
    */
   async init() {
     const a = performance.now();
-    await this.autoUpdate();
+    try {
+      await this.autoUpdate();
+    } catch (g) {
+      console.warn("[WhichWay] 明日方舟数据自动更新失败，继续使用本地已有数据", g);
+    }
     const t = performance.now() - a, i = performance.now();
     await this.loadArknightData();
-    const e = performance.now() - i, r = performance.now();
+    const e = performance.now() - i, s = performance.now();
     await this.loadShcema();
-    const s = performance.now() - r;
+    const n = performance.now() - s;
     this.buildVaildArkId();
-    const n = t + e + s;
-    n > 500 && (console.groupCollapsed(`%c[WhichWay·arknight] init ${n.toFixed(0)}ms`, "color:#e67e22;"), console.log(`  autoUpdate:       ${t.toFixed(0)}ms`), console.log(`  loadArknightData: ${e.toFixed(0)}ms`), console.log(`  loadShcema:       ${s.toFixed(0)}ms`), console.groupEnd()), W({
+    const h = t + e + n;
+    h > 500 && (console.groupCollapsed(`%c[WhichWay·arknight] init ${h.toFixed(0)}ms`, "color:#e67e22;"), console.log(`  autoUpdate:       ${t.toFixed(0)}ms`), console.log(`  loadArknightData: ${e.toFixed(0)}ms`), console.log(`  loadShcema:       ${n.toFixed(0)}ms`), console.groupEnd()), W({
       name: "arknight_init",
-      fn: (c) => {
-        for (let h of c)
-          for (let o in h.character)
-            this.initCharArknight(h.character[o]);
+      fn: (g) => {
+        for (let r of g)
+          for (let o in r.character)
+            this.initCharArknight(r.character[o]);
       },
       priority: -1145141919810
-    }), _({
+    }), A({
       name: "whichWayNumberOfArknigtChars_add",
       fn() {
         return {
           name: "numberOfArknigtChars",
           options: {
-            name: `明日方舟干员数:${Object.keys(p.arknightData.charword_table.charDefaultTypeDict).length}`,
+            name: `明日方舟干员数:${Object.keys(y.arknightData.charword_table.charDefaultTypeDict).length}`,
             clear: !0
           }
         };
@@ -152,31 +157,59 @@ class z {
    */
   async loadArknightData(a = "json:arknight/") {
     if (this.arknightData || (this.arknightData = {}), !this.arknightDataUpdated) {
-      const n = await this.readSlimCache();
-      if (n) {
-        Object.assign(this.arknightData, n);
+      const e = await this.readSlimCache();
+      if (e) {
+        Object.assign(this.arknightData, e);
         return;
       }
     }
-    const { files: t } = await g.getFileTree(a, 0), i = t.filter((n) => n.name.endsWith(".json") && !this.loadSkipFiles.includes(n.name.replace(".json", ""))), e = await Promise.all(i.map((n) => g.readFile(n.path))), r = {};
-    if (i.forEach((n, c) => {
-      r[n.name.replace(".json", "")] = e[c];
-    }), r.skin_table === void 0) {
-      const n = t.find((c) => c.name === "skin_table.json");
+    let t;
+    try {
+      t = await this.readFullArknightData(a);
+    } catch (e) {
+      console.warn("[WhichWay] 读取明日方舟全量数据失败，尝试重新下载修复", e);
+      let s = !1;
+      try {
+        await this.updateArknigtData() && (w.saveConfig("arknightUpdatePending", !1), t = await this.readFullArknightData(a), s = !0);
+      } catch (n) {
+        console.warn("[WhichWay] 重新下载明日方舟数据后仍无法读取", n);
+      }
+      if (!s) {
+        const n = await this.readSlimCache();
+        if (n) {
+          Object.assign(this.arknightData, n);
+          return;
+        }
+        console.error("[WhichWay] 明日方舟数据不可用，将以空数据继续加载", e), Object.assign(this.arknightData, this.slimArknightData({}));
+        return;
+      }
+    }
+    const i = this.slimArknightData(t);
+    if (Object.assign(this.arknightData, i), delete t.skin_table, this.skinTableIncomplete)
+      console.warn("[WhichWay] skin_table 读取失败，本次不写出精简缓存，下次启动重新抽取皮肤语音映射");
+    else
+      try {
+        await d.writeFileAsJson({ schema: this.slimCacheSchema, version: b.ext, data: i }, "json:cache/", "arknight.json");
+      } catch (e) {
+        console.warn("[WhichWay] 写入明日方舟精简缓存失败（不影响本次运行）", e);
+      }
+  }
+  /** 读取并解析 json/arknight 下的全部全量 JSON（不含运行期跳过的大表，skin_table 单独读） */
+  async readFullArknightData(a) {
+    this.skinTableIncomplete = !1;
+    const { files: t } = await d.getFileTree(a, 0), i = t.filter((n) => n.name.endsWith(".json") && !this.loadSkipFiles.includes(n.name.replace(".json", ""))), e = await Promise.all(i.map((n) => d.readFile(n.path))), s = {};
+    if (i.forEach((n, h) => {
+      s[n.name.replace(".json", "")] = e[h];
+    }), s.skin_table === void 0) {
+      const n = t.find((h) => h.name === "skin_table.json");
       if (n)
         try {
-          r.skin_table = await g.readFile(n.path);
-        } catch (c) {
-          console.warn("[WhichWay] 读取 skin_table.json 失败，皮肤专属语音将不可用", c);
+          s.skin_table = await d.readFile(n.path);
+        } catch (h) {
+          this.skinTableIncomplete = !0, console.warn("[WhichWay] 读取 skin_table.json 失败，皮肤专属语音将不可用", h);
         }
     }
-    const s = this.slimArknightData(r);
-    Object.assign(this.arknightData, s), delete r.skin_table;
-    try {
-      await g.writeFileAsJson({ schema: this.slimCacheSchema, version: D.ext, data: s }, "json:cache/", "arknight.json");
-    } catch (n) {
-      console.warn("[WhichWay] 写入明日方舟精简缓存失败（不影响本次运行）", n);
-    }
+    return s;
   }
   /**
    * 读取精简缓存。
@@ -185,8 +218,8 @@ class z {
    */
   async readSlimCache() {
     try {
-      const a = await g.readFile(`json:${this.slimCacheFile}`);
-      return !a || a.schema !== this.slimCacheSchema || a.version !== D.ext || !a.data ? void 0 : a.data;
+      const a = await d.readFile(`json:${this.slimCacheFile}`);
+      return !a || a.schema !== this.slimCacheSchema || a.version !== b.ext || !a.data || !a.data.skinVoice || Object.keys(a.data.skinVoice).length === 0 ? void 0 : a.data;
     } catch {
       return;
     }
@@ -209,30 +242,30 @@ class z {
    */
   slimArknightData(a) {
     const t = a.character_table ?? {}, i = {};
-    for (const m in t) {
-      const f = t[m];
-      i[m] = { name: f.name, subProfessionId: f.subProfessionId, tagList: f.tagList, isNotObtainable: f.isNotObtainable };
+    for (const c in t) {
+      const f = t[c];
+      i[c] = { name: f.name, subProfessionId: f.subProfessionId, tagList: f.tagList, isNotObtainable: f.isNotObtainable };
     }
-    const e = a.char_patch_table?.patchChars, r = {};
-    for (const m in e ?? {}) {
-      const f = e[m];
-      r[m] = { name: f.name, subProfessionId: f.subProfessionId, tagList: f.tagList, isNotObtainable: f.isNotObtainable };
+    const e = a.char_patch_table?.patchChars, s = {};
+    for (const c in e ?? {}) {
+      const f = e[c];
+      s[c] = { name: f.name, subProfessionId: f.subProfessionId, tagList: f.tagList, isNotObtainable: f.isNotObtainable };
     }
-    const s = a.charword_table ?? {}, n = {};
-    for (const m in s.charDefaultTypeDict ?? {}) n[m] = !0;
-    const c = {}, h = s.voiceLangTypeDict ?? {};
-    for (const m in h) c[m] = { name: h[m].name };
+    const n = a.charword_table ?? {}, h = {};
+    for (const c in n.charDefaultTypeDict ?? {}) h[c] = !0;
+    const g = {}, r = n.voiceLangTypeDict ?? {};
+    for (const c in r) g[c] = { name: r[c].name };
     const o = {};
-    for (const m in s.voiceLangDict ?? {}) {
+    for (const c in n.voiceLangDict ?? {}) {
       const f = {};
-      for (const b in s.voiceLangDict[m]?.dict ?? {}) f[b] = !0;
-      o[m] = { dict: f };
+      for (const u in n.voiceLangDict[c]?.dict ?? {}) f[u] = !0;
+      o[c] = { dict: f };
     }
-    const l = this.slimVoiceLines(s.charWords), k = this.slimSkinVoice(a.skin_table);
+    const l = this.slimVoiceLines(n.charWords), k = this.slimSkinVoice(a.skin_table);
     return {
       character_table: i,
-      char_patch_table: { patchChars: r },
-      charword_table: { charDefaultTypeDict: n, voiceLangTypeDict: c, voiceLangDict: o, voiceLines: l },
+      char_patch_table: { patchChars: s },
+      charword_table: { charDefaultTypeDict: h, voiceLangTypeDict: g, voiceLangDict: o, voiceLines: l },
       skinVoice: k
     };
   }
@@ -259,8 +292,8 @@ class z {
   slimSkinVoice(a) {
     const t = {}, i = a?.charSkins;
     for (const e in i ?? {}) {
-      const r = i[e]?.voiceId;
-      typeof r == "string" && r && (t[e] = r);
+      const s = i[e]?.voiceId;
+      typeof s == "string" && s && (t[e] = s);
     }
     return t;
   }
@@ -299,10 +332,10 @@ class z {
     const t = {};
     if (!a) return t;
     for (const i in a) {
-      const e = a[i], r = e?.voiceText;
-      if (!r || !e.voiceTitle || !e.charId) continue;
-      const s = e.voiceAsset ?? "", n = s.lastIndexOf("/"), c = n > 0 ? s.slice(0, n) : e.charId;
-      (t[c] ??= {})[e.voiceTitle] = this.normalizeVoiceText(r);
+      const e = a[i], s = e?.voiceText;
+      if (!s || !e.voiceTitle || !e.charId) continue;
+      const n = e.voiceAsset ?? "", h = n.lastIndexOf("/"), g = h > 0 ? n.slice(0, h) : e.charId;
+      (t[g] ??= {})[e.voiceTitle] = this.normalizeVoiceText(s);
     }
     return t;
   }
@@ -320,7 +353,7 @@ class z {
    * @returns 替换后的台词
    */
   normalizeVoiceText(a) {
-    return a.replace(/Dr\.\{@nickname\}/g, "博士").replace(/\{@nickname\}/g, "博士");
+    return a.replace(/Dr\.\{@nickname\}/g, "博士").replace(/\{@nickname\}/g, "博士").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   /**
    * 取某个干员（某个音频目录）的全部台词：`{ 配音标题: 台词文本 }`。
@@ -347,30 +380,30 @@ class z {
   async loadShcema() {
     const {
       character: { whichWayUID: a, chineseName: t, arknightUID: i }
-    } = this.shcema, e = window.whichWaySave.allCharacters, r = this.arknightData.character_table, s = e.map((h) => w.translation(h)), n = /* @__PURE__ */ new Map();
-    e.forEach((h, o) => {
-      const l = this.redirect.transfer(s[o]);
-      l !== void 0 && !n.has(l) && n.set(l, h);
+    } = this.shcema, e = window.whichWaySave.allCharacters, s = this.arknightData.character_table, n = e.map((r) => p.translation(r)), h = /* @__PURE__ */ new Map();
+    e.forEach((r, o) => {
+      const l = this.redirect.transfer(n[o]);
+      l !== void 0 && !h.has(l) && h.set(l, r);
     });
-    for (let h in r) {
-      const o = r[h];
+    for (let r in s) {
+      const o = s[r];
       if (!this.isCharacter(o)) continue;
-      if (window.whichWaySave.hasChar(h)) {
-        a[h] = h, i[h] = h, t.set([h, h], o.name);
+      if (window.whichWaySave.hasChar(r)) {
+        a[r] = r, i[r] = r, t.set([r, r], o.name);
         continue;
       }
-      const l = n.get(o.name);
-      l !== void 0 && (a[l] = h, i[h] = l, t.set([h, l], o.name));
+      const l = h.get(o.name);
+      l !== void 0 && (a[l] = r, i[r] = l, t.set([r, l], o.name));
     }
-    const c = this.arknightData.char_patch_table.patchChars;
-    for (let h in c) {
-      let o = c[h];
+    const g = this.arknightData.char_patch_table.patchChars;
+    for (let r in g) {
+      let o = g[r];
       if (!this.isCharacter(o)) continue;
-      r[h] = o;
-      const l = this.redirect.transfer(h, "amiya");
-      if (s.includes(l)) {
-        const k = e[s.indexOf(l)];
-        a[k] = h, i[h] = k, t.set([h, k], l);
+      s[r] = o;
+      const l = this.redirect.transfer(r, "amiya");
+      if (n.includes(l)) {
+        const k = e[n.indexOf(l)];
+        a[k] = r, i[r] = k, t.set([r, k], l);
       }
     }
   }
@@ -431,8 +464,8 @@ class z {
       const a = /* @__PURE__ */ new Map(), t = this.arknightData.character_table, i = this.arknightData.char_patch_table?.patchChars;
       for (const e in t) {
         if (i?.[e] || !this.isCharacter(t[e])) continue;
-        const r = t[e].name;
-        r !== void 0 && !a.has(r) && a.set(r, e);
+        const s = t[e].name;
+        s !== void 0 && !a.has(s) && a.set(s, e);
       }
       this._arkNameIndex = a;
     }
@@ -445,14 +478,14 @@ class z {
   async addShcema(a) {
     const {
       character: { whichWayUID: t, chineseName: i, arknightUID: e }
-    } = this.shcema, r = this.arknightData.character_table;
+    } = this.shcema, s = this.arknightData.character_table;
     if (this.isCharacter(a)) {
-      t[a] = a, e[a] = a, i.set([a, a], r[a].name), this.addExsitArk(a);
+      t[a] = a, e[a] = a, i.set([a, a], s[a].name), this.addExsitArk(a);
       return;
     }
-    const s = this._getArkNameIndex().get(this.redirect.transfer(w.translation(a)));
-    if (s !== void 0) {
-      t[a] = s, e[s] = a, i.set([s, a], r[s].name), this.addExsitArk(s);
+    const n = this._getArkNameIndex().get(this.redirect.transfer(p.translation(a)));
+    if (n !== void 0) {
+      t[a] = n, e[n] = a, i.set([n, a], s[n].name), this.addExsitArk(n);
       return;
     }
     console.warn(`角色${a}不存在`);
@@ -499,7 +532,9 @@ class z {
    */
   initCharArknight(a) {
     const t = a.whichWay, i = t.arknight ??= {};
-    i.charId ??= this.shcema.transfer(t.charId, "character", "whichWayUID") || "", i.camp ??= this.getCamp(a) ?? "", i.avaiableLangs ??= this.getAviableLangs(t.charId) || [], i.tags ??= this.getTags(t.charId) || [], t.supportingEquipment ??= i.tags.includes("支援机器"), t.linkage ??= i.avaiableLangs.includes("LINKAGE");
+    i.charId ??= this.shcema.transfer(t.charId, "character", "whichWayUID") || "";
+    const e = typeof a.mixedBackground == "boolean" ? a.mixedBackground : typeof t.mixedBackground == "boolean" ? t.mixedBackground : void 0, s = !!i.charId && this.isArknght(i.charId) || typeof t.charId == "string" && this.isArknght(t.charId), n = e ?? s;
+    a.mixedBackground = n, t.mixedBackground = n, i.camp ??= this.getCamp(a) ?? "", i.avaiableLangs ??= this.getAviableLangs(t.charId) || [], i.tags ??= this.getTags(t.charId) || [], t.supportingEquipment ??= i.tags.includes("支援机器"), t.linkage ??= i.avaiableLangs.includes("LINKAGE");
   }
   /**
    * 通过索引获取音频信息
@@ -558,11 +593,11 @@ class z {
    * @returns {ArksCamps | undefined}
    */
   getCamp(a) {
-    if (w.itemtype(a) === "player" && (a = a.name), w.is.object(a)) {
+    if (p.itemtype(a) === "player" && (a = a.name), p.is.object(a)) {
       let t = a;
       return t.whichWay ? this.shcema.transfer(t.whichWay?.reallyGroup, "group", "arknight") : void 0;
     } else if (typeof a == "string" && window.whichWaySave.hasChar(a)) {
-      const t = u.getCharExtConfig(a)?.reallyGroup || "";
+      const t = w.getCharExtConfig(a)?.reallyGroup || "";
       return this.shcema.transfer(t, "group", "arknight");
     }
   }
@@ -578,22 +613,71 @@ class z {
    * 自动检测更新明日方舟数据
    */
   async autoUpdate() {
-    const { files: a } = await g.getFileTree("json:arknight/", 0), t = a.map((i) => i.name);
-    return t.length < 1 || !this.updateFile.every((i) => t.includes(i + ".json")) ? await this.updateArknigtData() : D.extVersionChanged && await this.updateArknigtData(), !0;
+    const { files: a } = await d.getFileTree("json:arknight/", 0), t = a.map((e) => e.name);
+    let i = w.config("arknightUpdatePending") === !0;
+    if ((t.length < 1 || !this.updateFile.every((e) => t.includes(e + ".json")) || b.extVersionChanged) && (i = !0), i) {
+      const e = await this.updateArknigtData();
+      w.saveConfig("arknightUpdatePending", !e), e || console.warn("[WhichWay] 明日方舟数据更新未完成，将使用本地已有数据继续加载");
+    }
+    return !0;
   }
   /**
    * 更新明日方舟数据
+   *
+   * 先下载到临时目录并逐个解析校验，全部成功后才覆盖 json/arknight 正式文件。
+   * 任一文件下载失败或内容不是合法 JSON，本次更新直接放弃，绝不破坏已有数据。
    */
   async updateArknigtData() {
-    const { updateFile: a, updateUrl: t } = this;
-    this.arknightDataUpdated = !0, d.showToast("[驶舰之向] 正在更新明日方舟数据...", 3e3, "topRight", "whichWayArknightUpdateTitle");
-    for (const i of a) {
-      const e = `${t}${i}.json`;
-      await g.download(e, "json:arknight/", `${i}.json`, ({ percent: r, total: s, loaded: n }) => {
-        r !== null ? (u.isDeveloperMode() && console.log(`正在下载文件${i}: ${r}%`), d.showToast(`正在下载文件${i}: ${r}%`, 3e3, "topRight", "whichWayArknightUpdate")) : (u.isDeveloperMode() && console.log(`正在下载文件 ${i}: ${n} bytes`), d.showToast(`正在下载文件 ${i}: ${Math.floor(n / 1024)} KB`, 3e3, "topRight", "whichWayArknightUpdate"));
-      }), d.showToast(`文件 ${i} 下载完成!`, 3e3, "topRight"), d.removeToastById("whichWayArknightUpdate"), d.removeToastById("whichWayArknightUpdateTitle");
+    const { updateFile: a, updateUrl: t } = this, i = "json:cache/arknight-update/", e = async () => {
+      for (const s of a) await d.removeFile(`${i}${s}.json`);
+    };
+    m.showToast("[驶舰之向] 正在更新明日方舟数据...", 3e3, "topRight", "whichWayArknightUpdateTitle");
+    try {
+      const s = {};
+      for (const r of a) {
+        const o = `${t}${r}.json`;
+        if (!await d.download(o, i, `${r}.json`, ({ percent: c, total: f, loaded: u }) => {
+          c !== null ? (w.isDeveloperMode() && console.log(`正在下载文件${r}: ${c}%`), m.showToast(`正在下载文件${r}: ${c}%`, 3e3, "topRight", "whichWayArknightUpdate")) : (w.isDeveloperMode() && console.log(`正在下载文件 ${r}: ${u} bytes`), m.showToast(`正在下载文件 ${r}: ${Math.floor(u / 1024)} KB`, 3e3, "topRight", "whichWayArknightUpdate"));
+        }))
+          return console.warn(`[WhichWay] 下载 ${r}.json 失败，放弃本次数据更新`), m.showToast(`[驶舰之向] 下载 ${r}.json 失败，已保留原有数据`, 5e3, "topRight", "whichWayArknightUpdateTitle"), await e(), !1;
+        let k;
+        try {
+          k = await d.readFile(`${i}${r}.json`);
+        } catch (c) {
+          return console.warn(`[WhichWay] ${r}.json 不是合法 JSON，放弃本次数据更新`, c), m.showToast(`[驶舰之向] ${r}.json 内容损坏，已保留原有数据`, 5e3, "topRight", "whichWayArknightUpdateTitle"), await e(), !1;
+        }
+        if (!k || typeof k != "object")
+          return console.warn(`[WhichWay] ${r}.json 结构异常，放弃本次数据更新`), m.showToast(`[驶舰之向] ${r}.json 结构异常，已保留原有数据`, 5e3, "topRight", "whichWayArknightUpdateTitle"), await e(), !1;
+        s[r] = k;
+      }
+      const n = {};
+      for (const r of a)
+        try {
+          n[r] = await d.readFile(`json:arknight/${r}.json`);
+        } catch {
+          n[r] = void 0;
+        }
+      let h = !1, g;
+      try {
+        for (const r of a)
+          await d.writeFileAsJson(s[r], "json:arknight/", `${r}.json`), h = !0;
+      } catch (r) {
+        g = r;
+      }
+      if (g) {
+        let r = !1;
+        for (const o of a)
+          try {
+            n[o] !== void 0 ? await d.writeFileAsJson(n[o], "json:arknight/", `${o}.json`) : await d.removeFile(`json:arknight/${o}.json`);
+          } catch (l) {
+            r = !0, console.error(`[WhichWay] 回滚 ${o}.json 失败`, l);
+          }
+        return this.arknightDataUpdated = r, console.warn("[WhichWay] 写入明日方舟数据失败，已尝试回滚", g), m.showToast("[驶舰之向] 明日方舟数据更新失败，已回滚原有数据", 5e3, "topRight", "whichWayArknightUpdateTitle"), await e(), !1;
+      }
+      return this.arknightDataUpdated = !0, await e(), m.removeToastById("whichWayArknightUpdate"), m.removeToastById("whichWayArknightUpdateTitle"), m.showToast("[驶舰之向] 明日方舟数据更新完成", 3e3, "topRight"), !0;
+    } catch (s) {
+      return console.warn("[WhichWay] 更新明日方舟数据失败，已保留原有数据", s), await e(), m.showToast("[驶舰之向] 明日方舟数据更新失败，已保留原有数据", 5e3, "topRight", "whichWayArknightUpdateTitle"), !1;
     }
-    return !0;
   }
   /**
    * 明日方舟数据（**精简后的**，见 slimArknightData 的白名单与 typings 的 *Slim 类型；
@@ -619,7 +703,9 @@ class z {
    * 精简缓存的结构版本：白名单字段发生变化时必须 +1，否则老缓存不会被重建
    * （只靠扩展版本号覆盖不了「改了白名单但没升版本」的情况）
    */
-  slimCacheSchema = 5;
+  slimCacheSchema = 6;
+  /** 本次慢路径读取 skin_table 是否失败；失败时不能写出缺少 skinVoice 的精简缓存 */
+  skinTableIncomplete = !1;
   /**
    * 本次启动是否重新下载过明日方舟数据。
    *
@@ -650,18 +736,18 @@ class z {
    * 更新的JSON文件地址
    */
   updateUrl = "https://torappu.prts.wiki/gamedata/latest/excel/";
-  shcema = U;
-  redirect = x;
+  shcema = v;
+  redirect = C;
 }
-const p = new z();
-await p.init();
+const y = new T();
+await y.init();
 I({
   name: "whichWayArknight",
   fn: () => {
-    window.whichWayArknight = p;
+    window.whichWayArknight = y;
   }
 });
-window.whichWay.register("arknight", p);
+window.whichWay.register("arknight", y);
 export {
-  p as whichWayArknight
+  y as whichWayArknight
 };

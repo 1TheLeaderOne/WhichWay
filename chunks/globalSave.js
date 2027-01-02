@@ -1,4 +1,4 @@
-import { whichWayUtil as a } from "./utill.js";
+import { whichWayUtil as e } from "./utill.js";
 class i {
   /**
    * 驶舰之向所有干员
@@ -34,16 +34,16 @@ class i {
    * @param {string} name
    * @returns {boolean}
    */
-  hasChar(e) {
-    return this.#a !== this.allCharacters.length && (this.#e = new Set(this.allCharacters), this.#a = this.allCharacters.length), this.#e.has(e);
+  hasChar(a) {
+    return this.#a !== this.allCharacters.length && (this.#e = new Set(this.allCharacters), this.#a = this.allCharacters.length), this.#e.has(a);
   }
   /**
    * 是否是驶舰之向技能
    * @param {string} name
    * @returns {boolean}
    */
-  hasSkill(e) {
-    return this.#i !== this.allSkills.length && (this.#t = new Set(this.allSkills), this.#i = this.allSkills.length), this.#t.has(e);
+  hasSkill(a) {
+    return this.#i !== this.allSkills.length && (this.#t = new Set(this.allSkills), this.#i = this.allSkills.length), this.#t.has(a);
   }
   autoEnableDevTip = !1;
   updatingSkinData = !1;
@@ -60,18 +60,18 @@ class i {
   audioConfig = {
     _default: "CN_MANDARIN",
     get default() {
-      return a.config("audioConfig")?._default || this._default;
+      return e.config("audioConfig")?._default || this._default;
     },
-    set default(e) {
-      this._default = e, a.saveConfig("audioConfig", t.audioConfig);
+    set default(a) {
+      this._default = a, e.saveConfig("audioConfig", t.audioConfig);
     },
-    custom: a.config("audioConfig")?.custom || {},
-    onlineVoicesTitle: {}
+    custom: e.config("audioConfig")?.custom || {},
+    onlineVoicesTitle: e.config("audioConfig")?.onlineVoicesTitle || {}
   };
   /**
    * 驶舰之向皮肤配置
    */
-  skinConfig = a.config("skinConfig") || {};
+  skinConfig = e.config("skinConfig") || {};
   /**
    * 动态皮肤其他效果(即出框等效果)
    */
@@ -102,7 +102,7 @@ class i {
    * 模组设置
    */
   get modulesSet() {
-    return a.config("modulesSet") || {};
+    return e.config("modulesSet") || {};
   }
   /**
    * 驶舰之向自定义函数的全局存储
