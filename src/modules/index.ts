@@ -11,6 +11,16 @@ class WhichWayCharacterModules {
 
 	modulesList: string[] = [];
 
+	/**
+	 * 角色被模组改写前的原始数据快照。
+	 *
+	 * 模组效果直接写 `lib.character[name]`（hp/maxHp/skills 等），必须保留一份不可变原值，
+	 * 否则切回默认模组或切换其它模组时会一直残留上一次的效果。
+	 */
+	private charOriginals = new Map<string, Record<string, any>>();
+	/** 记录模组应用过程中新增到角色模板上的字段（例如 maxHp），还原时只清理这些字段 */
+	private moduleAddedKeys = new Map<string, Set<string>>();
+
 	async init() {
 		//初始化模组
 		this.modules = {
@@ -123,60 +133,128 @@ class WhichWayCharacterModules {
 		return moduleName;
 	}
 
+	/** 首次改写某角色前保存原始快照（skills 单独复制，避免后续数组操作改到快照） */
+	private saveOriginalCharacter(name: string): void {
+		if (this.charOriginals.has(name)) return;
+		const char = lib.character[name];
+		if (!char) return;
+		const snapshot: Record<string, any> = { ...(char as any) };
+		if (Array.isArray((char as any).skills)) snapshot.skills = [...(char as any).skills];
+		this.charOriginals.set(name, snapshot);
+	}
+
+	/** 把角色数据还原到首次应用模组前的状态 */
+	private restoreOriginalCharacter(name: string): void {
+		const snapshot = this.charOriginals.get(name);
+		const char = lib.character[name] as any;
+		if (!snapshot || !char) return;
+		const added = this.moduleAddedKeys.get(name);
+		if (added) {
+			for (const key of added) {
+				if (!(key in snapshot)) delete char[key];
+			}
+			this.moduleAddedKeys.delete(name);
+		}
+		Object.assign(char, snapshot);
+		if (Array.isArray(snapshot.skills)) char.skills = [...snapshot.skills];
+	}
+
+	/** 记录本次模组应用到模板上新增的字段，供 restoreOriginalCharacter 精准清理 */
+	private recordModuleAddedKeys(name: string): void {
+		const snapshot = this.charOriginals.get(name);
+		const char = lib.character[name] as any;
+		if (!snapshot || !char) return;
+		const added = new Set<string>();
+		for (const key of Object.keys(char)) {
+			if (!(key in snapshot)) added.add(key);
+		}
+		if (added.size) this.moduleAddedKeys.set(name, added);
+		else this.moduleAddedKeys.delete(name);
+	}
+
 	initCharModules() {
+		//无论局内局外：先还原所有被模组改过的角色，再按当前 modulesSet 重新应用。
 		if (_status.gameStarted) {
-			for (let char of game.players) {
-				let modulesChars = Object.keys(modulesSet);
-				if (modulesChars.includes(char.name)) {
-					let module = this.getCharModules(char);
-
-					if (!module) continue;
-
-					if (!lib.character[char.name].copySJZX)
-						lib.character[char.name].copySJZX = {
-							...lib.character[char.name],
-						};
-					if (module.id === "default") {
-						let { skills: originalSkills } = lib.character[char.name].copySJZX;
-						if (lib.character[char.name].skills !== originalSkills) {
-							char.removeSkill(lib.character[char.name].skills);
-
-							char.addSkill(originalSkills);
-						}
-
-						lib.character[char.name] = lib.character[char.name].copySJZX;
-						continue;
-					}
-					if (module.effect) {
-						let effect = module.effect;
-						if (effect.content) effect.content(lib.character[char.name],char);
-						if (effect.changeSkill) {
-							let changeSkill = Array.isArray(effect.changeSkill) ? effect.changeSkill : [effect.changeSkill];
-							char.removeSkill(char.getOriginalSkills());
-
-							char.addSkill(changeSkill);
-							lib.character[char.name].skills = changeSkill;
-						}
-					}
+			const players = [...game.players, ...((game.dead as Player[] | undefined) || [])];
+			const prevSkills = new Map<Player, string[]>();
+			const prevTemplates = new Map<Player, { hp: number | undefined; maxHp: number | undefined }>();
+			for (const player of players) {
+				if (!player?.name) continue;
+				const char = lib.character[player.name] as any;
+				prevSkills.set(player, Array.isArray(char?.skills) ? [...char.skills] : []);
+				if (char) {
+					prevTemplates.set(player, {
+						hp: typeof char.hp === "number" ? char.hp : undefined,
+						maxHp: typeof char.maxHp === "number" ? char.maxHp : typeof char.hp === "number" ? char.hp : undefined,
+					});
 				}
 			}
-		} else {
-			this.clearCharModuleDefaultSet();
-			for (let name in modulesSet) {
-				let moduleName = modulesSet[name];
-				let module = this.getCharModules(moduleName);
-				let playerObj = lib.character[name];
 
-				if(!module) continue;
+			for (const name of this.charOriginals.keys()) this.restoreOriginalCharacter(name);
 
-				if (module.effect) {
-					let effect = module.effect;
-					if (effect.content) effect.content(playerObj);
-					if (effect.changeSkill) {
-						let changeSkill = Array.isArray(effect.changeSkill) ? effect.changeSkill : [effect.changeSkill];
-						lib.character[name].skills = changeSkill;
-					}
+			for (const player of players) {
+				const name = player?.name;
+				if (!name || !lib.character[name]) continue;
+				const char = lib.character[name] as any;
+				const baseSkills: string[] = Array.isArray(char.skills) ? [...char.skills] : [];
+				const previous = prevSkills.get(player) || [];
+				//把上一轮模组换掉的技能组换回原始技能组（玩家在局内临时获得的其它技能保持不动）
+				const changed = previous.length !== baseSkills.length || previous.some(skill => !baseSkills.includes(skill));
+				if (changed) {
+					player.removeSkill(previous);
+					player.addSkill(baseSkills);
 				}
+
+				const moduleName = modulesSet[name];
+				const module = moduleName && moduleName !== "default" ? this.getCharModules(moduleName) : undefined;
+				if (module && module.id !== "default" && module.effect) {
+					this.saveOriginalCharacter(name);
+					const effect = module.effect;
+					if (effect.content) effect.content(char, player);
+					if (effect.changeSkill) {
+						const changeSkill = Array.isArray(effect.changeSkill) ? effect.changeSkill : [effect.changeSkill];
+						player.removeSkill(baseSkills);
+						player.addSkill(changeSkill);
+						char.skills = changeSkill;
+					}
+					this.recordModuleAddedKeys(name);
+				}
+
+				//同步活体玩家的体力 / 体力上限：按模板从旧状态到新状态的变化量调整；
+				//否则局内切回 default 后角色模板恢复了，Player 仍带着模组加成
+				const prev = prevTemplates.get(player);
+				const finalMaxHp = typeof char.maxHp === "number" ? char.maxHp : typeof char.hp === "number" ? char.hp : undefined;
+				const finalHp = typeof char.hp === "number" ? char.hp : finalMaxHp;
+				if (prev && prev.maxHp !== undefined && prev.hp !== undefined && finalMaxHp !== undefined && finalHp !== undefined) {
+					const maxDiff = finalMaxHp - prev.maxHp;
+					const hpDiff = finalHp - prev.hp;
+					if (maxDiff) player.maxHp = Math.max(1, player.maxHp + maxDiff);
+					if (hpDiff) player.hp = Math.max(1, player.hp + hpDiff);
+					if (player.hp > player.maxHp) player.hp = player.maxHp;
+				}
+			}
+			return;
+		}
+
+		//局外：先还原快照（包括之前选过模组、现在切回默认的角色），再应用当前模组
+		for (const name of this.charOriginals.keys()) this.restoreOriginalCharacter(name);
+		this.clearCharModuleDefaultSet();
+		for (let name in modulesSet) {
+			let moduleName = modulesSet[name];
+			if (!moduleName || moduleName === "default") continue;
+			let module = this.getCharModules(moduleName);
+			let playerObj = lib.character[name];
+
+			if (!module || module.id === "default" || !playerObj) continue;
+			this.saveOriginalCharacter(name);
+			if (module.effect) {
+				let effect = module.effect;
+				if (effect.content) effect.content(playerObj);
+				if (effect.changeSkill) {
+					let changeSkill = Array.isArray(effect.changeSkill) ? effect.changeSkill : [effect.changeSkill];
+					lib.character[name].skills = changeSkill;
+				}
+				this.recordModuleAddedKeys(name);
 			}
 		}
 	}
