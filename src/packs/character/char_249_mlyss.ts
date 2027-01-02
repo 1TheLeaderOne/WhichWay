@@ -62,11 +62,10 @@ skill({
 	},
 	xinjingshuimrfz: {
 		audio: ["作战中1","作战中2","作战中3","作战中4"],
-		trigger: {
-			player: "useCardToPlayered",
-		},
-		usable: 1,
-		filter: function (event, player) {
+			trigger: {
+				player: "useCardToPlayered",
+			},
+			filter: function (event, player) {
 			const evt = event.getParent("phaseUse"),
 				type = get.type(event.card);
 			if (type != "basic" && type != "trick") return false;

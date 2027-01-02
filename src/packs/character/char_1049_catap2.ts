@@ -117,7 +117,7 @@ skill({
 				if (player.countMark("chaojiemrfz") < 1) {
 					return `·无效果`;
 				}
-				return `·下一张使用的伤害类牌指定的所有角色进行${storage * 5}次【闪电】判定`;
+				return "·下一张使用的伤害类牌指定的所有角色进行5次【闪电】判定";
 			},
 		},
 		onremove: true,
@@ -134,8 +134,7 @@ skill({
 				lastDo:true,
 				trigger: { player: "useCard2" },
 				filter(event, player, name, target) {
-					console.log(event);
-					return player.countMark("chaojiemrfz") > 0 && event.targets.length > 0;
+					return player.countMark("chaojiemrfz") > 0 && event.targets.length > 0 && get.tag(event.card, "damage") > 0;
 				},
 				async content(event, trigger, player) {
 					player.removeMark("chaojiemrfz", 1, false);
@@ -151,12 +150,11 @@ skill({
 								})
 								.forResult();
 							if (result && result.bool === false) {
-								target
-									.damage({
-										num: 3,
-										nature: "thunder",
-									})
-									.set("noSource", true);
+								await target.damage({
+									num: 3,
+									nature: "thunder",
+									nosource: true,
+								});
 							}
 						}
 					}

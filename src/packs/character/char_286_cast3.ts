@@ -14,23 +14,23 @@ skill({
 			forced: true,
 			mod: {
 				cardUsable(card, player, num) {
-					if (card.name === "sha") return (num += game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player).length);
+					if (card.name === "sha") return (num += game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player && evt.player !== player).length);
 				},
 			},
 			mark: true,
 			intro: {
 				content(_, player) {
-					return `·额定摸牌数和出牌阶段使用【杀】的次数+${game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player).length}`;
+					return `·额定摸牌数和出牌阶段使用【杀】的次数+${game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player && evt.player !== player).length}`;
 				},
 			},
 			trigger: {
 				player: "phaseDrawBegin2",
 			},
 			filter(event, player) {
-				return game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player).length > 0 && !event.numFixed;
+				return game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player && evt.player !== player).length > 0 && !event.numFixed;
 			},
 			async content(event, trigger, player) {
-				trigger.num += game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player).length;
+				trigger.num += game.getAllGlobalHistory("everything", evt => evt.name === "dying" && evt.source && evt.source === player && evt.player !== player).length;
 			},
 		},
 	"chongcimrfz": {

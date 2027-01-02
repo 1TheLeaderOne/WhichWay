@@ -85,13 +85,12 @@ skill({
 		subSkill: {
 			back: {
 				charlotte: true,
-				silent: true,
-				forced: true,
-				trigger: { player: "phaseBeginStart" },
-				async content(event, trigger, player) {
-					const cards = player.getExpansions(FENGJIAN_TAG);
-					console.log(cards);
-					if (cards.length) await player.gain({ cards, animate: "gain2", source: player });
+					silent: true,
+					forced: true,
+					trigger: { player: "phaseBeginStart" },
+					async content(event, trigger, player) {
+						const cards = player.getExpansions(FENGJIAN_TAG);
+						if (cards.length) await player.gain({ cards, animate: "gain2", source: player });
 					player.unmarkSkill(FENGJIAN_TAG);
 					player.removeSkill("aglina_fengjianmrfz_back");
 				},
@@ -117,8 +116,9 @@ skill({
 		filter(event, player) {
 			return countCentralTypes() > 0 && game.hasPlayer(current => current.countCards("hex") > 0);
 		},
-		async cost(event, trigger, player) {
-			const result = await player
+			async cost(event, trigger, player) {
+				const count = countCentralTypes();
+				const result = await player
 				.chooseTargetControl({
 					controls(targets) {
 						//["使用牌","放置牌"]
@@ -127,7 +127,7 @@ skill({
 
 						if (!target) return [];
 
-						if (target.countCards("he") > 0) list.push("放置牌");
+							if (target.countCards("he") >= count) list.push("放置牌");
 						if (target.countCards("x", card => player.hasUseTarget(card, false, false)) > 0) list.push("使用牌");
 
 						return list.add("cancel2");
@@ -135,12 +135,12 @@ skill({
 					prompt: get.prompt("zhangzhongmrfz"),
 					prompt2: get.skillInfoTranslation("zhangzhongmrfz"),
 					filterTarget(card, player, target) {
-						return target.countCards("he") > 0 || target.countCards("x", card => player.hasUseTarget(card, false, false)) > 0;
+							return target.countCards("he") >= count || target.countCards("x", card => player.hasUseTarget(card, false, false)) > 0;
 					},
 					controlAi(event, player) {
 						const target = ui.selected.targets[0];
 						if (target.countCards("x", card => player.hasUseTarget(card, false, false)) > 0) return "使用牌";
-						return target.countCards("he") > 0 ? "放置牌" : "cancel2";
+							return target.countCards("he") >= count ? "放置牌" : "cancel2";
 					},
 					ai(target) {
 						return get.attitude2(target) < 0 ? 1 : -1;
@@ -189,7 +189,7 @@ skill({
 							prompt2: `已使用${used}张,还可使用${count - used}张`,
 						})
 						.forResult();
-					if (result.links && result.links.length>0) {
+						if (!result.links || result.links.length < 1) break;
 						const card: Card = result.links[0];
 						await player.chooseUseTarget({
 							card,
@@ -198,8 +198,7 @@ skill({
 								return get.effect(target, card, player, player);
 							},
 						});
-					}
-					used += 1;
+						used += 1;
 				}
 			} else {
 				const result = await target
@@ -227,12 +226,14 @@ skill({
 				}
 			}
 		},
-		onremove(player) {
-			for (const current of game.players) {
-				const cards = current.getExpansions(FENGJIAN_TAG);
-				if (cards.length) current.loseToDiscardpile({ cards });
-				current.unmarkSkill("zhangzhongmrfz");
-			}
+			onremove(player) {
+				for (const current of game.players.concat(game.dead)) {
+					const cards = current.getExpansions("zhangzhongmrfz");
+					if (cards.length) {
+						current.loseToDiscardpile({ cards });
+						current.unmarkSkill("zhangzhongmrfz");
+					}
+				}
 		},
 		group: "zhangzhongmrfz_die",
 		subSkill: {

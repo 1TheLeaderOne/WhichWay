@@ -17,9 +17,10 @@ skill({
 		},
 		async content(event, trigger, player) {
 			let num = game.countPlayer(current => current.getDamagedHp() > 0);
+			const base = trigger.num;
 			trigger.num += num;
 			player.when({ player: "phaseDrawAfter" }).then(async (event, trigger, player) => {
-				let cards = trigger.cards;
+				let cards = trigger.cards.slice(base);
 				let num = cards.filter(card => {
 					return card.name === "wanjian" || card.name === "sha" || card.name === "jiu";
 				}).length;
@@ -114,36 +115,54 @@ skill({
 		},
 		init: (player, skill) => (player.storage[skill] = false),
 		async content(event, trigger, player) {
+			const { targets } = await player
+				.chooseTarget()
+				.set("prompt", "【绝影】:请选择一名你攻击范围内的其他角色")
+				.set("filterTarget", (card, player, target) => target !== player && player.inRange(target))
+				.set("ai", target => {
+					let player = get.player();
+					return get.attitude(player, target) < 0 ? -get.attitude(player, target) : -1;
+				})
+				.forResult();
+			if (!targets || !targets.length) return;
+			const target = targets[0];
 			player.awakenSkill("newjueyingmrfz");
 			player.storage.newjueyingmrfz = true;
 
 			let skills = player.getSkills(null, false, undefined).filter(skill => lib.translate[skill + "_info"]);
 			let awakenedSkills = player.awakenedSkills.filter(skill => lib.translate[skill + "_info"]);
 			skills.add(...awakenedSkills);
-			let cards: string[] = [];
 			let names = {};
 			lib.inpile.forEach(i => {
 				names[i] = get.translation(i);
 			});
 
-			let pattern = new RegExp(Object.values(names).join("|"), "g");
+			// 按牌名翻译长度降序匹配，避免短牌名（如【桃】）抢先命中长牌名（如【桃园结义】）的一部分
+			let pattern = new RegExp(
+				Object.keys(names)
+					.sort((a, b) => names[b].length - names[a].length)
+					.map(key => names[key].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+					.join("|"),
+				"g"
+			);
+			let used = new Set<string>();
 			skills.forEach(skill => {
 				let translate = lib.translate[skill + "_info"];
 				let matches = translate.match(pattern);
 				if (matches) {
-					let arr = matches.map(match => {
-						return Object.keys(names).find(key => names[key] === match);
+					matches.forEach(match => {
+						let key = Object.keys(names).find(key => names[key] === match);
+						if (key !== undefined) used.add(key);
 					});
-					if (arr.length > 0) {
-						cards.push(...arr.filter(i => i !== undefined));
-					}
 				}
 			});
+			let cards = Array.from(used);
 
 			while (cards.length) {
-				let card = get.autoViewAs({ name: cards.shift(), isCard: true });
+				let name = cards.shift();
+				let card = get.autoViewAs({ name, isCard: true });
 				if (player.hasUseTarget(card)) {
-					await player.chooseUseTarget({ card: card }).set("prompt2", `待使用：${get.translation(cards)}`);
+					await player.chooseUseTarget({ card: card, targets: [target] } as any).set("prompt2", `待使用：${get.translation(cards)}`);
 				}
 			}
 		},

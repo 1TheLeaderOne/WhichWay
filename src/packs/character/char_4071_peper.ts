@@ -114,7 +114,7 @@ skill({
 				.chooseButton({ createDialog: [`游移:请移除${Math.ceil(list.length / 2)}张牌`, [list, "vcard"]], forced: true })
 				.set("selectButton", Math.ceil(list.length / 2))
 				.set("ai", button => {
-					return _status.event.player.getUseValue(button.link, null, true);
+					return _status.event.player.getUseValue({ name: button.link[2] }, undefined, true);
 				})
 				.forResult();
 			if (!links) return;

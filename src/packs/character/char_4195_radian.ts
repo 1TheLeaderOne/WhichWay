@@ -69,9 +69,9 @@ skill({
 
 			const result = await player
 				.chooseCardTarget({
-					prompt: `【感电】:弃置N张牌并令N-1名角色不受【感电①】的影响且本轮第一个出牌阶段开始时摸X张牌（X=其手牌中“小树”的数量和“小轴”的数量中的最小值）`,
+					prompt: `【感电】:弃置N-1张牌并令N名角色不受【感电①】的影响且本轮第一个出牌阶段开始时摸X张牌（X=其手牌中“小树”的数量和“小轴”的数量中的最小值，X至多为5）`,
 					filterTarget(card, player, target) {
-						return ui.selected.targets.length - 1 < ui.selected.cards.length;
+						return ui.selected.targets.length <= ui.selected.cards.length;
 					},
 					selectTarget: [0, Infinity],
 					filterCard: true,
@@ -81,7 +81,7 @@ skill({
 					ai1(card) {
 						let player = get.player();
 						//@ts-ignore
-						let num = game.countPlayer(char => get.attitude2(char > 0));
+						let num = game.countPlayer(char => get.attitude2(char) > 0);
 						if (ui.selected.cards.length >= num) return -1;
 						return 6 - get.value(card, player);
 					},
@@ -91,7 +91,9 @@ skill({
 						return get.attitude2(target);
 					},
 				})
+				.set("filterOk", () => ui.selected.targets.length === ui.selected.cards.length + 1)
 				.forResult();
+			if (!result.bool || !result.targets || !result.cards) return;
 			let { targets, cards } = result;
 			game.broadcastAll(arr => {
 				//@ts-ignore
@@ -103,7 +105,6 @@ skill({
 				target
 					.when({
 						player: "phaseUseBegin",
-						global: "phaseBefore",
 					})
 					.then(async (event, trigger, player) => {
 						if (trigger.name === "phaseUse") {
@@ -111,14 +112,14 @@ skill({
 							let zhou = player.countCards("h", card => card.hasGaintag("gandianmrfz_zhou"));
 							let num = Math.min(shu, zhou, 5);
 							if (num > 0) {
-								player.draw(num);
+								await player.draw(num);
 								//@ts-ignore
 								player.logSkill("gandianmrfz");
 							}
 						}
 					});
 			});
-			player.discard({ cards: cards! });
+			await player.discard({ cards: cards! });
 		},
 		ai: {
 			viewHandcard: true,
@@ -134,20 +135,23 @@ skill({
 					cardRespondable(card, player) {
 						//@ts-ignore
 						let ig = _status.gandianmrfz_ig || [];
+						if (ig.includes(player)) return;
 						let evt = _status.event.parent;
 						//@ts-ignore
 						let color = _status.gandianmrfzColor;
+						if (!color || !evt || !evt.card) return;
 						//@ts-ignore
 						let isZhou = get.color(evt.card) === color;
-						if ((isZhou && get.color(card) !== color) || ig.includes(player)) return true;
-						return false;
+						if (isZhou && get.color(card) === color) return false;
 					},
 				},
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: { player: "gainAfter" },
 				async content(event, trigger, player) {
-					let color = player.storage.gandianmrfz;
+					//@ts-ignore
+					let color = _status.gandianmrfzColor;
 					for (let card of trigger.cards) {
 						if (get.color(card) === color) card.addGaintag("gandianmrfz_zhou");
 						else card.addGaintag("gandianmrfz_shu");
@@ -157,6 +161,7 @@ skill({
 			effect2: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: {
 					player: "useCardToPlayered",
 				},

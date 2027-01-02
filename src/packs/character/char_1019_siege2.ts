@@ -111,6 +111,7 @@ skill({
 								for (let suffix of suffixes) {
 									i = i.replace(suffix, "");
 								}
+								return i;
 							})
 						);
 				}

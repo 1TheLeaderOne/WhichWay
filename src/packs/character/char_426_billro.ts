@@ -20,7 +20,7 @@ skill({
 			},
 		},
 		filter(event, player, name, target) {
-			return player.getRoundHistory("sourceDamage").length<1 && player.getRoundHistory("useSkill",evt=>evt.skill === "shazhenmrfz").length<=2 && event.num >= 1;
+			return player.getRoundHistory("sourceDamage").length<1 && player.getRoundHistory("useSkill",evt=>evt.skill === "shazhenmrfz").length<2 && event.num >= 1;
 		},
 		async content(event,trigger,player){
 			trigger.num -= 1;
@@ -46,7 +46,7 @@ skill({
 		trigger: { source: "damageEnd" },
 		audio: ["行动开始","部署1"],
 		filter: function (event, player) {
-			return event.player.isAlive() && event.player.countMark("shacanmrfz") < 2;
+			return event.player !== player && event.player.isAlive() && event.player.countMark("shacanmrfz") < 2;
 		},
 		prompt: function (event, player) {
 			return "是否令" + get.translation(event.player) + "获得一个‘噬’标记";
@@ -157,7 +157,7 @@ translate({
 	shacanmrfz: "沙喰",
 	shacanmrfz_info: "①你对其他角色造成伤害时，你可以令其获得一个“噬”标记（每名角色至多拥有两个“噬”）。<br>②当有“噬”的角色出牌阶段开始时，其选择一项并移除其一个“噬”：1.令你观看其两张牌，然后你获得其中一张牌；2.令你回复一点体力。",
 	shahuanmrfz: "沙环",
-	shahuanmrfz_info: "出牌阶段，你可以令一名没有‘噬’标记的其他角色获得一个‘噬’。",
+	shahuanmrfz_info: "出牌阶段限一次，你可以令一名没有‘噬’标记的其他角色获得一个‘噬’。",
 });
 
 characterIntro("char_426_billro", "卡涅利安，出身萨尔贡深处不受王酋管辖的某个古老部族，目前外出游学中。因接受莱塔尼亚霍恩洛厄伯爵的雇佣，作为其侍从长期停留于莱塔尼亚地区。现与罗德岛达成合作关系，作为干员为罗德岛执行莱塔尼亚境内的相关任务。");

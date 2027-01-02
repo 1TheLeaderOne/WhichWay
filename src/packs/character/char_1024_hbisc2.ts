@@ -106,7 +106,7 @@ skill({
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter(event, player) {
 			return game.hasPlayer(current => {
-				return current !== player && get.distance(player, current) < 2 && !!player.canUse({ name: "tuixinzhifu" }, current);
+				return current !== player && get.distance(player, current) <= 2 && !!player.canUse({ name: "tuixinzhifu" }, current);
 			});
 		},
 		prompt() {

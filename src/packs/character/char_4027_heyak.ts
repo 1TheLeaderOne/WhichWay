@@ -84,28 +84,26 @@ skill({
 		derivation: ["yushenmrfz", "newkuangyumrfz", "tanxianmrfz"],
 		enable: "phaseUse",
 		usable: 4,
-		filterCard(card) {
-			let player = get.player();
-			return player.countCards("h") >= player.storage.yumengmrfz;
+		filter(event, player) {
+			const num = player.storage.yumengmrfz ?? 2;
+			return player.countCards("he") >= num;
 		},
 		prompt() {
 			let player = get.player();
 			let num = player.storage.yumengmrfz;
-			return player.countCards("h") >= num ? `请弃置${get.cnNumber(num)}张手牌` : `摸${get.cnNumber(num)}张牌`;
-		},
-		selectCard() {
-			let player = get.player();
-			return player.countCards("h") < player.storage.yumengmrfz ? -1 : player.storage.yumengmrfz;
-		},
-		check(card) {
-			let player = get.player();
-			return 114514 - player.getUseValue(card);
+			return player.countCards("h") < num ? `请弃置${get.cnNumber(num)}张牌` : `摸${get.cnNumber(num)}张牌`;
 		},
 		async content(event, trigger, player) {
 			let num = player.storage.yumengmrfz;
-			if (event.cards.length < 1) player.draw(num);
-			//@ts-ignore
-			else player.setSkillCount("yumengmrfz", -1);
+			if (player.countCards("h") < num) {
+				const result = await player
+					.chooseToDiscard({ position: "he", selectCard: num, forced: true, prompt: `【羽梦】:请弃置${get.cnNumber(num)}张牌` })
+					.set("ai", card => 8 - get.value(card))
+					.forResult();
+				if (!result.cards || result.cards.length < num) return;
+				//@ts-ignore
+				player.setSkillCount("yumengmrfz", -1);
+			} else await player.draw(num);
 			player.storage.yumengmrfz++;
 			lib.skill.yumengmrfz.update(player);
 		},
@@ -223,8 +221,9 @@ skill({
 						player.loseHp();
 					} else {
 						player.draw();
-						//@ts-ignore
-						player.setSkillCount("newkuangyumrfz", -1);
+						//@ts-ignore triggerSkill 为本体内部计数表，类型声明未列出
+						const stat = player.getStat("triggerSkill") as any;
+						if (stat && typeof stat.newkuangyumrfz === "number" && stat.newkuangyumrfz > 0) stat.newkuangyumrfz--;
 					}
 				});
 		},
@@ -431,15 +430,17 @@ skill({
 			return ui.cardPile.childNodes.length > 0;
 		},
 		forced: true,
-		async content(event, trigger, player) {
-			const card = get.cardPile2(true, "random");
-			if (!card) {
-				return;
-			}
-			//@ts-ignore
-			await game.cardsGotoSpecial(card);
-			game.log(player, "将", card, "移出游戏");
-			trigger.cancel();
+			async content(event, trigger, player) {
+				const card = get.cardPile2(true);
+				if (!card) {
+					return;
+				}
+				//@ts-ignore
+				card.destroyed = "special";
+				await game.cardsGotoSpecial([card]);
+				game.updateRoundNumber();
+				game.log(player, "销毁了", card);
+				trigger.cancel();
 			await player.recoverTo(1);
 		},
 		group: "yushenmrfz_hack",
@@ -466,36 +467,21 @@ skill({
 					const packsResult = await player.chooseButton({ createDialog: buttonList }).set("forced", true).forResult();
 					//@ts-ignore
 					let choosePack = packs[packsResult.buttons[0].link];
-
-					let sorts = Object.keys(lib.characterSort[choosePack]);
-
-					let buttonList_sorts = [`请选择一个子包`];
-					let count_sorts = 0;
-					let list_sorts = [];
-					for (let i = 0; i < sorts.length; i++) {
-						list_sorts.push([i, lib.translate[sorts[i]]]);
+					const characters = new Set<string>();
+					const collect = (value: any) => {
+						if (typeof value === "string") {
+							if (get.character(value)) characters.add(value);
+						} else if (Array.isArray(value)) value.forEach(collect);
+						else if (value && typeof value === "object") Object.values(value).forEach(collect);
+					};
+					collect(lib.characterSort[choosePack]);
+					for (const name of characters) {
+						const skills = get.character(name)?.skills;
+						if (skills) skills.forEach(i => {
+							if (!player.hasSkill(i)) player.addSkill(i);
+						});
 					}
-
-					for (var i = 0; i < Math.ceil(list_sorts.length / 4); i++) {
-						//@ts-ignore
-						buttonList_sorts.push([list_sorts.slice(count_sorts, count_sorts + 4 >= list_sorts.length ? list_sorts.length : count_sorts + 4), "tdnodes"]);
-						count_sorts += 4;
-					}
-
-					const sortsResult = await player.chooseButton({ createDialog: buttonList_sorts }).set("forced", true).forResult();
-
-					//@ts-ignore
-					let chooseSort = sorts[sortsResult.buttons[0].link];
-
-					let characters = Object.values(lib.characterSort[choosePack][chooseSort]);
-
-					for (let name of characters) {
-						if (get.character(name)?.skills) {
-							get.character(name).skills.forEach(i => player.addSkill(i));
-						}
-					}
-
-					game.log(player, "获得了武将包", `#y${getPacksTranslation(choosePack)}`, "的", `#y${lib.translate[chooseSort]}`, "中所有武将的技能");
+					game.log(player, "获得了武将包", `#y${getPacksTranslation(choosePack)}`, "中所有武将的技能");
 
 					function getPacksTranslation(pack) {
 						return lib.translate[`${pack}_character_config`];
@@ -521,8 +507,3 @@ translate({
 characterTitle("char_4027_heyak", "<font color=#00868B>但为求索</font>");
 
 characterIntro("char_4027_heyak", "投稿来源：涵涵<br>霍尔海雅，前梅兰德基金会所属特工，在凯尔希医生与博士的引荐下加入罗德岛。</br>擅长单兵作战，并且能够应对各种极端环境，在各类隐秘行动中发挥了重大价值。");
-
-dynamicTranslate("kuangyumrfz", function (player) {
-	if (player.storage.kuangyumrfz) return "每回合每名角色限一次，当你使用单一目标的锦囊牌指定其他角色为目标后，若该角色没有‘风起’标志，你可以使其获得一个“风起”标记（持续到其回合结束），且令其下回合随机跳过两个阶段，若该角色在你的攻击范围内，其于此牌结算完成之前，你对有‘风起’标记的角色造成的伤害+1。";
-	return "每回合每名角色限一次，当你使用单一目标的普通锦囊牌或【杀】指定其他角色为目标后，若该角色没有‘风起’标志，你可以使其获得一个“风起”标记（持续到其回合结束），且令其下回合随机跳过两个阶段，若该角色在你的攻击范围内，其于此牌结算完成之前，你对有‘风起’标记的角色造成的伤害+1，然后若对其造成了伤害，你修改【狂语】直到下一轮开始。";
-});

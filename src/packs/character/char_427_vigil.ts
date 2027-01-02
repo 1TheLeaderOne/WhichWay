@@ -128,7 +128,7 @@ skill({
 				async content(event, trigger, player) {
 					let target = trigger.player;
 					player.draw(target.countMark("qunxingmrfz"));
-					target.removeMark("qunxingmrfz", player.countMark("qunxingmrfz"));
+					target.removeMark("qunxingmrfz", target.countMark("qunxingmrfz"));
 				},
 			},
 			dirhit: {

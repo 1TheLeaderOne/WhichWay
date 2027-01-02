@@ -151,7 +151,7 @@ skill({
 			global: "damageEnd",
 		},
 		filter(event, player, name, target) {
-			return event.card && event.card.cards.length > 0 && event.cards.filter(c => ["o", "d"].includes(get.position(c)));
+			return !!(event.card && event.card.cards.length > 0 && event.cards.some(c => ["o", "d"].includes(get.position(c))));
 		},
 		async cost(event, trigger, player) {
 			const cards = player.getExpansions(exps_tag);
@@ -240,11 +240,11 @@ skill({
 					const tag = "yxliumingmrfz_tips_id";
 					player.removePromptSJZX(tag);
 
-					if(exps.length<0) return;
-					const suit = get.suit(exps[0]);
+					if(exps.length<1) return;
+					const suits = exps.map(card => get.suit(card));
 
 					for(const card of player.getCards("hs")){
-						if(get.suit(card) === suit) card.addPromptSJZX("不可响应",tag);
+						if(suits.includes(get.suit(card))) card.addPromptSJZX("不可响应",tag);
 					}
 				},
 			},

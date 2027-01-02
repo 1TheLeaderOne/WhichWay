@@ -80,6 +80,7 @@ skill({
 		filter: function (event, player) {
 			if (!event.targets || event.targets.length > 1) return false;
 			if (!player.hasUseTarget(event.card, true, false)) return false;
+			if (player.storage.tianyimrfz !== false) return false;
 			if (!player.isPhaseUsing()) return false;
 			if (player.getCardUsable("sha") < 1) return false;
 			//@ts-ignore
@@ -156,11 +157,11 @@ skill({
 			const num1 = player.countCards("h") - target.countCards("h");
 			const num2 = player.getHandcardLimit() - target.getHandcardLimit();
 			if (num1 > 0) {
-				player.chooseToDiscard({ forced: true, prompt: "【病鸣】:请将手牌调整至" + num1, selectCard: num1 });
+				await player.chooseToDiscard({ forced: true, prompt: "【病鸣】:请弃置" + num1 + "张手牌，将手牌调整至" + target.countCards("h") + "张", selectCard: num1 });
 				//@ts-ignore
-			} else if (num1 < 0) player.drawTo(-num1);
+			} else if (num1 < 0) await player.drawTo(target.countCards("h"));
 			if (num2 != 0) {
-				player.addMark("bingmingmrfz", Math.abs(num2), false);
+				player.addMark("bingmingmrfz", -num2, false);
 			}
 		},
 		mod: {

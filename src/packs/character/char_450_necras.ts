@@ -15,11 +15,11 @@ skill({
 		audio: ["观看作战记录","行动出发"],
 		enable: "phaseUse",
 		usable: 1,
-		filter(event, player) {
-			return game.hasPlayer(char => char !== player && char.countCards("h") > 0 && player.canCompare(char)) && player.countCards("h") > 0;
-		},
-		filterTarget(card, player, target) {
-			return target !== player && target.countCards("h") > 0 && player.canCompare(target);
+			filter(event, player) {
+				return game.hasPlayer(char => char !== player && char.countCards("h") > 1 && player.canCompare(char)) && player.countCards("h") > 1;
+			},
+			filterTarget(card, player, target) {
+				return target !== player && target.countCards("h") > 1 && player.canCompare(target);
 		},
 		selectTarget: [1, 2],
 		multitarget: true,
@@ -127,9 +127,9 @@ skill({
 					compareResult.lose.add(targetCompare[i]);
 					//@ts-ignore
 					compareResult.win.add(player);
-				} else {
-					//@ts-ignore
-					compareResult.lose.add(player);
+					} else if (result1.num1[i] < result1.num2[i]) {
+						//@ts-ignore
+						compareResult.lose.add(player);
 					//@ts-ignore
 					compareResult.win.add(targetCompare[i]);
 				}
@@ -139,10 +139,10 @@ skill({
 					//@ts-ignore
 					if (!compareResult.win.includes(char)) await char.damage({ source: player });
 				}
-			} else if (result2.opinion === "red") {
-				for (let char of compareResult.win) {
-					//@ts-ignore
-					if (char.countDiscardableCards(player, "he")) await player.discardPlayerCard({ target: char, forced: true, selectButton: 2, position: "he" }).set("ai", lib.card.guohe.ai.button);
+				} else if (result2.opinion === "red") {
+					for (let char of compareResult.win) {
+						//@ts-ignore
+						if (char.countDiscardableCards(player, "he") >= 2) await player.discardPlayerCard({ target: char, forced: true, selectButton: 2, position: "he" }).set("ai", lib.card.guohe.ai.button);
 				}
 			} else {
 				const { targets: targetsx } = await player

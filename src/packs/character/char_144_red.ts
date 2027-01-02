@@ -14,12 +14,12 @@ skill({
 		filter: function (event, player) {
 			if (!event.toShow || !event.toShow.includes("char_144_red")) return false;
 			return game.hasPlayer(current => {
-				return current != player && player.inRangeOf(current);
+				return current != player && player.inRange(current);
 			});
 		},
 		check: function (event, player) {
 			return game.hasPlayer(current => {
-				return current != player && player.inRangeOf(current) && get.attitude(current, player) < 0;
+				return current != player && player.inRange(current) && get.attitude(current, player) < 0;
 			});
 		},
 		prompt: "【群狼】:你可以对你攻击范围内的一名其他角色造成一点伤害",
@@ -29,7 +29,7 @@ skill({
 					forced: true,
 					prompt: "【群狼】:请选择一名其他角色并对其造成一点伤害",
 					filterTarget(card, player, target) {
-						return target != player && player.inRangeOf(target);
+						return target != player && player.inRange(target);
 					},
 				})
 				.set("ai", function (target) {
@@ -59,14 +59,14 @@ skill({
 			if (!event.respondTo) return false;
 			if (event.player == player) return false;
 			if (player != event.respondTo[0]) return false;
-			else return event.cards.filterInD("o").filterInD("d").length > 0;
+			else return event.cards.filter(card => ["o", "d"].includes(get.position(card, true))).length > 0;
 		},
 		prompt: function (event, player) {
-			let cards = event.cards.filterInD("o").filterInD("d");
+			let cards = event.cards.filter(card => ["o", "d"].includes(get.position(card, true)));
 			return "【刺骨】:是否获得" + get.translation(cards) + "?";
 		},
 		async content(event, trigger, player) {
-			let cards = trigger.cards.filterInD("o").filterInD("d");
+			let cards = trigger.cards.filter(card => ["o", "d"].includes(get.position(card, true)));
 			player.gain({ cards, animate: "gain2" });
 		},
 	},
@@ -130,7 +130,7 @@ skill({
 				ai: {
 					respondShan: true,
 					skillTagFilter: function (player) {
-						if (!player.countCards("hs", "sha") || _status.currentPhase != player) return false;
+						if (!player.countCards("hs", "sha") || _status.currentPhase == player) return false;
 					},
 					effect: {
 						target: function (card, player, target, current) {
@@ -177,7 +177,7 @@ skill({
 					},
 					respondSha: true,
 					skillTagFilter: function (player) {
-						if (!player.countCards("hs", "shan") || _status.currentPhase != player) return false;
+						if (!player.countCards("hs", "shan") || _status.currentPhase == player) return false;
 					},
 					order: function () {
 						return get.order({ name: "sha" }) + 0.1;

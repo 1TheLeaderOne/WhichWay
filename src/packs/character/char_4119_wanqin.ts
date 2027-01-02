@@ -24,7 +24,7 @@ skill({
 		frequent: true,
 		async content(event, trigger, player) {
 			let list = Array.from({ length: lib.phaseName.length }, (_, index) => (index + 1).toString());
-			const { index } = await player
+			const { control, index } = await player
 				.chooseControl({ controls: list })
 				.set("prompt", "【万顷】:请选择你要跳过的阶段数")
 				.set("ai", function () {
@@ -39,53 +39,50 @@ skill({
 				})
 				.set("list", list)
 				.forResult();
-			if (!index) return;
-			let phase = [],
-				num = index + 1;
+			if (!control || control === "cancel2" || index == null || index < 0) return;
+			const num = index + 1;
+			let phase: string[] = [];
 			for (let i = 0; i < num; i++) {
 				player.skip(lib.phaseName[i]);
 				phase.push(lib.phaseName[i]);
 			}
 			game.log(player, "跳过了", `#y${get.tranPhase(phase)}`);
-			player
-				.when("phaseEnd")
-				.then(async (event, trigger, player) => {
-					const result = await player
-						.chooseTarget({
-							forced: true,
-							prompt: `【应风】:请选择至多${get.cnNumber(index)}名角色，令其摸${get.cnNumber(Math.floor(index / 2))}张牌`,
-							selectTarget: [1, index],
-						})
-						.set("ai", target => get.attitude(player, target) > 0)
-						.forResult();
-					if (result.targets) {
-						await game.asyncDraw(result.targets, Math.floor(index / 2));
+			player.when("phaseEnd").step(async (event, trigger, player) => {
+				const result = await player
+					.chooseTarget({
+						forced: true,
+						prompt: `【应风】:请选择至多${get.cnNumber(num)}名角色，令其摸${get.cnNumber(Math.floor(num / 2))}张牌`,
+						selectTarget: [1, num],
+					})
+					.set("ai", target => get.attitude(player, target) > 0)
+					.forResult();
+				if (result.targets) {
+					await game.asyncDraw(result.targets, Math.floor(num / 2));
 
-						const list = player.getSkillsList();
-						if (index > 4 && list.length > 0) {
-							if (list.length == 1) {
-								player.removeSkill(list[0]);
-								event.finish();
-							} else {
-								const { control } = await player
-									.chooseControl({ controls: list })
-									.set("prompt", "【应风】:请选择失去一个技能")
-									.set("ai", function () {
-										let list = _status.event.list;
-										if (list.includes("yingfengmrfz") && list.length > 1) list.remove("yingfengmrfz");
-										return list.randomGet();
-									})
-									.set("list", list)
-									.forResult();
-								if (control) {
-									player.removeSkill(control);
-									game.log(player, `失去了技能<span class="yellowtext">【${get.translation(control)}】</span>`);
-								}
+					const list = player.getSkillsList();
+					if (num > 4 && list.length > 0) {
+						if (list.length == 1) {
+							player.removeSkill(list[0]);
+							event.finish();
+						} else {
+							const { control } = await player
+								.chooseControl({ controls: list })
+								.set("prompt", "【应风】:请选择失去一个技能")
+								.set("ai", function () {
+									let list = _status.event.list;
+									if (list.includes("yingfengmrfz") && list.length > 1) list.remove("yingfengmrfz");
+									return list.randomGet();
+								})
+								.set("list", list)
+								.forResult();
+							if (control) {
+								player.removeSkill(control);
+								game.log(player, `失去了技能<span class="yellowtext">【${get.translation(control)}】</span>`);
 							}
 						}
 					}
-				})
-				.lets({ index: num });
+				}
+			});
 		},
 		ai: {
 			effect: {

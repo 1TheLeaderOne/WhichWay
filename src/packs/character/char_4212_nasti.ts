@@ -12,15 +12,23 @@ skill({
 	"wangqiongmrfz": {
 			audio: ["闲置", "行动出发"],
 			trigger: {
-				player: ["loseAfter", "gainAfter", "loseAsyncAfter", "addToExpansionAfter"],
+				player: ["loseAfter", "gainAfter"],
 			},
-			filter(event, player) {
-				console.log(event);
+			filter(event, player, name) {
 				//@ts-ignore
 				if (_status.currentPhase !== player) return false;
-				//@ts-ignore
-				if (event.hs && event.hs.length < 1) return false;
-				return [2, 4].includes(player.countCards("h"));
+				if (![2, 4].includes(player.countCards("h"))) return false;
+				if (name === "loseAfter") {
+					return Array.isArray(event.hs) && event.hs.length > 0;
+				}
+				if (name === "gainAfter") {
+					if (event.player !== player) return false;
+					const gained = typeof event.getg === "function" ? event.getg(player) : event.cards;
+					if (!Array.isArray(gained) || !gained.length) return false;
+					const hand = player.getCards("h");
+					return gained.some(card => hand.includes(card));
+				}
+				return false;
 			},
 			prompt(event, player) {
 				return `【望穹】:你可以使用一张【${player.countCards("h") === 2 ? "无中生有" : "火攻"}】`;

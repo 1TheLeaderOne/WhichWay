@@ -31,10 +31,11 @@ skill({
 			const target = event.targets[0];
 			await player.give(trigger.cards.filterInD(), target);
 
-			let num = player.maxHp - target.maxHp;
+			const available = target.countCards("h", card => !get.is.shownCard(card));
+			const num = Math.min(Math.max(1, player.maxHp - target.maxHp), available);
 			if (num < 1) return;
 			const { cards } =
-				num >= target.countCards("h", card => !get.is.shownCard(card))
+				num >= available
 					? { cards: target.getCards("h", card => !get.is.shownCard(card)) }
 					: await target
 							.chooseCard()

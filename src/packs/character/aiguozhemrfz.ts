@@ -24,7 +24,7 @@ skill({
 			},
 			filter: function (event, player) {
 				if (event.name === "draw") return event.num > 0;
-				else if (event.name === "lose") return event.type == "discard";
+				else if (event.name === "lose") return event.type == "discard" && event.position == ui.discardPile && event.hs && event.hs.length > 0;
 				else if (event.name === "phase")
 					return !player.storage.xinjunxingmrfz || !player.storage.xinjunxingmrfz.isSubset(player.getSkills(null, false, false));
 				return false;

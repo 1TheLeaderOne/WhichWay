@@ -35,19 +35,15 @@ skill({
 				//@ts-ignore
 				player.logSkill("yinhumrfz");
 				let num = player.countMark("yinhumrfz") + 1;
-				switch (num) {
-					case 3:
-						player.addTempSkill("yinhumrfz_addcount", { player: "phaseZhunbeiBegin" });
-					case 2:
-						player.addTempSkill("reweimu", { player: "phaseZhunbeiBegin" });
-					case 1:
-						const result = await player.draw(num).forResult();
-						if (result.cards) {
-							for (let card of result.cards) {
-								if (get.name(card) === "sha") card.addGaintag("yinhumrfz");
-							}
+				if (num >= 3) player.addTempSkill("yinhumrfz_addcount", { player: "phaseZhunbeiBegin" });
+				if (num >= 2) player.addTempSkill("reweimu", { player: "phaseZhunbeiBegin" });
+				if (num >= 1) {
+					const result = await player.draw(num).forResult();
+					if (result.cards) {
+						for (let card of result.cards) {
+							if (get.name(card) === "sha") card.addGaintag("yinhumrfz");
 						}
-						break;
+					}
 				}
 			}
 		},

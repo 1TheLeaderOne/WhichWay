@@ -77,6 +77,7 @@ skill({
 				var cardx;
 				const targets = event.targets.add(player);
 				const cards = [];
+				const recasters: Player[] = [];
 				for (var i of targets) {
 					const result = await i
 						.chooseCard({ prompt: "【星途】:你可以重铸一张牌", position: "he", filterCard: lib.filter.cardRecastable })
@@ -90,11 +91,12 @@ skill({
 						} else {
 							cardx = result.cards[0];
 						}
-						i.recast(result.cards);
+						recasters.push(i);
+						await i.recast(result.cards);
 					}
 				}
-				if (targets.length > 1 && cards.filter(q => get.color(q) == get.color(cardx)).length >= cards.length / 2) {
-					for (var targety of targets) {
+				if (targets.length > 1 && cardx && cards.length > 0 && cards.filter(q => get.color(q) == get.color(cardx)).length >= cards.length / 2) {
+					for (var targety of recasters) {
 						var list = [],
 							compare = ["手牌上限+1", "额定摸牌数+1", "使用【杀】的次数+1", "将手牌和体力值补至体力上限"];
 						if (!targety.storage.xingtumrfz) targety.storage.xingtumrfz = [];
@@ -329,7 +331,7 @@ skill({
 						player.addMark("xingyoumrfz_dis", 1, false);
 						if (
 							game.countPlayer(function (current) {
-								return current != player && player.inRange(current);
+								return current != player && current.inRange(player);
 							}) == 0
 						) {
 							player.loseMaxHp();

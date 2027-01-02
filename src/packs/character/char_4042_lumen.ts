@@ -90,7 +90,7 @@ skill({
 				target.turnOver(false);
 				num--;
 			}
-			if (trigger.name === "addJudge" || target.countCards("j") > 0) {
+			if (trigger.name === "addJudge") {
 				if (trigger.name === "addJudge") {
 					trigger.cancel();
 					//@ts-ignore
@@ -104,7 +104,7 @@ skill({
 					}
 					game.log(trigger.card, "进入了弃牌堆");
 				}
-				await target.chooseToDiscard({ forced: true, position: "j", selectCard: target.countCards("j") });
+				if (target.countCards("j") > 0) await target.chooseToDiscard({ forced: true, position: "j", selectCard: target.countCards("j") });
 				num--;
 			}
 			await target.draw(num);

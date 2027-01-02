@@ -94,21 +94,23 @@ skill({
 
                     if(count >= pow){
                         for(let char of game.players){
+                            if(cards.length >= pow) break;
                             if(char.isLinked() && char !== player && char.countCards("he")>0){
-                                const result = await player.chooseCard({
+                                const result = await char.chooseCard({
                                     forced:true,
                                     position:"he",
                                     selectCard() {
                                         const player = get.player();
                                         const current = get.event().currentNum as number;
                                         const target = get.event().targetNum as number;
-                                        return ((current + player.getCards("he").length) > target) ? (target - current) : player.getCards("he").length;
+                                        const num = Math.min(target - current, player.getCards("he").length);
+                                        return [num, num];
                                     },
                                     ai(card){
                                         return -get.value(card);
                                     },
-                                    prompt:`【负潮】:请选择${count}张牌，${get.translation(player)}将这些牌当作【戮力同心】使用`,
-                                }).set("currentNum",pow).set("targetNum",cards.length)
+                                    prompt:`【负潮】:请选择${pow - cards.length}张牌，${get.translation(player)}将这些牌当作【戮力同心】使用`,
+                                }).set("currentNum",cards.length).set("targetNum",pow)
                                 .forResult();
 
                                 if(result.cards && result.cards.length>0){
@@ -135,6 +137,7 @@ skill({
 
                         await use(cards);
                         await allocate(num);
+                        return;
                     } else{
                         num += 1;
                     }

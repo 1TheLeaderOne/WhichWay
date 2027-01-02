@@ -30,7 +30,7 @@ skill({
 				marktext: "军旗",
 				intro: {
 					name: "军旗（治愈之旗）",
-					content: "出牌阶段开始时，其可弃置至多三张牌，然后其选择等量角色，然后其回复一点体力并令其中手牌数最少的角色摸一张牌",
+					content: "出牌阶段开始时，其可弃置至多三张牌，然后其选择等量角色，然后其回复一点体力并令其中手牌数最少的角色摸至4张",
 				},
 				trigger: { player: "phaseUseBegin" },
 				filter: function (event, player) {
@@ -51,7 +51,7 @@ skill({
 					// step 1
 					if (result.cards) {
 						result = await player
-							.chooseTarget({ forced: true, selectTarget: [1, result.cards.length], prompt: "请选择至多" + result.cards.length + "名角色" })
+							.chooseTarget({ forced: true, selectTarget: [result.cards.length, result.cards.length], prompt: "请选择" + result.cards.length + "名角色" })
 							.set("ai", target => {
 								return get.attitude(_status.event.player, target);
 							})
@@ -60,28 +60,12 @@ skill({
 
 					// step 2
 					if (result.bool && result.targets) {
-						let min = player.countCards("h");
-						let min_player = player;
 						//@ts-ignore
 						player.logSkill("junqimrfz");
+						await player.recover();
+						const min = Math.min(...result.targets.map(target => target.countCards("h")));
 						for (const target of result.targets) {
-							await target.recover();
-						}
-						for (const target of result.targets) {
-							if (target === player) continue;
-							const num = target.countCards("h");
-							if (num < min) {
-								min = num;
-								min_player = target;
-							} else if (num === min) {
-								//@ts-ignore
-								min_player = undefined;
-							}
-						}
-						if (min_player) {
-							await min_player.draw();
-						} else {
-							await game.delayx();
+							if (target.countCards("h") === min) await target.drawTo(4);
 						}
 					}
 				},
@@ -233,6 +217,9 @@ skill({
 							return true;
 						});
 					}
+					if (!list.some(skill => player.hasSkill(skill))) {
+						player.addSkill(list[0]);
+					}
 
 					// step 1
 					result = await player.chooseControl({controls:["确定", "cancel2"]}).set("prompt", get.prompt("junqimrfz")).set("prompt2", "是否更换‘军旗’类型").forResult();
@@ -321,7 +308,7 @@ skill({
 			let result;
 
 			// step 0
-			if (trigger.player.countCards("he") > 0) {
+				if (trigger.player.countCards("he") >= 2) {
 				list.add("弃两张牌并跳过判定阶段");
 			}
 			result = await trigger.player
@@ -342,7 +329,7 @@ skill({
 					await trigger.player.draw();
 					//@ts-ignore
 					trigger.player.logSkill("butuimrfz");
-				} else if (trigger.player.countCards("he") > 0) {
+					} else if (trigger.player.countCards("he") >= 2) {
 					await trigger.player.chooseToDiscard({ position: "he", forced: true, prompt: "弃置两张牌", selectCard: 2 });
 					trigger.player.addTempSkill("butuimrfz_skip", {
 						global: "phaseEnd",

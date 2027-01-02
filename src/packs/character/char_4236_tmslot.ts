@@ -320,8 +320,7 @@ cardSkill({
 		filter(event, player) {
 			const evt3 = event.getParent(3);
 			const discardEvt = event.getParent("phaseDiscard");
-			console.log(event,discardEvt);
-			if (evt3 == null || discardEvt == null) {
+			if (evt3 == null || discardEvt == null || !discardEvt.player) {
 				return false;
 			}
 			if(discardEvt.player === player) return false;
@@ -417,12 +416,10 @@ cardTranslate({
 
 function getUsableTower(player: Player): Player[] {
 	const results: Set<Player> = new Set();
-	if (player.countCards("e", card => get.name(card) === TOWER) < 1) {
-		results.add(player);
-	}
+	results.add(player);
 	for (let target of game.players.slice()) {
 		if (!target.countCards("e", card => get.name(card) === TOWER)) continue;
-		game.filterPlayer(char => get.distance(char, target) <= 1).forEach(c => results.add(c));
+		game.filterPlayer(char => get.distance(char, target) === 1).forEach(c => results.add(c));
 	}
 	return Array.from(results);
 }

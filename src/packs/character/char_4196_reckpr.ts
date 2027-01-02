@@ -17,16 +17,27 @@ skill({
 				lib.translate["luwumrfz_tag"] = "invisible";
 			});
 		},
+		/** 找出本次进入弃牌堆的、由当前回合角色造成伤害所使用的那张伤害牌 */
+		getDamageEvent(event: any): any {
+			let target: any = _status.currentPhase;
+			if (!target) return null;
+			let result: any = null;
+			for (let evt of target.getHistory("sourceDamage") as any[]) {
+				if (result) break;
+				let cards = evt.cards?.length ? evt.cards : evt.card ? [evt.card] : [];
+				if (cards.length && cards.every((card: any) => event.cards.includes(card))) result = evt;
+			}
+			return result;
+		},
+		getDamageCards(event: any): any[] {
+			let damageEvent = lib.skill.luwumrfz.getDamageEvent(event);
+			if (!damageEvent) return [];
+			let cards = damageEvent.cards?.length ? damageEvent.cards : damageEvent.card ? [damageEvent.card] : [];
+			return cards.filter(card => event.cards.includes(card));
+		},
 		// @ts-ignore
 		filter(event, player) {
-			//@ts-ignore
-			let target = _status.currentPhase;
-			return (
-				target &&
-				target.hasHistory("sourceDamage", evt => {
-					return evt.cards && evt.cards.every(card => event.cards.includes(card));
-				})
-			);
+			return lib.skill.luwumrfz.getDamageCards(event).length > 0;
 		},
 		marktext: "录武簿",
 		intro: {
@@ -47,8 +58,9 @@ skill({
 		prompt2(event, player) {
 			//@ts-ignore
 			let target = _status.currentPhase;
+			let cards = lib.skill.luwumrfz.getDamageCards(event);
 			//@ts-ignore
-			return `是否令${get.translation(target)}模一张牌，然后你获得${get.cnNumber(event.cards.length)}张牌(${get.translation(event.cards)})，然后你将一张手牌视为【影】?`;
+			return `是否令${get.translation(target)}摸一张牌，然后你获得${get.cnNumber(cards.length)}张牌(${get.translation(cards)})，然后你将一张手牌视为【影】?`;
 		},
 		// @ts-ignore
 		check(event, player) {
@@ -59,8 +71,11 @@ skill({
 		async content(event, trigger, player) {
 			//@ts-ignore
 			let target = _status.currentPhase;
+			let damageEvent = lib.skill.luwumrfz.getDamageEvent(trigger);
+			let gainCards = lib.skill.luwumrfz.getDamageCards(trigger);
+			let damageName = damageEvent?.card?.name || damageEvent?.cards?.[0]?.name || gainCards[0]?.name;
 			target.draw();
-			await player.gain({ cards: trigger.cards, animate: "gain2" });
+			await player.gain({ cards: gainCards, animate: "gain2" });
 			if (player.countCards("h", card => get.name(card) !== "ying") < 1) return;
 			const { cards } = await player
 				.chooseCard({ selectCard: 1, forced: true })
@@ -85,23 +100,23 @@ skill({
 						// @ts-ignore
 						cardUsable(card, player, num) {
 							//@ts-ignore
-							if (card.name === trigger.getParent(2)?.card?.name) return (num += 1);
+							if (card.name === damageName) return (num += 1);
 						},
 					},
 					intro: {
 						name: "录武",
 						content() {
 							//@ts-ignore
-							return `本回合使用的${get.translation(trigger.getParent(2).card.name)}次数+1`;
+							return `本回合使用的${get.translation(damageName)}次数+1`;
 						},
 					},
 					luwumrfz: true,
 					//@ts-ignore
-					luwumrfzName: trigger.getParent(2).card.name,
+					luwumrfzName: damageName,
 				});
 			if (!Array.isArray(player.storage.luwumrfz)) player.storage.luwumrfz = [];
 			let storage = player.storage.luwumrfz;
-			for (let card of trigger.cards) {
+			for (let card of gainCards) {
 				if (storage.some(arr => arr[0] === get.name(card) && arr[1] === get.nature(card))) continue;
 				player.storage.luwumrfz.add([card.name, card.nature]);
 			}

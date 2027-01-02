@@ -33,6 +33,7 @@ skill({
 		subSkill: {
 			rem: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { global: "roundStart" },
 				async content(event, trigger, player) {
@@ -73,10 +74,12 @@ skill({
 			rem: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: { global: "roundStart" },
 				async content(event, trigger, player) {
 					player.storage.liuliemrfz = false;
 					player.storage.yinbimrfz = false;
+					player.removeSkill("liuliemrfz_rem");
 				},
 			},
 		},
@@ -101,7 +104,7 @@ skill({
 				!event.player.hujia &&
 				event.player.isIn() &&
 				game.hasPlayer(function (current) {
-					return current != event.player && event.player.inRangeOf(current);
+					return current != event.player && event.player.inRange(current);
 				})
 			);
 		},
@@ -120,7 +123,7 @@ skill({
 					prompt: get.prompt("zhenzamrfz"),
 					prompt2: "你可以随机获得攻击范围内一名其他角色的" + (player.storage.liuliemrfz ? "两张牌" : "一张牌") + "并对其造成一点伤害",
 					filterTarget: (card, player, target) => {
-						return target !== player && player.inRangeOf(target);
+						return target !== player && player.inRange(target);
 					},
 				})
 				.set("ai", target => {
@@ -136,14 +139,13 @@ skill({
 				const cardg = [];
 				const numCards = player.storage.liuliemrfz ? 2 : 1;
 				for (let i = 0; i < numCards; i++) {
-					const cardt = target.getCards("he").randomGet();
-					if (!cardg.includes(cardt)) {
-						cardg.push(cardt);
-					} else if (target.countCards("he") > 1) {
-						i--;
-					}
+					const cardt = target.getCards("he").filter(card => !cardg.includes(card)).randomGet();
+					if (!cardt) break;
+					cardg.push(cardt);
 				}
-				await playerx.gain({ cards: cardg, source: target, animate: "giveAuto", bySelf: true });
+				if (cardg.length) {
+					await playerx.gain({ cards: cardg, source: target, animate: "giveAuto", bySelf: true });
+				}
 				await target.damage({ source: playerx || undefined, nosource: !playerx, nocard: true });
 				//@ts-ignore
 				playerx.logSkill("zhenzamrfz", target);
@@ -160,7 +162,7 @@ skill({
 				forced: true,
 				locked: false,
 				filter: function (event, player) {
-					return (event.name != "phase" || game.phaseNumber == 0) && player.countCards("h") > 0;
+					return event.name != "phase" || game.phaseNumber == 0;
 				},
 				async content(event, trigger, player) {
 					player.addMark("zhenzamrfz");
@@ -183,6 +185,7 @@ skill({
 			},
 			gt2: {
 				audio: "zhenzamrfz",
+				forced: true,
 				trigger: { global: "dying" },
 				filter: function (event, player) {
 					if (player.countMark("zhenzamrfz_time2") > 1) return false;
@@ -198,6 +201,7 @@ skill({
 			time1: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: { global: "roundStart" },
 				firstDo: true,
 				async content(event, trigger, player) {

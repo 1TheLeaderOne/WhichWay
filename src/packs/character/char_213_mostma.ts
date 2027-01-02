@@ -19,7 +19,7 @@ skill({
 			return (
 				lib.skill.huanshimrfz.getNum() > 0 &&
 				game.hasPlayer(function (target) {
-					return target != player && !player.hasSkill("huanshimrfz_buff1");
+					return target != player && !target.hasSkill("huanshimrfz_buff1");
 				})
 			);
 		},
@@ -31,7 +31,7 @@ skill({
 					prompt2: "你可以选择至多" + get.cnNumber(num) + "名角色令其下个回合内：①其使用的第一张【杀】指定目标时，取消之，然后其获得这张【杀】。",
 					selectTarget: [1, num],
 					filterTarget(card, player, target) {
-						return target != player && !player.hasSkill("huanshimrfz_buff1");
+						return target != player && !target.hasSkill("huanshimrfz_buff1");
 					},
 					ai(target) {
 						return get.attitude2(target) < 0 ? Math.random() : -1;
@@ -114,7 +114,7 @@ skill({
 		async content(event,trigger,player){
 			trigger.num *= 2;
 			player.addMark("shishimrfz",1,false);
-			player.addTempSkill("shishimrfz",{player:"phaseUseAfter"});
+			player.addTempSkill("shishimrfz_discard",{player:"phaseUseAfter"});
 		},
 		subSkill:{
 			discard:{

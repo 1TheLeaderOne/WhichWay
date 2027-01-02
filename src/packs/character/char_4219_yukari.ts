@@ -121,14 +121,18 @@ const resigter = function (name = "char_4219_yukari") {
 			},
 			async content(event, trigger, player) {
 				const target = event.targets?.[0];
+				if (!target) return;
+				await player.draw();
 				const result = await player
 					.chooseToDebate({
 						list: [player, target],
 						args: [],
 					})
 					.set("ai", (card: Card) => aiChoose(card, get.player(), target))
-					.set("aiCard", () => {
-						const hs = target.getCards("h").sort((a, b) => aiChoose(b, target, player) - aiChoose(a, target, player));
+					.set("aiCard", chooser => {
+						const other = chooser === player ? target : player;
+						const hs = chooser.getCards("h").sort((a, b) => aiChoose(b, chooser, other) - aiChoose(a, chooser, other));
+						if (!hs.length) return { bool: false, cards: [] };
 						return { bool: true, cards: [hs[0]] };
 					})
 					.forResult();
@@ -304,8 +308,9 @@ const resigter = function (name = "char_4219_yukari") {
 			},
 			forced: true,
 			async content(event, trigger, player) {
+				const num = Math.max(1, player.storage.mingjinmrfz_sh || 1);
 				player.removeSkill("mingjinmrfz_sh");
-				await player.damage({ num: 1 }).set("noSource", true);
+				await player.damage({ num, nosource: true });
 			},
 		},
 		//②标记：本轮下次受到伤害后回复1点体力
@@ -323,8 +328,9 @@ const resigter = function (name = "char_4219_yukari") {
 			},
 			forced: true,
 			async content(event, trigger, player) {
+				const num = Math.max(1, player.storage.mingjinmrfz_hf || 1);
 				player.removeSkill("mingjinmrfz_hf");
-				await player.recover({ num: 1 });
+				await player.recover({ num });
 			},
 		},
 	});

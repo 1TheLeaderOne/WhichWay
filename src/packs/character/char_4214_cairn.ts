@@ -123,7 +123,7 @@ skill({
 			filter(event, player) {
 				const skills = player.getOriginalSkills().filter(skill => {
 					const info = get.info(skill);
-					return Object.keys(info).some(key => ["forced", "zhuanhuanji", "juexingji", "limited"].includes(key));
+					return Object.keys(info).some(key => ["forced", "locked", "zhuanhuanji", "juexingji", "limited", "dutySkill"].includes(key));
 				});
 				return player.storage.pozemrfz !== true && skills.length > 0;
 			},
@@ -160,15 +160,15 @@ skill({
 					const skill = skills[index];
 					let info = get.info(skill);
 					const key = `${player.playerid}_pozemrfz`;
-					//这里改的是 lib.skill 上的技能定义，还原前重复发动时若把已被删过标记的定义再存成备份，
-					//回合结束还原后就永久丢掉 forced/locked 等了，所以只在没有待还原记录时存原始副本。
-					if (tmpSave[key] == null) tmpSave[key] = { name: skill, info: { ...info } };
-
 					const tags = ["forced", "locked", "zhuanhuanji", "juexingji", "limited", "dutySkill"];
+					// 记录原技能定义对象引用与被删除标签的原值；还原时就地恢复属性，保持 lib.skill 引用不变
+					if (tmpSave[key] == null) tmpSave[key] = { name: skill, info, tags: {} };
+					const save = tmpSave[key];
 
 					tags.forEach(tag => {
 						if (info[tag]) {
 							num++;
+							save.tags[tag] = info[tag];
 							if (tag === "limited") player.restoreSkill(skill);
 							delete info[tag];
 						}
@@ -177,9 +177,9 @@ skill({
 					if (num > 0) player.draw(num);
 
 					player.when({ player: "phaseEnd", global: "phaseEnd" }).step(async (event, trigger, player) => {
-						const save = tmpSave[key];
-						if (save && Object.keys(save).length > 0) {
-							lib.skill[save.name] = save.info;
+						const record = tmpSave[key];
+						if (record && record.info) {
+							for (const tag in record.tags) record.info[tag] = record.tags[tag];
 							//还原完删掉，否则这条记录会一直挂在跨对局复用的 tmpSave 上
 							delete tmpSave[key];
 						}

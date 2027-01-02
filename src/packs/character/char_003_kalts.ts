@@ -45,21 +45,20 @@ skill({
 			if (player.getDamagedHp() == 0 && !player.storage.chonggoumrfz) return false;
 			return player.countCards("h") >= player.hp;
 		},
-		async content(event, trigger, player) {
-			player.chooseToDiscard({
-				//"h", player.countCards("h"), true
-				selectCard() {
-					return get.player().countCards("h")
-				},
-				forced:true
-			});
-			if (!player.storage.chonggoumrfz) {
-				player.draw(player.countCards("h") - player.getDamagedHp());
-			} else {
-				player.draw(player.countCards("h"));
-			}
-			player.recover();
-		},
+			async content(event, trigger, player) {
+				const discarded = await player.chooseToDiscard({
+					//"h", player.countCards("h"), true
+					selectCard() {
+						return get.player().countCards("h")
+					},
+					forced:true
+				}).forResult();
+				const discardedNum = discarded?.cards?.length || 0;
+				const lostHp = player.getDamagedHp();
+				await player.recover();
+				const drawNum = discardedNum - (player.storage.chonggoumrfz ? 0 : lostHp);
+				if (drawNum > 0) await player.draw(drawNum);
+			},
 	},
 	yuanshimrfz: {
 		intro: {

@@ -157,6 +157,12 @@ skill({
 			event.cards = [];
 			event.positions = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 			let showCards = game.cardsGotoOrdering(get.cards(12)).cards;
+			const allShowCards = showCards.slice();
+			const cleanup = async () => {
+				game.broadcastAll("closeDialog", event.videoId);
+				const remain = allShowCards.filter(card => card.parentNode === ui.ordering);
+				if (remain.length) await game.cardsDiscard(remain);
+			};
 			game.broadcastAll(
 				function (id, showCards) {
 					lib.skill.tangongmrfz.createDialog(id, showCards);
@@ -172,12 +178,12 @@ skill({
 				if (player == game.me || player.isUnderControl()) {
 					lib.skill.tangongmrfz.changePrompt(str, event.videoId);
 				} else if (player.isOnline()) {
-					player.send(
-						function (str, id) {
-							lib.skill.tangongmrfz.changePrompt(str, event.videoId);
-						},
-						str,
-						id
+						player.send(
+							function (str, id) {
+								lib.skill.tangongmrfz.changePrompt(str, id);
+							},
+							str,
+							event.videoId
 					);
 				}
 				let links;
@@ -200,10 +206,10 @@ skill({
 						.forResult();
 					links = result1.links;
 				} else {
-					if (!autoSelected) {
-						player.popup("探索失败");
-						game.broadcastAll("closeDialog", event.videoId);
-						return;
+						if (!autoSelected) {
+							player.popup("探索失败");
+							await cleanup();
+							return;
 					}
 					let posx = cards.slice(0).map(i => i[1]);
 					links = [];
@@ -217,7 +223,7 @@ skill({
 				}
 				if (!links) {
 					player.popup("探索失败");
-					game.broadcastAll("closeDialog", event.videoId);
+					await cleanup();
 					return;
 				}
 				let pos = links.filter(i => typeof i == "number")[0],
@@ -263,6 +269,7 @@ skill({
 					.forResult();
 				trigger.num = control === `翻倍` ? trigger.num * 2 : Math.floor(trigger.num / 2);
 			}
+			await cleanup();
 		},
 		group: "tangongmrfz_clear",
 		subSkill: {

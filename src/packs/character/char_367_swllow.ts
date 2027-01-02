@@ -114,7 +114,7 @@ register("char_367_swllow", {
 			info: "结束阶段，你可以视为对你攻击范围内的角色使用一张【兵临城下】。",
 			skill: {
 				audio: ["作战中3", "作战中4"],
-				trigger: { player: "phaseEnd" },
+				trigger: { player: "phaseJieshuBegin" },
 				filter(event, player) {
 					const card = get.autoViewAs({ name: "binglinchengxiax" });
 					return game.hasPlayer(target => target !== player && target.isIn() && player.inRange(target) && player.canUse(card, target));

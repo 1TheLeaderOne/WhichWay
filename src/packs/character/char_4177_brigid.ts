@@ -65,6 +65,7 @@ skill({
 			reset: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: {
 					global: "roundStart",
 				},
@@ -76,6 +77,7 @@ skill({
 			count: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: { global: "recoverEnd" },
 				filter(event, player) {
 					// @ts-ignore
@@ -83,7 +85,7 @@ skill({
 				},
 				// @ts-ignore
 				async content(event, trigger, player) {
-					player.addTempSkill("sanyanmrfz_recovered", { global: "phaseAfter" });
+					trigger.player.addTempSkill("sanyanmrfz_recovered", { global: "phaseAfter" });
 				},
 			},
 			//纯标记技能：本体没有任何效果，只用来让 hasSkill("sanyanmrfz_recovered") 判真。

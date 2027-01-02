@@ -61,16 +61,16 @@ skill({
 					return `是否发动【棘护】？`;
 				},
 				prompt2(event, player) {
-					const targets = [event.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(event.card, i, false, true));
+					const targets = [event.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(event.card, i, false));
 					return `你可以对${get.translation(targets)}中的一名角色视为使用一张${get.translation(get.name(event.card))}`;
 				},
 				check(event, player) {
 					const { card, player: target } = event;
-					const targets = [target, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(card, i, false, true));
+					const targets = [target, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(card, i, false));
 					return targets.some(t => get.effect(t, card, player, player) > 0);
 				},
 				async content(event, trigger, player) {
-					const targets = [trigger.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(trigger.card, i, false, true));
+					const targets = [trigger.player, ...game.players.filter(i => get.distance(player, i) <= 1)].filter(i => player.canUse(trigger.card, i, false));
 					const card = get.autoViewAs({ name: get.name(trigger.card) });
 					await player.chooseUseTarget({
 						forced: true,
@@ -110,7 +110,7 @@ skill({
 			const num = player.countMark("re_jianshumrfz");
 			if (num % 10 == 0) {
 				//@ts-ignore
-				player.logSkill("jianshumrfz");
+				player.logSkill("re_jianshumrfz");
 				//--第一次使用至高之术--//
 				if (num == 10) {
 					player.addSkill("re_jianshumrfz_usesha");
@@ -158,7 +158,7 @@ skill({
 				async content(event, trigger, player) {
 					trigger.num++;
 					//@ts-ignore
-					player.logSkill("jianshumrfz");
+					player.logSkill("re_jianshumrfz");
 				},
 			},
 			usesha: {
@@ -169,7 +169,7 @@ skill({
 						.chooseTarget({
 							prompt: "选择一名其他角色视为对其使用一张【杀】",
 							filterTarget: function (card, player, target) {
-								return target != player && player.inRange(target);
+								return target != player && player.canUse({ name: "sha" }, target, undefined, false);
 							},
 						})
 						.set("ai", target => -get.attitude(player, target))
@@ -179,7 +179,7 @@ skill({
 						const target = result.targets[0];
 						player.useCard({ card: get.autoViewAs({ name: "sha" }), targets: [target], addCount: false });
 						//@ts-ignore
-						player.logSkill("jianshumrfz");
+						player.logSkill("re_jianshumrfz");
 					}
 				},
 			},
@@ -211,9 +211,9 @@ translate({
 
 characterIntro("char_293_thorns", "精通剑术与药剂制作的罗德岛前线作战干员，棘刺。出身于伊比利亚腹地，于当地宗教局势动荡中离开家乡，在脱离伊比利亚地区后，受邀来到罗德岛。</br>以上关于伊比利亚境内局势的部分为棘刺自述，尚未完全经过考证。");
 
-dynamicTranslate("chaoshengmrfz", function (player) {
-	if (player.countMark("jianshumrfz") == 15) return "结束阶段，若你连续<span class=thundertext>1</span>个回合没有造成过伤害，你可以摸两张牌并回复一点体力。";
-	return "结束阶段，若你连续<span class=thundertext>" + (player.countMark("jianshumrfz") >= 10 && player.countMark("jianshumrfz") < 15 ? "2" : 3 - Math.floor(player.countMark("jianshumrfz") / 5)) + "</span>个回合没有造成过伤害，你可以选择摸两张牌或回复一点体力。";
+dynamicTranslate("re_chaoshengmrfz", function (player) {
+	if (player.countMark("re_jianshumrfz") == 15) return "结束阶段，若你连续<span class=thundertext>1</span>个回合没有造成过伤害，你可以摸两张牌并回复一点体力。";
+	return "结束阶段，若你连续<span class=thundertext>" + (player.countMark("re_jianshumrfz") >= 10 && player.countMark("re_jianshumrfz") < 15 ? "2" : 3 - Math.floor(player.countMark("re_jianshumrfz") / 5)) + "</span>个回合没有造成过伤害，你可以选择摸两张牌或回复一点体力。";
 });
 
 characterTitle("char_293_thorns","至高之术");

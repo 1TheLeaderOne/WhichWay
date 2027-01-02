@@ -2,7 +2,7 @@ import { lib, game, ui, get, ai, _status } from "noname";
 import { boundCards } from "../../nonameEx/custom/boundCards/index.ts";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 
-const tmpSave = window.whichWaySave;
+const tmpSave = window.whichWaySave.tmpSave;
 
 character("char_4013_kjera", { pack: "epicSJZX", sex: "female", group: "xiemrfz", hp: 4, skills: ["shengshimrfz", "xueweimrfz"] });
 
@@ -41,20 +41,21 @@ skill({
 		init(player, skill) {
 			lib.translate["shengshimrfz_pile"] = "牌堆顶";
 
-			let recordCount;
+			let recordIds = "";
 			const observer = new MutationObserver(() => {
 				if (player.isDead()) {
 					//@ts-ignore
 					lib.skill.shengshimrfz.onremove(player, skill);
 					return;
 				}
-				let currentCount = ui.cardPile.childNodes.length;
-				if (currentCount !== recordCount) {
-					recordCount = currentCount;
+				const cards = get.cards(4, true);
+				const currentIds = cards.map(card => card.cardid).join(",");
+				if (currentIds !== recordIds) {
+					recordIds = currentIds;
 
 					boundCards.sync(player, {
 						tag: "shengshimrfz_pile",
-						sources: get.cards(4, true),
+						sources: cards,
 						props: { _destroy: true },
 						decorate: (_source, index) => [
 							{ name: "prompt", data: { text: `第${index + 1}张`, id: "shengshimrfz_pile" } },
@@ -87,6 +88,7 @@ skill({
 			replace: {
 				audio: false,
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { player: "chooseToDiscardEnd" },
 				filter(event, player) {
@@ -194,6 +196,7 @@ skill({
 			ice: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				audio: false,
 				trigger: { source: "damageBegin" },
 				filter(event, player) {

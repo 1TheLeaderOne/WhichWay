@@ -30,6 +30,11 @@ skill({
 				return card.hasGaintag("yuximrfzx");
 			});
 			if (cards.length) {
+				for (const card of cards) {
+					//@ts-ignore
+					card.destroyed = "special";
+					delete card.storage.yuximrfzx;
+				}
 				game.cardsGotoSpecial(cards);
 				player.$throw(cards, 1000);
 				game.log(cards, "被销毁");
@@ -80,10 +85,15 @@ skill({
 					let evt = trigger.getl(player);
 					if (evt && evt.cards) {
 						for (let i of evt.cards) {
-							if (i.storage.yuximrfzx == true) cards.push(i);
+							if (i.storage.yuximrfzx == true) {
+								cards.push(i);
+								//@ts-ignore
+								i.destroyed = "special";
+								delete i.storage.yuximrfzx;
+							}
 						}
 					}
-					game.cardsGotoSpecial(cards);
+					if (cards.length) game.cardsGotoSpecial(cards);
 					game.log(cards, "被销毁了");
 					//@ts-ignore
 					if (Math.random() > 0.5) player.logSkill("yuximrfz");
@@ -118,7 +128,7 @@ skill({
 		async content(event, trigger, player) {
 			const { cards } = await player
 				.chooseCard({ position: "s" })
-				.set("filterCard", card => lib.skill.haolimrfz.compare(card, trigger.card))
+				.set("filterCard", card => card.hasGaintag("yuximrfzx") && lib.skill.haolimrfz.compare(card, trigger.card))
 				.set("prompt", `【好礼】:你可以弃置一张‘死魂灵’，视为使用一张${get.translation(get.name(trigger.card))}`)
 				.set("ai", card => get.value(trigger.card) - get.value(card))
 				.forResult();

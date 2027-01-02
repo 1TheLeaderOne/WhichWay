@@ -35,35 +35,42 @@ skill({
 		forced: true,
 		trigger: { player: "phaseEnd" },
 		async content(event, trigger, player) {
-			const piles = {
-				牌堆顶: _status.pileTop,
-				牌堆底: ui.cardPile.childNodes[ui.cardPile.childNodes.length - 1],
-				弃牌堆顶: ui.discardPile.childNodes[0],
-				弃牌堆底: ui.discardPile.childNodes[ui.discardPile.childNodes.length - 1],
-			};
-			//@ts-ignore
-			const copys: Card[] = Object.values(piles).slice(0);
+			const candidates: { name: string; card: Card | null }[] = [
+				{ name: "牌堆顶", card: (ui.cardPile.firstChild as Card) || (_status as any).pileTop || null },
+				{ name: "牌堆底", card: (ui.cardPile.childNodes[ui.cardPile.childNodes.length - 1] as Card) || null },
+				{ name: "弃牌堆顶", card: (ui.discardPile.childNodes[0] as Card) || null },
+				{ name: "弃牌堆底", card: (ui.discardPile.childNodes[ui.discardPile.childNodes.length - 1] as Card) || null },
+			];
+			// 空堆不展示；牌堆/弃牌堆只有一张时顶底是同一张，按牌去重，避免重复获得
+			const seen = new Set<Card>();
+			const piles = candidates.filter(({ card }) => {
+				if (!card || seen.has(card)) return false;
+				seen.add(card);
+				return true;
+			});
+			const copys: Card[] = piles.map(({ card }) => card as Card);
 
-			await player
-				.showCards(copys, `${get.translation(player)}因【非攻】而展示了牌`)
-				.set("customButton", button => {
-                    const names:string[] = get.event().names;
-                    let count = get.event().count;
-					button.node.gaintag.innerHTML = names[count];
-                    count++;
-				})
-				.set("delay_time", 4)
-                .set("count", 0)
-                .set("names",Object.keys(piles));
+			if (copys.length) {
+				await player
+					.showCards(copys, `${get.translation(player)}因【非攻】而展示了牌`)
+					.set("customButton", button => {
+	                    const names:string[] = get.event().names;
+	                    let count = get.event().count;
+						button.node.gaintag.innerHTML = names[count];
+	                    count++;
+					})
+					.set("delay_time", 4)
+	                .set("count", 0)
+	                .set("names", piles.map(({ name }) => name));
+			}
 
-			//@ts-ignore
-			const cards = Object.values(piles).filter(card => get.color(card) === "red");
+			const cards = copys.filter(card => get.color(card) === "red");
 
 			if (cards.length === 0) {
-				player.loseHp();
+				await player.loseHp();
 				return;
 			}
-			player.gain({ cards, animate: "gain2" });
+			await player.gain({ cards, animate: "gain2" });
 		},
 	},
 	qiaoqimrfz: {
@@ -84,7 +91,7 @@ skill({
 			const result = await player.chooseControl({ controls: ["牌堆顶", "牌堆底", "弃牌堆顶", "弃牌堆底", "cancel2"] })
 				.set(
 					"prompt",
-					`【巧器】:你可以将【${get.translation(trigger.card)}】置于牌堆顶或底、或弃牌堆顶或底，然后若弃牌堆（${getSingleDigit(ui.cardPile.childNodes.length)}）和牌堆数（${getSingleDigit(ui.discardPile.childNodes.length)}）的个位数相等，你摸一张牌。`
+					`【巧器】:你可以将【${get.translation(trigger.card)}】置于牌堆顶或底、或弃牌堆顶或底，然后若弃牌堆（${getSingleDigit(ui.discardPile.childNodes.length)}）和牌堆数（${getSingleDigit(ui.cardPile.childNodes.length)}）的个位数相等，你摸一张牌。`
 				)
 				.set("ai", () => {
 					const player = get.player();
@@ -134,6 +141,7 @@ skill({
 		},
 		async content(event, trigger, player) {
 			const { control } = event.cost_data;
+			if (!control || control === "cancel2") return;
 
 			switch (control) {
 				case "牌堆顶":
@@ -154,8 +162,8 @@ skill({
 
 			game.log(player, `将`, `【${get.translation(trigger.cards)}】`, `置于${control}`);
 
-			if (ui.cardPile.childNodes.length - ui.discardPile.childNodes.length === 0) {
-				player.draw();
+			if (getSingleDigit(ui.cardPile.childNodes.length) === getSingleDigit(ui.discardPile.childNodes.length)) {
+				await player.draw();
 			}
 		},
 	},

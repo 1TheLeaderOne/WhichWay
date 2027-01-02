@@ -222,6 +222,7 @@ skill({
 					 */
 					prompt: "【爆破】:请选择至多三名其他角色",
 					filterTarget: lib.filter.notMe,
+					selectTarget: [1, 3],
 					forced: true,
 				})
 				.set("ai", target => {
@@ -255,9 +256,10 @@ skill({
 				result = await judgeEvent.forResult();
 
 				// step 3 logic
-				if (result.bool === false) {
-					await currentTarget.damage({ num: 2, nature: "fire" });
-					player.logSkill("baopomrfz", currentTarget);
+					if (result.bool === false) {
+						await currentTarget.damage({ num: 1, nature: "fire" });
+						await currentTarget.turnOver();
+						player.logSkill("baopomrfz", currentTarget);
 				}
 				if (result.card) event.cards.push(result.card);
 				event.targets.shift();
@@ -322,7 +324,7 @@ skill({
 translate({
 	char_242_otter: "梅尔",
 	shuitamrfz: "水獭",
-	shuitamrfz_info: "锁定技，游戏开始时，你摸两张牌，然后标记你的至多三张手牌为‘咪啵’并选择获得【爆破】和【自毁】中的一个技能；‘咪啵’不占用你的手牌上限；当‘咪啵’进入弃牌堆后，你将其置于你的武将牌上，然后于一名角色回合结束后获得你以此法置于武将牌上的一张牌。",
+	shuitamrfz_info: "锁定技，游戏开始时，你摸两张牌，然后标记你的至多三张手牌为‘咪啵’并选择获得【爆破】和【迷惑】中的一个技能；‘咪啵’不占用你的手牌上限；当‘咪啵’进入弃牌堆后，你将其置于你的武将牌上，然后于一名角色回合结束后获得你以此法置于武将牌上的一张牌。",
 	baopomrfz: "爆破",
 	baopomrfz_info: "限定技，准备阶段，你可以移除你手牌中所有的‘咪啵’标记，然后令至多三名其他角色进行判定，若为红，其受到一点火焰伤害并翻面，然后你获得所有的判定牌并将这些牌标记为‘咪啵’。",
 	mihuomrfz: "迷惑",

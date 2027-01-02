@@ -231,7 +231,7 @@ skill({
 				},
 				async content(event, trigger, player) {
 					let target = trigger.player;
-					trigger.num -= target.getExpansions("nianshoumrfz").length;
+					trigger.num -= 1;
 					//@ts-ignore
 					player.logSkill("nianshoumrfz", target);
 				},
@@ -240,12 +240,14 @@ skill({
 				direct: true,
 				charlotte: true,
 				trigger: { player: "damageBegin3" },
-				usable: 1,
 				filter: function (event, player) {
 					if (event.source == undefined) return false;
-					return event.source.getExpansions("nianshoumrfz").length > 0;
+					if (event.source.getExpansions("nianshoumrfz").length < 1) return false;
+					// 每名伤害来源每回合首次对你造成伤害时才生效
+					return event.source.storage.nianshoumrfz_eff4_turn !== game.phaseNumber;
 				},
 				async content(event, trigger, player) {
+					trigger.source.storage.nianshoumrfz_eff4_turn = game.phaseNumber;
 					trigger.num -= trigger.source.getExpansions("nianshoumrfz").length;
 					//@ts-ignore
 					player.logSkill("nianshoumrfz", trigger.source);
@@ -254,7 +256,7 @@ skill({
 			eff5: {
 				direct: true,
 				charlotte: true,
-				trigger: { player: "phaseZhunbeiBegin" },
+				trigger: { player: "phaseZhunbeiAfter" },
 				filter: function (event, player) {
 					return game.hasPlayer(function (current) {
 						return current.getExpansions("nianshoumrfz").length > 0 && current != player;

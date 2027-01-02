@@ -69,8 +69,6 @@ skill({
 						})
 						.forResult();
 
-					console.log(result);
-
 					event.result = {
 						...result,
 						cost_data: result,
@@ -80,7 +78,7 @@ skill({
 					const result = event.cost_data;
 					const targets: Player[] = result.targets;
 					const list = ["yingzhumrfz_Zhunbei", "yingzhumrfz_judge", "yingzhumrfz_draw", "yingzhumrfz_use", "yingzhumrfz_discard", "yingzhumrfz_jieshu"];
-					if (result && result.index && targets) {
+					if (result && result.bool && typeof result.index === "number" && targets?.length && list[result.index]) {
 						targets[0].addSkill(list[result.index]);
 						player.line(targets[0]);
 					}
@@ -250,9 +248,9 @@ skill({
 			event.result = await player
 				.chooseTarget({
 					prompt: get.prompt("yingfenmrfz"),
-					prompt2: "你可以令一名其他角色恢复一点体力",
+					prompt2: "你可以令一名已受伤的角色回复一点体力",
 					filterTarget(card, player, target) {
-						return target !== player && target.isDamaged();
+						return target.isDamaged();
 					},
 					ai(target) {
 						return get.attitude2(target);

@@ -85,8 +85,7 @@ skill({
 				const cards = game.cardsGotoOrdering(get.cards(num)).cards;
 				event.cards = cards;
 			} else if (result.index === 1) {
-				//@ts-ignore
-				event.cards = get.bottomCards(num);
+				event.cards = game.cardsGotoOrdering(get.bottomCards(num)).cards;
 			} else {
 				return;
 			}
@@ -194,7 +193,7 @@ skill({
 			changeI: {
 				silent: true,
 				charlotte: true,
-				trigger: { player: "longtengmrfzAfter" },
+				trigger: { global: "longtengmrfzAfter" },
 				async content(event, trigger, player) {
 					player.removeSkill("longtengmrfz_changeI");
 					for (const [type, image] of Object.entries(longtengMarkImages)) {
@@ -351,6 +350,7 @@ skill({
 			clear: {
 				silent: true,
 				charlotte: true,
+				forced: true,
 				firstDo: true,
 				trigger: { player: ["phaseZhunbeiBegin", "dieBegin"] },
 				async content(event,trigger,player) {

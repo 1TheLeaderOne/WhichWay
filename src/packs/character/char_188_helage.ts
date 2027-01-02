@@ -132,8 +132,8 @@ skill({
 					trigger.num += 1;
 				},
 				mod: {
-					cardEnabled(card: Card, player, event, result) {
-						if (player.getDamagedHp() >= 2 && get.color(card) === "red" && get.name(card) === "sha") return true;
+					cardUsable(card: Card, player, num) {
+						if (player.getDamagedHp() >= 2 && get.color(card) === "red" && get.name(card) === "sha") return Infinity;
 					},
 				},
 			},

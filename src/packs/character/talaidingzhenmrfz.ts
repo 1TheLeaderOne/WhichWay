@@ -39,10 +39,9 @@ skill({
 						continue;
 					}
 					var skills = target.getSkills(true,false,false);
-					if(skills.length==0) continue;
 					for(var skillName of skills){
 						var info = get.skillInfoTranslation(skillName);
-						if(countChineseCharacters(info)>=50) await target.removeSkill(skillName);
+						if(countChineseCharacters(info)>50) await target.removeSkill(skillName);
 					}
 					if(target.skills.length==0) target.addSkills('olluanji');
 				}

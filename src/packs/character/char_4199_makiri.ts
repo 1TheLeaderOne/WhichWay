@@ -29,10 +29,10 @@ skill({
 			let num = game.getRoundHistory("everything", evt => evt.name === "xianchoumrfz").length + 1;
 			event.result = await player
 				.chooseTarget()
-				.set("prompt", `你可以令一名其他角色视为使用${num}张【无中生有】并弃置${num}张牌`)
+				.set("prompt", `你可以令一名角色视为使用${num}张【无中生有】并弃置${num}张牌`)
 				.set("ai", target => get.attitude2(target) > 0)
 				.forResult();
-			player.storage["xianchoumrfz"].add(get.type2(trigger.card));
+			if (event.result.bool) player.storage["xianchoumrfz"].add(get.type2(trigger.card));
 		},
 		// @ts-ignore
 		async content(event, trigger, player) {

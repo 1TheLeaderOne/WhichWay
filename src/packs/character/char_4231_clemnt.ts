@@ -139,9 +139,12 @@ const resigter = (name: string) => {
 				const result = await player.chooseToCompare(target).forResult();
 
 				if (result.bool === true) {
-					target.addTempSkill("qinggang2");
-					target.storage.qinggang2.add(trigger.card);
-					target.markSkill("qinggang2");
+					const affected = trigger.targets?.length ? trigger.targets : [target];
+					for (const char of affected) {
+						char.addTempSkill("qinggang2");
+						char.storage.qinggang2.add(trigger.card);
+						char.markSkill("qinggang2");
+					}
 
 					await eff(target);
 				}
@@ -192,7 +195,7 @@ const resigter = (name: string) => {
 				return player.getHistory("gain", evt => evt !== event).length < 1;
 			},
 			async cost(event, trigger, player) {
-				const num = trigger.cards.length;
+				const num = Math.min(5, trigger.cards.length);
 				event.result = await player
 					.chooseTarget({
 						prompt: get.prompt("xiulingmrfz"),
@@ -214,7 +217,7 @@ const resigter = (name: string) => {
 					.forResult();
 			},
 			async content(event, trigger, player) {
-				const num = trigger.cards.length;
+				const num = Math.min(5, trigger.cards.length);
 				const { targets } = event;
 				await game.asyncDraw(targets, 1);
 				for (let t of targets) {

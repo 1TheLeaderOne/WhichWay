@@ -103,7 +103,9 @@ skill({
 						let player = _status.event.player;
 						return get.attitude(player, target) < 0;
 					})
-					.set("filterTarget", lib.filter.notMe)
+					.set("filterTarget", function (card, player, target) {
+						return target !== player && !list2.includes(target);
+					})
 					.forResult();
 				count--;
 				if (!targets) continue;

@@ -95,7 +95,7 @@ skill({
 				)
 					list.remove("额外目标");
 				let prompt = "【破城】:你可以令此杀额外结算一次或额外指定一个目标";
-				if (!list.includes("额外目标")) prompt.replace("或额外指定一个目标", "");
+				if (!list.includes("额外目标")) prompt = prompt.replace("或额外指定一个目标", "");
 				const { control } = await player
 					.chooseControl({ controls: list })
 					.set("prompt", prompt)
@@ -149,6 +149,7 @@ skill({
 						return player.storage.newjuntongmrfz.length > 4 ? "选项二" : "选项一";
 					})
 					.forResult();
+				if (control === "cancel2") return (event.result.bool = false);
 				event.result = {
 					bool: true,
 					//@ts-ignore
@@ -170,7 +171,7 @@ skill({
 					let next = game.createEvent("roundStart", false, { next: [] });
 					//@ts-ignore
 					await game.createTrigger("roundStart", "newjuntongmrfz", player, next);
-				} else player.storage.newjuntongmrfz = [];
+				} else if (control === "选项二") player.storage.newjuntongmrfz = [];
 			}
 		},
 	},

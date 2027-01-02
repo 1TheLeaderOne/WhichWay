@@ -211,9 +211,9 @@ skill({
 						if (cardsx.length > 0) {
 							let i = Math.min(3, cardsx.length);
 							player.say(lines[i - 1]);
-							player.recover();
-							player.loseToDiscardpile({ cards: cardsx });
-							player.draw();
+							await player.loseToDiscardpile({ cards: cardsx });
+							await player.draw();
+							await player.recover();
 						}
 					},
 				};
@@ -235,7 +235,7 @@ translate({
 	mixumrfz: "觅绪",
 	mixumrfz_info: "当有牌因弃置而进入弃牌堆后，你可以将其置于你的武将牌上，称之为“绪”（上限为你体力上限的两倍）。",
 	yashimrfz: "雅食",
-	yashimrfz_info: "出牌阶段，你可以将4/3/2张不同花色/类别/颜色的“绪”置入弃牌堆，然后摸等量张牌，若你仍有“绪”，你将所有的“绪”置入弃牌堆、模一张牌并回复一点体力。",
+	yashimrfz_info: "出牌阶段，你可以将4/3/2张不同花色/类别/颜色的“绪”置入弃牌堆，然后摸等量张牌，若你仍有“绪”，你将所有的“绪”置入弃牌堆、摸一张牌并回复一点体力。",
 });
 
 characterTitle("char_4198_christ", "<font color = #a52a2a>黑猫传说</font>");

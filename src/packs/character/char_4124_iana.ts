@@ -6,35 +6,20 @@ character("char_4124_iana", { pack: "epicSJZX", sex: "female", group: "othermrfz
 skill({
 	guiyingmrfz: {
 		audio: ["晋升后交谈1", "行动出发"],
-		trigger: {
-			player: ["chooseToUseAfter", "chooseToRespondAfter"],
-			global: "_wuxieAfter",
-		},
-		filter(event, player) {
-			if (event.name === "chooseToUse" && event.type === "wuxie") {
-				return false;
-			}
-			if (event.name === "_wuxie") {
+			trigger: {
+				player: ["chooseToUseAfter", "chooseToRespondAfter"],
+			},
+			filter(event, player) {
 				//@ts-ignore
-				if (event.wuxieresult && event.wuxieresult === player) {
-					return false;
-				}
-				//@ts-ignore
-				if (event._info_map.player === player) {
-					return false;
-				}
-				return true;
-			}
-			//@ts-ignore
-			return event.respondTo && event.respondTo[0] !== player && !event.result.bool;
+				return Boolean(event.respondTo && event.respondTo[0] !== player && !event.result.bool);
 		},
 		forced: true,
 		// @ts-ignore
 		async content(event, trigger, player) {
 			//@ts-ignore
-			let triggerCard = trigger.name === "_wuxie" ? trigger._info_map.card : trigger.respondTo[1];
-			let canRespond = get.canRespond(triggerCard, player);
-			if (trigger.name === "_wuxie") canRespond.add("wuxie");
+				let triggerCard = trigger.respondTo[1];
+				let canRespond = get.canRespond(triggerCard, player);
+				if (trigger.type === "wuxie") canRespond.add("wuxie");
 
 			canRespond = canRespond.filter(
 				name =>
@@ -47,9 +32,11 @@ skill({
 			//@ts-ignore
 			if (canRespond.length < 1) player.draw().log = false;
 			else {
-				let cards = canRespond.map(function (card) {
-					return get.cardPile(card)!;
-				});
+					let cards = canRespond
+						.map(function (card) {
+							return get.cardPile(card, "cardPile");
+						})
+						.filter(card => card != null);
 				//@ts-ignore
 				if (cards.length < 1) player.draw().log = false;
 				else {

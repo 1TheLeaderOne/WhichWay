@@ -16,7 +16,6 @@ skill({
 		filter(event, player) {
 			return event.card && event.card.name == "sha";
 		},
-		frequent: true,
 		prompt2(event, player) {
 			let num = player.countMark("yuechuimrfz") > 0 ? player.countMark("yuechuimrfz") : 1;
 			return `是否摸${num}张牌？`;
@@ -41,6 +40,7 @@ skill({
 			}
 			let targets = trigger.targets,
 				targetx = game.players.slice().filter(i => {
+					if (i === player) return false;
 					for (let j of targets) {
 						if (get.distance(j, i) == 1 && !targets.includes(i)) return true;
 					}

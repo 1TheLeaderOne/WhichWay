@@ -55,7 +55,7 @@ skill({
 			eff1: {
 				mark: true,
 				intro: {
-					content: "<br>·使用牌无次数限制<br>·使用或打出一张非装备牌时，须弃置一张手牌<i>正月启蛰，言发蛰也。万物出乎震，震为雷，故曰惊蛰。是蛰虫惊而出走矣。<br>————《大戴礼记·夏小正》</i>",
+					content: "<br>·使用牌无次数限制<br>·使用一张非装备牌时，须弃置一张手牌<i>正月启蛰，言发蛰也。万物出乎震，震为雷，故曰惊蛰。是蛰虫惊而出走矣。<br>————《大戴礼记·夏小正》</i>",
 				},
 				mod: {
 					cardUsable(card) {
@@ -69,7 +69,7 @@ skill({
 					return event.card && get.type(event.card) != "equip" && player.countCards("h") > 0;
 				},
 				async content(event, trigger, player) {
-					player.chooseToDiscard({ forced: true, prompt: "【蛰起】:请选择弃置一张手牌" }).set("ai", card => 6 - get.value(card));
+					await player.chooseToDiscard({ forced: true, prompt: "【蛰起】:请选择弃置一张手牌" }).set("ai", card => 6 - get.value(card));
 				},
 			},
 			eff2: {
@@ -106,7 +106,7 @@ skill({
 						.set("forced", true)
 						.set("filterButton", button => {
 							let player = _status.event.player;
-							return !ui.selected.buttons.some(i => get.type2(i, player) == get.type2(button, player));
+							return !ui.selected.buttons.some(i => get.type2(i.link, player) == get.type2(button.link, player));
 						})
 						.set("selectButton", [1, Infinity])
 						.set("ai", button => {

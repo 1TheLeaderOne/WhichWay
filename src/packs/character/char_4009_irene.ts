@@ -30,12 +30,13 @@ skill({
 				.forResult();
 		},
 		async content(event, trigger, player) {
-			const { targets } = event;
-			game.asyncDraw(targets);
+			const targets = event.targets || [];
+			await game.asyncDraw(targets);
+			await player.draw();
 
-			//成就
+			//成就：至少两名其他角色因此摸牌
 			if (!player.storage._WhichWayAchSkill_denghuoweimingmrfz) player.storage._WhichWayAchSkill_denghuoweimingmrfz = 0;
-			if (targets.length >= 2) player.storage._WhichWayAchSkill_denghuoweimingmrfz++;
+			if (targets.filter(target => target !== player).length >= 2) player.storage._WhichWayAchSkill_denghuoweimingmrfz++;
 		},
 	},
 	shenpanmrfz: {

@@ -111,12 +111,13 @@ skill({
 			while (true) {
 				// step 0
 				let skipStep1 = false;
-				if (player.countCards("h") >= player.countMark("shanxiemrfz") && player.countMark("shanxiemrfz") > 0) {
+				if (player.countCards("he") >= player.countMark("shanxiemrfz") && player.countMark("shanxiemrfz") > 0) {
 					result = await player
 						.chooseToDiscard({
 							prompt: get.prompt("shanxiemrfz"),
 							prompt2: "你可以弃置" + get.cnNumber(player.countMark("shanxiemrfz")) + "张牌获得此装备牌",
 							forced: false,
+							position: "he",
 							selectCard: player.countMark("shanxiemrfz"),
 						})
 						.set("ai", card => {
@@ -156,7 +157,8 @@ skill({
 				if (equipCards.length > 0) {
 					result = await player
 						.chooseButton({
-							createDialog:["擅械：请选择获得一张牌", equipCards]
+							createDialog:["擅械：请选择获得一张牌", equipCards],
+							forced: Boolean(player.countMark("shanxiemrfz") > 0 && trigger.cards.some(card => equipCards.includes(card))),
 						})
 						.set("ai", button => {
 							return get.value(button.link, _status.event.player, "raw");
@@ -243,7 +245,7 @@ skill({
 		limited: true,
 		selectCard: [0, 3],
 		filterCard: true,
-		position: "h",
+		position: "he",
 		prompt: "弃置至多三张手牌，摸两倍于你弃置牌的牌",
 		delay: 0,
 		check: function (card) {
@@ -277,7 +279,6 @@ skill({
 			) {
 				result = await player
 					.chooseTarget({
-						forced: true,
 						filterTarget: (card, player, target) => {
 							return target !== player && !target.hasMark("juezhanmrfz");
 						},
@@ -320,10 +321,10 @@ skill({
 				forced: true,
 				trigger: { player: "phaseEnd" },
 				filter: function (event, player) {
-					return player.countCards("h") > 0;
+					return player.countCards("hej") > 0;
 				},
 				async content(event, trigger, player) {
-					player.chooseToDiscard({ forced: true, selectCard: player.countCards("h") });
+					await player.chooseToDiscard({ forced: true, position: "hej", selectCard: player.countCards("hej") });
 				},
 			},
 			use: {

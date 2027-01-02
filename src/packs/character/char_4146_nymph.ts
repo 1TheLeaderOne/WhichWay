@@ -24,15 +24,14 @@ skill({
 				.set("prompt", `请选择明置${get.translation(target)}一张手牌`)
 				.set("visible", true)
 				.set("filterButton", button => {
-					return !get.is.shownCard(button);
+					return !get.is.shownCard(button.link);
 				})
 				.set("ai", button => {
 					let target = get.event().target,
 						player = get.player();
-					let value = get.value(button);
+					let value = get.value(button.link);
 					if (get.attitude(player, target) < 0) {
-						let value = get.value(button);
-						return target.hasUseTarget(button) ? value - 10 : value;
+						return target.hasUseTarget(button.link) ? value - 10 : value;
 					}
 					return value;
 				})

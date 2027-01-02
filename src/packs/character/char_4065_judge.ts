@@ -31,9 +31,11 @@ skill({
 		init: (player, skill) => {
 			player.storage[skill] = [];
 		},
-		audio: ["作战中1","作战中2"],
-		enable: "phaseUse",
-		usable: 114514,
+			audio: ["作战中1","作战中2"],
+			enable: "phaseUse",
+			usable: function (skill, player) {
+				return Math.max(player.hp, 0);
+			},
 		filter: function (event, player) {
 			return player.countCards("he") > 0;
 		},
@@ -109,10 +111,12 @@ skill({
 										forced: true,
 									})
 									.forResult();
-					player.gain({
-						cards: result.cards,
-						animate: "gain2",
-					});
+					if (result2.links?.length) {
+						await player.gain({
+							cards: result2.links,
+							animate: "gain2",
+						});
+					}
 					break;
 				}
 				case "选项二": {
@@ -139,7 +143,7 @@ skill({
 					break;
 			}
 		},
-		group: ["newzhidianmrfz_count", "newzhidianmrfz_clear"],
+			group: "newzhidianmrfz_clear",
 		ai: {
 			threaten: 1.2,
 			order: 8,
@@ -159,20 +163,6 @@ skill({
 				trigger: { player: "phaseAfter" },
 				async content(event, trigger, player) {
 					player.storage.newzhidianmrfz = [];
-				},
-			},
-			count: {
-				silent: true,
-				charlotte: true,
-				trigger: {
-					global: "phaseBefore",
-					player: ["changeHp", "enterGame"],
-				},
-				filter(event, player) {
-					return event.name != "phase" || game.phaseNumber == 0;
-				},
-				async content(event, trigger, player) {
-					lib.skill.newzhidianmrfz.usable = player.hp;
 				},
 			},
 			disable: {

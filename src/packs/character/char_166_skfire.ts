@@ -79,7 +79,7 @@ skill({
 		},
 		usable: 2,
 		filter: function (event, player) {
-			return event.nature == "fire";
+			return event.nature == "fire" && event.player !== player;
 		},
 		forced: true,
 		async content(event, trigger, player) {
@@ -97,6 +97,7 @@ skill({
 		subSkill: {
 			cancel: {
 				audio:"yihuomrfz",
+				forced: true,
 				trigger: { player: "damageBegin4" },
 				filter: function (event, player) {
 					return event.nature == "fire";
@@ -115,6 +116,7 @@ skill({
 			},
 			gain: {
 				audio:"yihuomrfz",
+				forced: true,
 				trigger: { player: "gainAfter" },
 				filter: function (event, player) {
 					return player.getRoundHistory("gain",evt=>evt.cards.length>0 && evt !==event).length < 1;

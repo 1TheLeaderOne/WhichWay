@@ -76,11 +76,14 @@ skill({
 		forced: true,
 		trigger: { global: "phaseEnd" },
 		filter(event, player) {
-			return player.countCards("h", card => card.hasGaintag("letianmrfz_tips")) < 1;
+			const start = player.getStorage("letianmrfz_tips") as Card[];
+			return !player.getCards("h").some(card => start.includes(card));
 		},
 		async content(event, trigger, player) {
 			player.drawTo(4);
-			player.removeGaintag("letianmrfz_tips");
+			const start = player.getStorage("letianmrfz_tips") as Card[];
+			if (start.length) player.removeGaintag("letianmrfz_tips", start);
+			delete player.storage.letianmrfz_tips;
 		},
 		group: ["letianmrfz_begin"],
 		subSkill: {
@@ -92,7 +95,11 @@ skill({
 					global: "phaseBegin",
 				},
 				async content(event, trigger, player) {
-					for (let card of player.getCards("h")) {
+					const prev = player.getStorage("letianmrfz_tips") as Card[];
+					if (prev.length) player.removeGaintag("letianmrfz_tips", prev);
+					const cards = player.getCards("h").slice();
+					player.storage.letianmrfz_tips = cards;
+					for (let card of cards) {
 						card.addGaintag("letianmrfz_tips");
 					}
 				},

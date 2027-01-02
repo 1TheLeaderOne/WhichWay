@@ -271,6 +271,8 @@ register("char_509_acast", {
 							trigger.untrigger();
 							trigger.set("responded", true);
 							trigger.result = { bool: true, card: { name: choice.name, isCard: true } };
+							// 伪造【闪】的使用结果时补齐引擎 isShaned 判定所需的 result 字段
+							if (choice.name === "shan") trigger.result.result = "shaned";
 						},
 					},
 				},

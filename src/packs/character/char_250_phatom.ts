@@ -217,10 +217,8 @@ skill({
 			const targets = event.targets;
 
 			player.line(targets);
-			targets[0].damage();
+			await targets[0].damage();
 			if (targets[0].hp > player.hp || player.getExpansions("xuyingmrfz").length >= 3) return;
-
-			if (player.countCards("he") && player.getExpansions("xuyingmrfz").length >= 3) return;
 
 			const { cards } = await player
 				.chooseCard({
@@ -242,7 +240,7 @@ skill({
 	},
 	huanxiangmrfz: {
 		audio: ["任命队长","编入队伍"],
-		trigger: { player: "useCardAfter" },
+		trigger: { player: ["useCardAfter", "respondAfter"] },
 		filter: function (event, player) {
 			return event.card && (event.card.name == "shan" || event.card.name == "wuxie");
 		},

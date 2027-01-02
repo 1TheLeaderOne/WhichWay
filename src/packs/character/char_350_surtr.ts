@@ -13,6 +13,7 @@ skill({
 		skillAnimation: true,
 		animationStr: "余烬",
 		animationColor: "fire",
+		forced: true,
 		init: function (player) {
 			player.storage.yujinmrfz = false;
 		},
@@ -27,17 +28,22 @@ skill({
 				trigger.next.push(next[i]);
 			}
 			player.awakenSkill(event.name);
+			// awakenSkill 会连带禁用 group 内的 rec，这里重新启用，才能监听翻回正面/新一轮并复位限定技
+			player.enableSkill("yujinmrfz_rec");
 		},
 		group: "yujinmrfz_rec",
 		subSkill: {
 			rec: {
-				audio: "huanghunmrfza",
-				trigger: { player: "turnOverAfter" },
+				audio: "huanghunmrfz",
+				trigger: { player: ["turnOverAfter", "roundStart"] },
 				filter: function (event, player) {
-					return player.storage.yujinmrfz == true && !player.isTurnedOver();
+					if (player.storage.yujinmrfz != true) return false;
+					if (event.name === "turnOver") return !player.isTurnedOver();
+					return event.name === "roundStart";
 				},
 				forced: true,
 				async content(event, trigger, player) {
+					player.restoreSkill("yujinmrfz");
 					player.storage.yujinmrfz = false;
 				},
 			},
@@ -112,6 +118,7 @@ skill({
 	mojianmrfz: {
 		audio: ["部署2","作战中1"],
 		trigger: { source: "damageEnd" },
+		forced: true,
 		usable: 2,
 		filter: function (event, player) {
 			return event.nature == "fire" && player.isPhaseUsing();

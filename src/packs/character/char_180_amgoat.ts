@@ -64,14 +64,15 @@ skill({
 		},
 		async cost(event, trigger, player) {
 			const num = getCount(player) + 1;
+			const maxTargets = Math.min(2, num);
 			event.result = await player
 				.chooseTarget({
 					prompt: get.prompt("luanhuomrfz"),
-					prompt2: `你可以对至多${get.cnNumber(num)}名角色造成一点伤害，然后本回合你的额定摸牌数+${Math.min(2,num)}且手牌上限+${num}。`,
+					prompt2: `你可以对至多${get.cnNumber(maxTargets)}名角色造成一点伤害，然后本回合你的额定摸牌数+${maxTargets}且手牌上限+${num}。`,
 					filterTarget(card, player, target) {
 						return true;
 					},
-					selectTarget: [1, num],
+					selectTarget: [1, maxTargets],
 					ai(target) {
 						const player = get.player();
 						return get.damageEffect(target, player, player, player.hasSkill("dianranmrfz") ? "fire" : undefined);
@@ -121,10 +122,10 @@ skill({
 		async content(event,trigger,player){
 			player.insertPhase();
 
-			player.addTempSkill("qingyanmrfz_round",{global:"roundBegin"});
+			player.addTempSkill("qingyanmrfz_round",{global:"roundStart"});
 
 			player.storage.qingyanmrfz_record = true;
-			player.addTip("luanhuomrfz_tips",`勤研 额外回合`);
+			player.addTip("qingyanmrfz_tip",`勤研 额外回合`);
 		},
 		group:"qingyanmrfz_tips",
 		subSkill:{
@@ -150,7 +151,7 @@ skill({
 				charlotte:true,
 				silent:true,
 				onremove(player, type) {
-					player.removeTip("luanhuomrfz_tips");
+					player.removeTip("qingyanmrfz_tip");
 					delete player.storage.qingyanmrfz_record;
 				},
 				trigger:{
@@ -168,7 +169,7 @@ skill({
 				},
 				async content(event,trigger,player){
 					const types = Array.from(new Set(player.getHistory("useCard",evt=>!!evt.card).map(evt=>get.type2(evt.card))));
-					player.addTip("luanhuomrfz_tips",`勤研 ${types.map(i=>get.translation(i)[0]).join("")}`);
+					player.addTip("qingyanmrfz_tip",`勤研 ${types.map(i=>get.translation(i)[0]).join("")}`);
 				},
 			},
 		},

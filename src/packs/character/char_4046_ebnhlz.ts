@@ -144,7 +144,7 @@ skill({
 			if (event.card.name != "sha") return false;
 			for (let target of event.targets) {
 				let num = lib.skill.newjiyinmrfz.getMeetCondition(event, player, target);
-				if (typeof num === "number") return true;
+				if (num > 0) return true;
 			}
 			return false;
 		},
@@ -152,7 +152,7 @@ skill({
 			let targets = trigger.targets;
 			for (let target of targets) {
 				let num = lib.skill.newjiyinmrfz.getMeetCondition(event, player, target);
-				if (typeof num !== "number") continue;
+				if (num < 1) continue;
 				player.line(target);
 				// 加伤
 				if (!target.storage.newjiyinmrfz_tmp) target.storage.newjiyinmrfz_tmp = [];
@@ -193,10 +193,11 @@ skill({
 					let map = trigger.getParent()?.customArgs;
 					if (!map || !id) return;
 					if (!map[id]) map[id] = {};
+					const add = lib.skill.newjiyinmrfz.getMeetCondition(event, player, trigger.target);
 					if (typeof map[id].shanRequired == "number") {
-						map[id].shanRequired++;
+						map[id].shanRequired += add;
 					} else {
-						map[id].shanRequired = 1 + lib.skill.newjiyinmrfz.getMeetCondition(event, player, trigger.target);
+						map[id].shanRequired = 1 + add;
 					}
 				},
 			},

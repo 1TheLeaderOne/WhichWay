@@ -170,7 +170,7 @@ skill({
 translate({
 	char_4151_tinman: "锡人",
 	suximrfz: "宿锡",
-	suximrfz_info: "当你使用的转化牌结算完成后，你可以使用此牌对应的实体牌。",
+	suximrfz_info: "当你使用的转化牌结算完成后，你可以使用此牌对应的实体牌（无距离限制且不计入使用次数）。",
 	sanzhongmrfz: "三众",
 	sanzhongmrfz_info: "每回合每项限一次，你可以将一张[基本/锦囊/装备]牌当做[【桃】/【顺手牵羊】/【无中生有】]使用。",
 });

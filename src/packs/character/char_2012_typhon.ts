@@ -10,7 +10,7 @@ skill({
 		audio: ["部署1","作战中2"],
 		derivation: ["wangong", "xinliegong"],
 		trigger: {
-			player: "useCard",
+			player: "useCard0",
 		},
 		forced: true,
 		firstDo: true,

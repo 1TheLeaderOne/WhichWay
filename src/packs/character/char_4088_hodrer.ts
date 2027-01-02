@@ -19,7 +19,7 @@ skill({
 		filter: function (event, player) {
 			let list: any[] = [],
 				storage = player.storage.zhengrongmrfz;
-			if (player.countCards("h") > 0 && storage["discard"] == false) list.push("弃牌");
+			if (player.countCards("he") > 0 && storage["discard"] == false) list.push("弃牌");
 			if (storage["losedraw"] == false) list.push("摸牌阶段摸牌数-1");
 			if (storage["maxhp"] == false) list.push("失去体力上限");
 			if (list.length == 0) return false;
@@ -38,7 +38,7 @@ skill({
 		async content(event, trigger, player) {
 			const list: any[] = [],
 				storage = player.storage.zhengrongmrfz;
-			if (player.countCards("h") > 0 && storage["discard"] == false) list.push("弃牌");
+			if (player.countCards("he") > 0 && storage["discard"] == false) list.push("弃牌");
 			if (storage["losedraw"] == false) list.push("摸牌阶段摸牌数-1");
 			if (storage["maxhp"] == false) list.push("失去体力上限");
 			const result = await player
@@ -81,11 +81,10 @@ skill({
 				firstDo: true,
 				trigger: { player: "phaseBegin" },
 				filter: function (event, player) {
-					let allGone = Object.values(player.storage.zhengrongmrfz).every(function (value) {
+					if (!player.storage.zhengrongmrfz) return false;
+					return Object.values(player.storage.zhengrongmrfz).every(function (value) {
 						return value === true;
 					});
-					if (player.storage.zhengrongmrfz === undefined) return false;
-					return allGone;
 				},
 				async content(event, trigger, player) {
 					//@ts-ignore
@@ -131,6 +130,7 @@ skill({
 		audio: ["作战中3","作战中4"],
 		trigger: { player: "useCard2" },
 		filter: function (event, player) {
+			if (!player.isPhaseUsing()) return false;
 			if (event.targets.length > 1) return false;
 			if (event.targets[0] == player) return false;
 			if (!event.card || event.card.name != "sha") return false;
@@ -155,17 +155,16 @@ skill({
 
 			// step 0
 			player.addTempSkill("siyanmrfz_rec", {
-				player: "damageAfter",
+				player: "useCardAfter",
 			});
 			player.storage.siyanmrfz_rec = {
 				card: trigger.card,
 			};
 			const target = trigger.targets[0];
+			await target.loseHp();
+			await player.loseHp();
 			const list = ["无法响应" + get.translation(player) + "使用的【杀】"];
 			if (target.countCards("h") > 1) list.push("弃置两张手牌");
-
-			target.loseHp();
-			player.loseHp();
 
 			if (list.length < 2 && target.isAlive()) {
 				//@ts-ignore
@@ -282,7 +281,7 @@ skill({
 			directHit_ai: true,
 			skillTagFilter: function (player, tag, arg) {
 				const seatNum = arg.target.getSeatNum(arg.target);
-				if (seatNum in player.storage.siyanmrfz_tol || player.storage.siyanmrfz_tol[seatNum] === false) return false;
+				if (player.storage.siyanmrfz_tol?.[seatNum] !== true) return false;
 				if (arg.card.name != "sha" || arg.target.countCards("h", "shan") > 1) return false;
 			},
 		},

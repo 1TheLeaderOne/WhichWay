@@ -7,7 +7,7 @@ character("char_1502_crosly", { pack: "legendSJZX", sex: "female", group: "xumrf
 skill({
 	fengyanmrfz: {
 		onremove(player) {
-			for (let i of game.players) {
+			for (let i of game.players.concat(game.dead)) {
 				i.removeSkill("xingxingmrfz");
 				i.unmarkSkill("xingxingmrfz");
 			}
@@ -63,7 +63,7 @@ skill({
 				silent: true,
 				forceDie: true,
 				onremove(player) {
-					for (let i of game.players) {
+					for (let i of game.players.concat(game.dead)) {
 						i.removeSkill("xingxingmrfz");
 						i.unmarkSkill("xingxingmrfz");
 					}
@@ -99,7 +99,7 @@ skill({
 				.set("complexSelect", true)
 				.set("filterTarget", function (card, player, target) {
 					if (target != _status.event.sourcex && !ui.selected.targets.includes(_status.event.sourcex)) return false;
-					return lib.filter.targetEnabled.apply(this, arguments);
+					return lib.filter.targetInRange(card, player, target) && lib.filter.targetEnabledx(card, player, target);
 				})
 				.set("sourcex", trigger.player);
 		},
@@ -109,7 +109,7 @@ skill({
 				forced: true,
 				trigger: { player: "damageBegin3" },
 				filter(event, player) {
-					return !event.source || !event.source.hasSkill("xingxingmrfz");
+					return !!event.source && !event.source.hasSkill("xingxingmrfz");
 				},
 				async content(event, trigger, player) {
 					player.logSkill("xingxingmrfz");
@@ -185,7 +185,7 @@ translate({
 	xingxingmrfz: "行刑",
 	xingxingmrfz_info: "锁定技。①所有没有此技能的角色造成伤害时，进行判定，若不为黑色，此伤害取消之。②任意回合结束后，若当前回合角色没有此技能，你可以对其使用一张【杀】。",
 	weimingmrfz: "威名",
-	weimingmrfz_info: "锁定技，防具栏为空的角色不能响应你使用的牌；坐骑栏为空的角色受到你的伤害后须交给你一张牌；武器栏为空的角色使用伤害类锦囊牌不能指定你为目标。",
+	weimingmrfz_info: "锁定技，你使用的牌指定防具栏为空的角色为目标后，其不能响应此牌；坐骑栏为空的角色受到你的伤害后须交给你一张牌；武器栏为空的角色使用伤害类锦囊牌不能指定你为目标。",
 });
 
 characterTitle("char_1502_crosly", "<font color='#d2691e'>尘烟蔽目</font>");

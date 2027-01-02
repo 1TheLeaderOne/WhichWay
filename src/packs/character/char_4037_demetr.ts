@@ -36,7 +36,7 @@ skill({
 			event.result = await player
 				.chooseCard({
 					prompt: get.prompt("huozhimrfz"),
-					prompt2: `你可以弃置至多${player.maxHp}张牌并失去等量点体力，然后你摸等量张牌，本阶段你每失去你因此获得的牌后，你摸两张牌。`,
+					prompt2: `你可以弃置至多${player.maxHp}张牌并失去等量点体力，然后你摸等量张牌，本回合你每失去你本次因此获得的牌后，你摸两张牌且本回合手牌上限+1。`,
 					selectCard: [1, player.maxHp],
 					position: "he",
 					ai(card) {
@@ -152,7 +152,7 @@ skill({
 
 //清算
 function getY(player: Player): number {
-    return new Set(player.getHistory("useCard").map(evt=>evt.cards.map(card=>get.type2(card))).flat()).size;
+    return new Set(player.getHistory("useCard", evt=>!!evt.card).map(evt=>get.type2(evt.card))).size;
 }
 
 //货殖

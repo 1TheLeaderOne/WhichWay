@@ -419,10 +419,10 @@ skill({
 				// 删库
 				var doc = trigger.source;
 				doc.clearSkills();
-				doc.discard({ cards: doc.getCards("hej") });
+				await doc.discard({ cards: doc.getCards("hej") });
 				doc.link(false);
 				doc.turnOver(false);
-				doc.draw(3);
+				await doc.draw(3);
 				// 获得技能
 				var skillsList = [];
 				for (var i of game.players) {

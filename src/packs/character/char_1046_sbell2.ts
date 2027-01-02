@@ -50,7 +50,6 @@ skill({
 		},
 		observerPile(player) {
 			getCopyCard(player);
-			let recordCount;
 			const observer = new MutationObserver(() => {
 				if (player.isDead()) {
 					//@ts-ignore
@@ -58,18 +57,14 @@ skill({
 					return;
 				}
 
-				let currentCount = ui.cardPile.childNodes.length;
-				if (currentCount !== recordCount) {
-					recordCount = currentCount;
+				// 牌堆顶可能被替换或同数量重排，不能只看 childNodes 数量变化，需比较顶部实际牌
+				let pileCards = player.getCards("s", card => card.hasGaintag("shengweimrfz_pile"));
 
-					let pileCards = player.getCards("s", card => card.hasGaintag("shengweimrfz_pile"));
+				let tops = get.cards((player.storage?.fulingmrfz?.acted?.length || 0) + 1, true);
+				//@ts-ignore
+				if (tops.every(card => pileCards.map(i => i._cardid).includes(card.cardid))) return;
 
-					let tops = get.cards((player.storage?.fulingmrfz?.acted?.length || 0) + 1, true);
-					//@ts-ignore
-					if (tops.every(card => pileCards.map(i => i._cardid).includes(card.cardid))) return;
-
-					getCopyCard(player);
-				}
+				getCopyCard(player);
 			});
 
 			observer.observe(ui.cardPile, {
@@ -209,7 +204,7 @@ skill({
 					controls: ["一", "二", "三", "cancel2"],
 				})
 				.set("prompt", get.prompt("fulingmrfz"))
-				.set("prompt2", `你可以摸至多三张牌，然后你的回合结束时，若你执行选项的数量少于你摸的牌数，你失去X点体力。(X=你摸的牌数 - 你执行的项数)`)
+				.set("prompt2", `你可以摸至多三张牌，然后你的回合结束时，若你执行选项的数量少于你摸的牌数，你失去1点体力。`)
 				.set("ai", () => {
 					let player = get.player();
 					return player.hp > 2 ? "三" : ["一", "二", "三"].randomGet();

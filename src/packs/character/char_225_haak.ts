@@ -144,8 +144,9 @@ skill({
 		enable: "phaseUse",
 		usable: 1,
 		filter(event, player, name, target) {
-			return player.countCards("he") > 1 && player.hasUseTarget("sha", undefined, false);
+			return player.countCards("h") > 1 && player.hasUseTarget("sha", undefined, false);
 		},
+		position: "h",
 		filterCard(card, player) {
 			return !ui.selected.cards.map(i=>get.type2(i)).includes(get.type2(card)!);
 		},
@@ -169,11 +170,12 @@ skill({
 			target.addSkill(skill);
 			try {
 				for (let i = 0; i < num; i++) {
+					if (!target.isIn() || !player.canUse("sha", target, undefined, false)) break;
 					await player.chooseUseTarget({
 						card: get.autoViewAs({ name: "sha", isCard: true, storage: { qizhenmrfz: true } }),
 						forced: true,
-						filterTarget(card, player, target) {
-							return event.targets.includes(target);
+						filterTarget(card, player, targetx) {
+							return targetx === target && targetx.isIn() && player.canUse("sha", targetx, undefined, false);
 						},
 						addCount:false
 					});
@@ -186,12 +188,14 @@ skill({
 		async contentAfter(event, trigger, player) {
 			const chars = [player, event.targets[0]].filter(i=>i.isAlive());
 			for (const char of chars) {
-				while (char.storage.qizhenmrfz_eff--) {
+				const count = Math.max(0, char.storage.qizhenmrfz_eff || 0);
+				for (let i = 0; i < count; i++) {
 					if (!char.hasSkill("qizhenmrfz_buff")) char.addTempSkill("qizhenmrfz_buff", { player: "dieAfter" });
 					char.addMark("qizhenmrfz_buff", 1, false);
-					char.addTip("qizhenmrfz_buff_tips", `奇针${player.countMark("qizhenmrfz_buff")}`);
+					char.addTip("qizhenmrfz_buff_tips", `奇针${char.countMark("qizhenmrfz_buff")}`);
 					char.draw();
 				}
+				char.storage.qizhenmrfz_eff = 0;
 			}
 		},
 		/**
@@ -319,12 +323,12 @@ skill({
 				group: "qizhenmrfz_buff_next",
 				mod: {
 					targetInRange(card: Card, player, target) {
-						if (get.is.damageCard(card) && player.countMark("qizhenmrfz_buff") > 0) {
+						if (get.is.damageCard(card) && player.countMark("qizhenmrfz_buff") > 0 && player.isPhaseUsing()) {
 							return true;
 						}
 					},
 					cardUsable(card, player, num) {
-						if (get.is.damageCard(card) && player.countMark("qizhenmrfz_buff") > 0) {
+						if (get.is.damageCard(card) && player.countMark("qizhenmrfz_buff") > 0 && player.isPhaseUsing()) {
 							return Infinity;
 						}
 					},
@@ -471,7 +475,7 @@ skill({
 					})
 					.forResult();
 				if (result.targets) {
-					content(result.targets[0]);
+					await content(result.targets[0]);
 				}
 			}
 		},

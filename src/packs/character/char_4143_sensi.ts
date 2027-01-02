@@ -20,7 +20,7 @@ skill({
 			let cards = trigger.getd().filter(i => get.position(i, true) == "d");
 			event.result = await player
 				.chooseCardButton({ cards, prompt: "【觅材】:你可以获得一张牌" })
-				.set("ai", button => get.value(button))
+				.set("ai", button => get.value(button.link))
 				.forResult();
 			event.result.cost_data = event.result;
 		},
@@ -34,7 +34,10 @@ skill({
 		init(player, skill) {
 			player.storage[skill] = {};
 		},
-		onremove: true,
+		onremove(player, skill) {
+			player.removeGaintag("beicaimrfzx");
+			delete player.storage[skill];
+		},
 		filter(event, player) {
 			return player.countCards("h", card => get.cardNameLength(card) > 1) > 0;
 		},
@@ -60,9 +63,8 @@ skill({
 					const player = get.player();
 					if (get.cardNameLength(card) < 2) return -1;
 					const less = lib.skill.beicaimrfz.lessNameLength(card).map(i => i[2]);
-					if (!Array.isArray(less.filter(i => player.getUseValue(i) > player.getUseValue(card)))) return -1;
-					let OptimalSolution = less.filter(i => player.getUseValue(i) > player.getUseValue(card)) || null;
-					if (OptimalSolution === null || OptimalSolution.length < 1) return -1;
+					let OptimalSolution = less.filter(i => player.getUseValue(i) > player.getUseValue(card));
+					if (OptimalSolution.length < 1) return -1;
 					OptimalSolution = OptimalSolution.reduce((a, b) => (player.getUseValue(a) >= player.getUseValue(b) ? a : b)) || null;
 					return OptimalSolution ? player.getUseValue(OptimalSolution) - player.getUseValue(card) : -1;
 				})

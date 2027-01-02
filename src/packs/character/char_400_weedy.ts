@@ -46,7 +46,7 @@ skill({
 		async content(event, trigger, player) {
 			const { targets } = event;
 			const { links } = await player
-				.choosePlayerCard({ position: "hej", target: targets[0], forced: true, selectButton: [1, event.cards.length] })
+				.choosePlayerCard({ position: "hej", target: targets[0], forced: true, selectButton: [event.cards.length, event.cards.length] })
 				.set("prompt", "请选择你要移动的牌<br>（必须选择同一区域的牌）")
 				.set("filterOk", () => {
 					//@ts-ignore

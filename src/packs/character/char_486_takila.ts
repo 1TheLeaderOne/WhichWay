@@ -8,21 +8,19 @@ skill({
 		audio: ["部署1","部署2"],
 		trigger: { source: "damageSource" },
 		filter(event, player) {
-			return event.player && event.player.isIn() && event.card.isCard && event.cards.filterInD().length > 0 && event.player.countCards("h") > 0;
+			return event.player && event.player.isIn() && event.card && event.card.isCard && event.cards && event.cards.filterInD().length > 0 && event.player.countCards("h") > 0;
 		},
 		prompt(event, player) {
-			let num =
-				event.player.getHistory("damage", evt => {
-					return evt.card && evt.card.name == event.card.name;
-				}).length + 1;
+			let num = event.player.getHistory("damage", evt => {
+				return evt.card && evt.card.name == event.card.name;
+			}).length;
 			return `【偏锋】:是否令${get.translation(event.player)}回复一点体力并展示其${get.cnNumber(num)}张手牌`;
 		},
 		check(event, player) {
 			let num = event.player.getHistory("damage", evt => {
 					return evt.card && evt.card.name == event.card.name;
 				}).length,
-				//@ts-ignore
-				att = get.attitude(event.player.player);
+				att = get.attitude(player, event.player);
 			/*
 					if(num<2&&att>0) return true;
 					return num>1&&att<0&&event.player.countCards('h')>=num;
@@ -30,10 +28,9 @@ skill({
 			return att < 0 && event.player.countCards("h") >= num;
 		},
 		async content(event, trigger, player) {
-			let num =
-					trigger.player.getHistory("damage", evt => {
+			let num = trigger.player.getHistory("damage", evt => {
 						return evt.card && evt.card.name == trigger.card.name;
-					}).length + 1,
+					}).length,
 				target = trigger.player;
 			target.recover();
 			const { cards } = await player

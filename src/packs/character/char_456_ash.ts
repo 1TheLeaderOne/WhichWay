@@ -14,7 +14,7 @@ skill({
 		mark: true,
 		audio: ["部署1","部署2"],
 		trigger: {
-			player: ["phaseZhunbeiBefore", "phaseJudgeBefore", "phaseDrawBefore", "phaseDiscardBefore", "phaseJieshuBefore"],
+			player: ["phaseZhunbeiBefore", "phaseJudgeBefore", "phaseDrawBefore", "phaseDiscardBefore"],
 		},
 		forced: true,
 		filter: function (event, player) {
@@ -25,7 +25,6 @@ skill({
 			let next = trigger.player.phaseUse();
 			event.next.remove(next);
 			trigger.getParent("phase")!.next.push(next);
-			player.addMark("wusumrfz");
 		},
 		group: "wusumrfz_draw",
 		subSkill: {
@@ -33,6 +32,7 @@ skill({
 				forced: true,
 				trigger: { player: "phaseUseBegin" },
 				async content(event, trigger, player) {
+					player.addMark("wusumrfz");
 					await player.draw(2);
 					await player.chooseToDiscard({
 						forced:true,
@@ -79,7 +79,7 @@ skill({
 				if (num > 0) {
 					//@ts-ignore
 					player.logSkill("baigeimrfz");
-					player.chooseToDiscard({
+					await player.chooseToDiscard({
 						selectCard: num,
 						forced: true,
 						prompt: "弃置" + get.cnNumber(num) + "张手牌",

@@ -40,7 +40,6 @@ skill({
 
 				const { bool } = await player
 					.chooseBool({ prompt: get.prompt("songgemrfz") })
-					.set("frequentSkill", "songgemrfz")
 					.forResult();
 				if (bool !== true) break;
 			}

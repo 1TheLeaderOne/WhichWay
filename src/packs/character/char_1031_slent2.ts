@@ -83,11 +83,12 @@ skill({
 			// step 3
 			const maxCard = game.mostStr(event.cards2);
 			if (maxCard.length === 1) {
-				game.log("本轮游戏不能使用、打出或弃置", maxCard);
-				player.popup(maxCard);
-				player.storage.renbenmrfz = maxCard;
+				const maxCardName = maxCard[0];
+				game.log("本轮游戏不能使用、打出或弃置", maxCardName);
+				player.popup(maxCardName);
+				player.storage.renbenmrfz = maxCardName;
 				for (const p of game.players) {
-					if (p.storage.renbenmrfz !== maxCard) p.storage.renbenmrfz = maxCard;
+					if (p.storage.renbenmrfz !== maxCardName) p.storage.renbenmrfz = maxCardName;
 				}
 				// goto 6: skip to compliance loop
 			} else {
@@ -167,8 +168,8 @@ skill({
 		audio: ["行动出发","作战中3"],
 		trigger: { player: "phaseUseBegin" },
 		direct: true,
+		group: ["dizhumrfz_clear"],
 		async content(event, trigger, player) {
-			game.players.forEach(char => char.removeSkill("dizhumrfzx"));
 			const result = await player
 				.chooseTarget({ prompt: "【砥柱】:你可以选择至多两名角色，令其获得‘夜灯’标记", selectTarget: [0, 2] })
 				.set("ai", function (target) {
@@ -186,6 +187,16 @@ skill({
 					player.line(i);
 				}
 			}
+		},
+		subSkill: {
+			clear: {
+				charlotte: true,
+				silent: true,
+				trigger: { player: "phaseBegin" },
+				async content(event, trigger, player) {
+					game.players.forEach(char => char.removeSkill("dizhumrfzx"));
+				},
+			},
 		},
 	},
 	renbenmrfz2: {
@@ -253,7 +264,7 @@ skill({
 					if (game.players[i] == player) continue;
 					if (game.players[i].hasSkill("renbenmrfz2")) atk++;
 				}
-				return num - Math.max(2, atk);
+				return num - atk;
 			},
 		},
 	},

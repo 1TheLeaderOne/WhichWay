@@ -98,7 +98,7 @@ skill({
 										.set("filterButton", button => {
 											let player = get.event().player,
 												cards = ui.selected.buttons;
-											return !cards.some(cardx => get.type2(cardx, player) == get.type2(button, player));
+											return !cards.some(cardx => get.type2(cardx.link, player) == get.type2(button.link, player));
 										})
 										.set("ai", button => {
 											return get.value(button.link, _status.event.player);
@@ -157,23 +157,26 @@ skill({
 			const result = await player.chooseToCompare(trigger.player).forResult();
 			if (result.bool) {
 				let discards = lib.skill.zheqimrfz_eff2.getDiscard(trigger);
-				const { links } =
-					new Set(discards.map(i => get.type(i))).size <= 1
-						? { links: discards }
-						: await player.chooseCardButton({ cards: discards })
-								.set("prompt", `请选择不同类型的牌`)
-								.set("selectButton", [0, Infinity])
-								.set("filterButton", button => {
-									let player = get.event().player,
-										cards = ui.selected.buttons;
-									//@ts-ignore
-									return !cards.some(cardx => get.type(cardx, player) == get.type(button, player));
-								})
-								.set("ai", button => {
-									return get.value(button.link, _status.event.player);
-								})
-								.forResult();
-				if (links) player.gain({ cards: links, animate: "gain2" });
+				let links;
+				if (discards.length == 1) links = discards;
+				else {
+					const result = await player
+						.chooseCardButton({ cards: discards })
+						.set("prompt", `请选择不同类型的牌各一张`)
+						.set("selectButton", [0, Infinity])
+						.set("filterButton", button => {
+							let player = get.event().player,
+								cards = ui.selected.buttons;
+							//@ts-ignore
+							return !cards.some(cardx => get.type(cardx.link, player) == get.type(button.link, player));
+						})
+						.set("ai", button => {
+							return get.value(button.link, _status.event.player);
+						})
+						.forResult();
+					links = result.links;
+				}
+				if (links && links.length) player.gain({ cards: links, animate: "gain2" });
 				let cards = [result.player, result.target];
 				cards = cards.filter(i => get.position(i) == "d");
 				if (

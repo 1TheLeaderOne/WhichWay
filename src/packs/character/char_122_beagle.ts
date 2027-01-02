@@ -31,7 +31,7 @@ skill({
             global:"phaseZhunbeiBegin"
         },
         filter(event, player, name, target) {
-            return player.countCards("h")>(player.hujia + 1) && _status.currentPhase && _status.currentPhase.isIn();
+			return player.countCards("h")>=(player.hujia + 1) && _status.currentPhase && _status.currentPhase.isIn();
         },
         async cost(event, trigger, player) {
             const result = await player.chooseToDiscard({
@@ -48,13 +48,16 @@ skill({
 
             event.result = result;
         },
-        async content(event,trigger,player){
-            await _status.currentPhase.changeHujia(1,"gain",5);
-
-            if(player.hujia>0){
-                game.asyncDraw([_status.currentPhase,player],player.hujia);
-            }
-        },
+		async content(event,trigger,player){
+			const current = _status.currentPhase;
+			const num = player.hujia;
+			if (!current) return;
+			await current.changeHujia(1,"gain",5);
+			if (num > 0) {
+				if (current === player) await player.draw(num);
+				else await game.asyncDraw([current, player], num);
+			}
+		},
 	},
 	hengxinmrfz: {
 		audio: ["完成高难行动", "编入队伍"],
@@ -94,29 +97,22 @@ skill({
 					return _status.currentPhase !== player && Array.isArray(player.storage.hengxinmrfz);
 				},
                 async content(event, trigger, player) {
-                    const records = player.storage.hengxinmrfz as Card[];
-
-                    const discards = player.getCards("h",card=>{
-                        return records.filter(CARD=>CARD.cardid === card.cardid).length<=0;
-                    });
-
-                    records.removeArray(player.getCards("h",card=>discards.includes(card)));
-
-                    await player.loseToDiscardpile({cards:discards});
-                    if(records.length<1) return;
-
-                    const candidate = [] as Card[];
-                    for(let record of records){
-                        const card = get.cardPile(cardx=>record === cardx,"field");
-                        if(card) candidate.push(card);
-                    }
-
-                    if(candidate.length>0){
-                        player.gain({
-                            cards:candidate,
-                            animate:"gain2"
-                        });
-                    }
+				const records = [...(player.storage.hengxinmrfz as Card[])];
+				const discards = player.getCards("h").filter(card => !records.includes(card));
+				await player.loseToDiscardpile({ cards: discards });
+				const remain = player.getCards("h");
+				const candidate: Card[] = [];
+				for (const record of records) {
+					if (remain.includes(record)) continue;
+					const owner = get.owner(record);
+					if (owner && owner !== player) continue;
+					const pos = get.position(record, true);
+					if (owner === player && (pos === "e" || pos === "j")) candidate.push(record);
+					else if (!owner && (record.parentNode === ui.cardPile || record.parentNode === ui.discardPile)) candidate.push(record);
+				}
+				if (candidate.length > 0) {
+					await player.gain({ cards: candidate, animate: "gain2" });
+				}
                 },
 			},
 		},

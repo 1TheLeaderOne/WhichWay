@@ -104,7 +104,11 @@ skill({
 			delete player.storage[`jibaomrfz_hujia`];
 		},
 		async content(event, trigger, player) {
-			const cards = trigger.cards;
+			const cards = trigger.cards.filter(card => get.position(card, true) === "d");
+			if (!cards.length) return;
+			// 真正将牌从弃牌堆移入特殊区，避免同一张牌同时留在弃牌堆与充能球区
+			_status.discarded?.removeArray?.(cards);
+			await game.cardsGotoSpecial(cards, false);
 			(player.storage.jibaomrfz as Card[]).addArray(cards);
 
 			const orbs = player.storage.jibaomrfz as Card[];

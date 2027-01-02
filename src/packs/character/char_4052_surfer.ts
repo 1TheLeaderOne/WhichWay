@@ -62,7 +62,11 @@ skill({
 					}
 				}
 				if (cards.length > 2) cards = cards.slice(0, 2);
-				cards1 = cards.length > 0 ? cards : player.getCards("h").randomGet();
+				if (cards.length > 0) cards1 = cards;
+				else {
+					const card = player.getCards("h").filter(card => player.canRecast(card)).randomGet();
+					cards1 = card ? [card] : [];
+				}
 			} else {
 				cards1 = event.cards;
 			}
@@ -84,17 +88,10 @@ skill({
 				.set("target", player)
 				.forResult();
 			if (!cards2) return;
-			let bool = true;
-			outerLoop: for (let i = 0; i < cards1.length; i++) {
-				for (let j = 0; j < cards2.length; j++) {
-					if (get.suit(cards1[i]) === get.suit(cards2[j])) {
-						bool = false;
-						break outerLoop;
-					}
-				}
-			}
-			player.recast(cards1);
-			target.recast(cards2);
+			const suits = [...cards1, ...cards2].map(card => get.suit(card));
+			const bool = new Set(suits).size === suits.length;
+			await player.recast(cards1);
+			await target.recast(cards2);
 			let num = cards2.length;
 			if (bool) {
 				if (num < 1) return;

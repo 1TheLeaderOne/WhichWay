@@ -63,7 +63,7 @@ skill({
 
             if(game.hasPlayer(char=>char.getDamagedHp()>0 && char!==player)){
                 const { targets:[target] = [] } = await player.chooseTarget()
-                .set("prompt",`【游医】:你可以令一名其他角色回复一点体力、模一张牌且使用一张牌`)
+                .set("prompt",`【游医】:你可以令一名其他角色回复一点体力`)
                 .set("filterTarget",(card,player,target:Player)=>player!==target&&target.getDamagedHp()>0)
                 .set("ai",(target:Player)=>{
                     const player = get.player();

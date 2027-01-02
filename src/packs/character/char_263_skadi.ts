@@ -117,14 +117,20 @@ skill({
 						number: card.number,
 					},
 				 */
-			if (player.hasUseTarget(card, false)){
-				await player.chooseUseTarget({
-					card:get.autoViewAs({name:card.name ,suit:card.suit , number:card.number}),
-					addCount:false,
-					nodistance:true
-				});
-				await player.draw();
+			let used = false;
+			if (player.hasUseTarget(card, false)) {
+				const result = await player
+					.chooseUseTarget({
+						card: get.autoViewAs({ name: card.name, suit: card.suit, number: card.number }),
+						forced: true,
+						addCount: false,
+						nodistance: true,
+					})
+					.forResult();
+				used = !!result?.bool;
 			}
+			if (!used) return;
+			await player.draw();
 			player.when("phaseJieshuBegin").then(async (event, trigger, player) => {
 				const filter = lib.skill.jingliemrfz.filter!;
 				if (player.hasSkill("jingliemrfz_ban") || !filter(event, player)) return;
@@ -218,7 +224,8 @@ skill({
 			return "你可以对" + get.translation(event.player) + "使用一张杀";
 		},
 		async content(event, trigger, player) {
-			await player
+			const beforeDamage = player.getHistory("sourceDamage").length;
+			const result = await player
 				.chooseToUse({
 					filterCard(card, player, event) {
 						if (get.name(card) != "sha") return false;
@@ -230,34 +237,32 @@ skill({
 				.set("targetRequired", true)
 				.set("complexSelect", true)
 				.set("shulangmrfz_card", true)
+				.set("addCount", false)
 				.set("filterTarget", function (card, player, target) {
 					if (target != _status.event.sourcex && !ui.selected.targets.includes(_status.event.sourcex)) return false;
 					return player.canUse({ name: "sha" }, target, false);
 				})
 				.set("sourcex", trigger.player)
 				.forResult();
-			if (
-				player.hasHistory("useCard", evt => {
-					return (
-						evt &&
-						evt.card &&
-						evt.name == "useCard" &&
-						player.hasHistory("sourceDamage", evtx => {
-							return evt.card == evtx.card;
-						})
-					);
-				})
-			) {
+			const usedCard = result?.card || result?.used;
+			const damaged =
+				!!usedCard &&
+				player
+					.getHistory("sourceDamage")
+					.slice(beforeDamage)
+					.some(evtx => evtx.card === usedCard || evtx.cards?.includes(usedCard));
+			if (damaged) {
 				trigger.getParent()!.excluded.addArray(trigger.targets);
 				if (trigger.player.countGainableCards(player, "he"))
-					player
+					await player
 						.gainPlayerCard({
 							position: "he",
 							target: trigger.player,
 							forced: true,
 						})
 						.set("complexSelect", false)
-						.set("ai", lib.card.shunshou.ai.button);
+						.set("ai", lib.card.shunshou.ai.button)
+						.forResult();
 			}
 		},
 		group: ["shulangmrfz_need","shulangmrfz_round","shulangmrfz_clear"],
@@ -296,7 +301,13 @@ skill({
 			need: {
 				trigger: { player: "useCardToPlayered" },
 				filter(event, player) {
-					return event.getParent(3)!.name == "shulangmrfz" && event.card && event.card.name == "sha";
+					if (!event.card || event.card.name != "sha") return false;
+					let evt: any = event;
+					for (let i = 0; i < 8 && evt; i++) {
+						if (evt.shulangmrfz_card) return true;
+						evt = typeof evt.getParent == "function" ? evt.getParent() : null;
+					}
+					return false;
 				},
 				silent: true,
 				async content(event, trigger, player) {

@@ -1,6 +1,7 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
 import { whichWayUtil } from "../../utill.js";
+import { whichWayTips } from "../../tips/index.ts";
 
 const NAME = "char_4218_aigis";
 
@@ -166,7 +167,6 @@ skill({
 			player: "useCardBegin",
 		},
 		filter(event, player, name, target) {
-			console.log(event);
 			return (event.getParent(2) || {}).name !== "kailaimrfz" && !event.triggered_kailaimrfz;
 		},
 		async content(event, trigger, player) {
@@ -210,19 +210,23 @@ skill({
 
 			//判断有无合法目标
 			const { name, suit, nature, storage, number } = cardx;
+			let usedCardx = false;
 			if (player.hasUseTarget({ name, suit, nature, storage, number })) {
-				await player.chooseUseTarget({
-					card: get.autoViewAs({ name, suit, nature, storage, number }, cardsx),
-					forced: true,
-					cards: [cardx],
-				});
+				const result = await player
+					.chooseUseTarget({
+						card: get.autoViewAs({ name, suit, nature, storage, number }, cardsx),
+						forced: true,
+						cards: [cardx],
+					})
+					.forResult();
+				usedCardx = !!result?.bool;
 			} else {
 				game.log(player, "使用的", `#y${get.translation(cardx)}`, "无合法目标");
 				await player.discard({ cards: cardsx });
 			}
 
-			//花色不同则取消用牌并将牌丢到弃牌堆
-			if (get.suit(card) !== get.suit(cardx)) {
+			//花色不同且已使用弃置的牌，则改为使用并取消原牌（原牌丢到弃牌堆）
+			if (usedCardx && get.suit(card) !== get.suit(cardx)) {
 				game.log(player, "使用", `#y${get.translation(cardx)}`, "代替了", `#y${get.translation(card)}`, "使用");
 				await player.discard({ cards });
 				trigger.cancel();

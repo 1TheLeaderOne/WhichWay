@@ -91,13 +91,20 @@ skill({
 					player: ["drawBegin", "gainBegin"],
 				},
 				filter(event, player) {
-					const cards = event.name === "draw" ? event.result : event.cards;
 					const nums = lib.skill.xinxiangmrfz.getLim(player);
+					if (event.name === "draw") return player.countCards("h") + event.num > nums;
+					const cards = event.cards || [];
 					return player.countCards("h") + cards.length > nums;
 				},
 				async content(event, trigger, player) {
-					const cards = trigger.name === "draw" ? trigger.result : trigger.cards;
 					const nums = lib.skill.xinxiangmrfz.getLim(player);
+					if (trigger.name === "draw") {
+						const count = Math.max(nums - player.countCards("h"), 0);
+						if (count <= 0) trigger.cancel();
+						else trigger.num = Math.min(trigger.num, count);
+						return;
+					}
+					const cards = trigger.cards || [];
 					if (player.countCards("h") >= nums) {
 						trigger.cancel();
 					} else {
@@ -111,7 +118,7 @@ skill({
 							.forResult();
 						trigger.cancel();
 						if (!gaincards) return;
-						player.gain({ cards: gaincards, animate: event.name === "draw" ? "draw2" : "gain2" });
+					await player.gain({ cards: gaincards, animate: "gain2" });
 					}
 				},
 			},

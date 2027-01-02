@@ -114,7 +114,8 @@ skill({
 		usable: 1,
 		trigger: { source: "damageEnd" },
 		filter: function (event, player) {
-			if (event.getParent("phaseUse") && event.getParent("phaseUse")!.player != player) return false;
+			const evt = event.getParent("phaseUse");
+			if (!evt || evt.player != player) return false;
 			if (event.player == player) return false;
 			if (!event.player.isAlive()) return false;
 			if (event.nature) return true;

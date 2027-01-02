@@ -68,28 +68,28 @@ skill({
 		},
 		derivation: ["duwu"],
 		filter(event, player) {
-			return event.player !== player && event.player.countCards("he") > 0;
+			return event.player !== player && event.player.countCards("h") > 0;
 		},
 		prompt(event, player) {
 			return `【海漩】:是否令${get.translation(event.player)}对你发动一次【黩武】？`;
 		},
 		check(event, player) {
-			return get.attitude2(event.player) < 0 && player.hp > 2 && event.player.countCards("he") > 1;
+			return get.attitude2(event.player) < 0 && player.hp > 2 && event.player.countCards("h") > 1;
 		},
 		async content(event, trigger, player) {
 			const target = trigger.player;
 			const { cards } = await target
 				.chooseToDiscard({
 					forced: true,
-					position: "he",
+					position: "h",
 				})
 				.set("prompt", `弃置${player.hp}张牌`)
 				.set("prompt2", get.skillInfoTranslation("duwu"))
-				.set("selectCard", Math.min(player.hp, target.countCards("he")))
+				.set("selectCard", Math.min(player.hp, target.countCards("h")))
 				.set("ai", card => -get.value(card))
 				.forResult();
 			if (!cards) return;
-			const next = game.createEvent("haixuanmrfz_duwu");
+			const next = game.createEvent("duwu");
 			next.target = player;
 			next.player = target;
 			next.setContent(lib.skill.duwu.content);

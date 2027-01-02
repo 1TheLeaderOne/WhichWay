@@ -231,13 +231,13 @@ skill({
 			give: {
 				trigger: { player: "phaseUseEnd" },
 				filter: function (event, player) {
-					return player.hujia > 0;
+					return player.hujia > 0 && game.countPlayer(current => current !== player && current.hujia < 1) >= 2;
 				},
 				direct: true,
 				async content(event, trigger, player) {
 					const result = await player
 						.chooseTarget({
-							selectTarget: [1, player.hujia + 1],
+							selectTarget: [2, player.hujia + 1],
 							prompt: "【卫护】：你可以失去至少一点护甲，然后令等量+1名没有护甲的其他角色获得一点护甲",
 							filterTarget: function (card, player, target) {
 								return target != player && target.hujia < 1;
@@ -246,10 +246,11 @@ skill({
 						.set("ai", target => get.attitude(player, target) > 2)
 						.forResult();
 
-					if (result.targets) {
+					const targets = result.targets;
+					if (result.bool && targets && targets.length >= 2) {
 						player.logSkill("weihumrfz");
-						player.changeHujia(Math.min(-1, -result.targets.length + 1));
-						for (let i of result.targets) {
+						player.changeHujia(Math.min(-1, -targets.length + 1));
+						for (let i of targets) {
 							i.changeHujia();
 							player.line(i);
 						}

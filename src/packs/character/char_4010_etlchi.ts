@@ -154,16 +154,7 @@ skill({
 						player.draw(2);
 					})
 					.then(async (event, trigger, player) => {
-						// let cards = player.getCards("h")
-						// 	.filter(card=>card.storage&&typeof card.storage.beinuomrfz === "number")
-						// 	.sort((a,b)=>{
-						// 		return a.storage.beinuomrfz - b.storage.beinuomrfz;
-						// 	});
-						// let last = cards[cards.length-1].storage.beinuomrfz;
-						// let earliest = cards[0].storage.beinuomrfz;
-						// cards[0].storage.beinuomrfz = last;
-						// cards[cards.length-1].storage.beinuomrfz = earliest;
-						player
+						const result = await player
 							.chooseCard({
 								prompt: "你可以将一张手牌视为你最先获得的牌",
 							})
@@ -176,16 +167,13 @@ skill({
 								if (["sha", "tao"].includes(earliest.name)) return -1;
 								if (["sha", "tao"].includes(card.name)) return 10 + player.hp < 3 ? get.value(card) : 0;
 								return get.value(earliest) >= get.value(card) ? -1 : get.value(card);
-							});
-					})
-					.then(async (event, trigger, player) => {
-						let result = event._result;
-						if (result.cards) {
-							result.cards[0].storage.beinuomrfz = lib.skill.beinuomrfz.getCard(true).storage.beinuomrfz - 1;
+							})
+							.forResult();
+						const chosen = result?.cards?.[0];
+						if (chosen?.storage && typeof chosen.storage.beinuomrfz === "number") {
+							chosen.storage.beinuomrfz = lib.skill.beinuomrfz.getCard(true).storage.beinuomrfz - 1;
 						}
-					})
-					.then(async (event, trigger, player) => {
-						lib.skill.beinuomrfz.subSkill.tip.content(event, trigger, player);
+						await lib.skill.beinuomrfz.subSkill.tip.content(event, trigger, player);
 					});
 			}
 		},

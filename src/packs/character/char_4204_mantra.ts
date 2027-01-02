@@ -40,6 +40,7 @@ skill({
 			subSkill: {
 				addTrigger: {
 					silent: true,
+					forced: true,
 					charlotte: true,
 					trigger: {
 						global: "phaseBefore",
@@ -88,7 +89,7 @@ skill({
 			async cost(event, trigger, player) {
 				let target = trigger.player;
 				event.result = await player
-					.choosePlayerCard({ target })
+					.choosePlayerCard({ target, position: "h" })
 					.set("prompt", get.prompt("lianganmrfz"))
 					.set("prompt2", `你可以连接${get.translation(target)}的一张手牌`)
 					.set("ai", button => get.value(button.link))
@@ -171,7 +172,7 @@ skill({
 			enable: "phaseUse",
 			filter(event, player) {
 				//@ts-ignore
-				return game.hasPlayer(char => char.countCards("h") > 0) && player.hasUseTarget("shunshou", true);
+				return game.hasPlayer(char => char.countCards("h") > 0) && player.hasUseTarget("shunshou", false);
 			},
 			usable: 1,
 			filterTarget(card, player, target) {
@@ -182,9 +183,8 @@ skill({
 					targets: [target],
 				} = event;
 				const { cards } = await player
-					.choosePlayerCard({ target, forced: true })
+					.choosePlayerCard({ target, forced: true, position: "h" })
 					.set("prompt", `请以弃置的方式将${get.translation(target)}的一张手牌当【顺手牵羊】使用`)
-					.set("nodistance", true)
 					.set("ai", button => {
 						let card = button.link;
 						let val = get.value(card);
@@ -192,7 +192,10 @@ skill({
 						return val;
 					})
 					.forResult();
-				player.chooseUseTarget({ card: { name: "shunshou" }, cards }).set("forced", true).set("qinyinmrfz", true);
+				await player
+					.chooseUseTarget({ card: { name: "shunshou" }, cards, targets: [target], nodistance: true })
+					.set("forced", true)
+					.set("qinyinmrfz", true);
 			},
 			ai: {
 				result: {

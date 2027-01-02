@@ -31,6 +31,7 @@ skill({
 		audio: ["作战中4", "部署2"],
 		trigger: { global: "useCardAfter" },
 		filter(event, player, name, target) {
+			if (!event.player || event.player == player) return false;
 			const damaged = player.hasHistory("damage", evt => evt.card && evt.getParent(2) == event);
 			const num = Math.min(player.getHandcardLimit(), 5);
 			if (event.card && event.cards && get.is.damageCard(event.card) && event.targets?.includes(player)) {
@@ -107,7 +108,7 @@ skill({
 		onremove: true,
 		check: () => true,
 		async content(event, trigger, player) {
-			const cards = lib.inpile.map(name => get.autoViewAs({ name, suit: "none" })).filter(i => ["trick", "basic"].includes(get.type2(i)));
+			const cards = lib.inpile.map(name => get.autoViewAs({ name, suit: "none" })).filter(i => ["trick", "basic"].includes(get.type(i)));
 			const result = await player
 				.chooseFakeCard({
 					tagName: "待声明",

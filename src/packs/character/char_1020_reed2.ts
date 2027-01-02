@@ -10,12 +10,7 @@ skill({
 		derivation: ["huoshaolianying"],
 		enable: "phaseUse",
 		filter(event, player) {
-			if (
-				Object.entries(player.getStat("skill"))
-					.filter(i => ["gongximrfz", "gongximrfz_dying"].includes(i[0]))
-					.reduce((n, arr) => n + arr[1], 0) > 0
-			)
-				return false;
+			if (player.countSkill("gongximrfz") + player.countSkill("gongximrfz_dying") > 0) return false;
 			return player.countCards("he", card => get.tag(card, "damage")) > 0 && player.hasUseTarget("huoshaolianying");
 		},
 		filterCard(card) {
@@ -104,16 +99,12 @@ skill({
 		subSkill: {
 			dying: {
 				audio: "gongximrfz",
+				usable: 1,
 				trigger: {
 					global: "dying",
 				},
 				filter(event, player) {
-					if (
-						Object.entries(player.getStat("skill"))
-							.filter(i => ["gongximrfz", "gongximrfz_dying"].includes(i[0]))
-							.reduce((n, arr) => n + arr[1], 0) > 0
-					)
-						return false;
+					if (player.countSkill("gongximrfz") + player.countSkill("gongximrfz_dying") > 0) return false;
 					return lib.skill.gongximrfz.filter!.apply(this, arguments);
 				},
 				async cost(event, trigger, player) {

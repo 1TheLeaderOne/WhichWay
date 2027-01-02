@@ -13,8 +13,8 @@ skill({
 		},
 		async content(event, trigger, player) {
 			let list: string[] = [];
-			if (player.getCards("h", { color: "red" }).length) list.push("red");
-			if (player.getCards("h", { color: "black" }).length) list.push("black");
+			if (player.getCards("h", card => get.color(card) == "red" && player.canRecast(card)).length) list.push("red");
+			if (player.getCards("h", card => get.color(card) == "black" && player.canRecast(card)).length) list.push("black");
 			list.push("cancel2");
 			const { control } = await player
 				.chooseControl({
@@ -41,7 +41,10 @@ skill({
 				return;
 			}
 			let cards = player.getCards("h").filter(i => get.color(i) == control && player.canRecast(i));
-			if (!cards) return;
+			if (cards.length === 0) {
+				delete player.getStat("skill")["zhuofengmrfz"];
+				return;
+			}
 			player.recast(cards);
 			if (cards.length >= 2) player.draw();
 			if (player.getStat("card")["sha"]) {
@@ -73,7 +76,9 @@ skill({
 				storage = player.storage.qianggongmrfz;
 			if (event.parent!.name == "_lianhuan" || event.parent!.name == "_lianhuan2") return false;
 			if (mark && mark > 1) return false;
-			return event.card && event.card.name == "sha" && (!storage || event.card == storage);
+			if (!event.card || event.card.name != "sha") return false;
+			if (event.name == "damageEnd") return !!storage && event.card == storage;
+			return !storage;
 		},
 		forced: true,
 		async content(event, trigger, player) {

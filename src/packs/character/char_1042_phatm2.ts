@@ -20,28 +20,30 @@ skill({
 		async content(event, trigger, player) {
 			let target = trigger.player;
 			const result = await target.draw(4).forResult();
-			if (!result) return;
+			if (!result || !result.cards || !result.cards.length) return;
+			const drawnCards = result.cards.slice();
 			game.broadcastAll(
 				(target, cards) => {
 					target.storage.xinyunmrfz = true;
 					target.storage.xinyunmrfz_ban = true;
-					target.storage.xinyunmrfz_cards = result.cards;
+					target.storage.xinyunmrfz_cards = cards;
 				},
 				//@ts-ignore
 				target,
-				result
+				drawnCards
 			);
-			target
+			const listener = target
 				.when({
 					source: "damageEnd",
 					player: "dyingAfter",
 				})
 				.filter((event, player) => {
 					if (event.name !== "damage") return true;
+					const cards = player.storage.xinyunmrfz_cards || [];
 					return player.hasHistory("sourceDamage", evt => {
 						if (evt.player && evt.player === player) return false;
 						//@ts-ignore
-						return evt.cards && evt.cards.some(card => result.cards.includes(card));
+						return evt.cards && evt.cards.some(card => cards.includes(card));
 					});
 				})
 				.then(async (event, trigger, player) => {
@@ -51,10 +53,10 @@ skill({
 						//@ts-ignore
 					}, player);
 				});
-			while (true) {
-				let cards = target.getCards("h", card => {
-					//@ts-ignore
-					if (!result.cards.includes(card)) return false;
+				while (true) {
+					let cards = target.getCards("h", card => {
+						//@ts-ignore
+						if (!target.storage.xinyunmrfz_cards?.includes(card)) return false;
 					return target.hasUseTarget(card);
 				});
 				if (cards.length < 1) break;
@@ -72,12 +74,15 @@ skill({
 			}
 			if (target.storage.xinyunmrfz) {
 				await target.loseHp();
-			} else player.recoverTo(1);
-			game.broadcastAll(target => {
+			} else await target.recoverTo(1);
+			game.broadcastAll((target, skill) => {
 				delete target.storage.xinyunmrfz_ban;
 				delete target.storage.xinyunmrfz_cards;
+				delete target.storage.xinyunmrfz;
+				target.removeSkill(skill);
+				delete lib.skill[skill];
 				//@ts-ignore
-			}, target);
+			}, target, listener.skill);
 		},
 		ai: {
 			threaten: 2,

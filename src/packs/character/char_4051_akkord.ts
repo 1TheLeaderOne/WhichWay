@@ -46,7 +46,7 @@ skill({
 			let suit = lib.skill.lvmaimrfz.transfer(player);
 			let suitcount = lib.suit.map(s => player.countCards("h", { suit: s }));
 			let max = Math.max(...suitcount);
-			if (player.countCards("h", { suit: suit }) === max) {
+			if (max > 0 && player.countCards("h", { suit: suit }) === max) {
 				await player.draw();
 				player.changeZhuanhuanji("lvmaimrfz");
 				player.addTip("lvmaimrfz_tip", `律脉 ${get.translation(lib.skill.lvmaimrfz.transfer(player))}`);

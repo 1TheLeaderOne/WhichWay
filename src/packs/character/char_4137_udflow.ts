@@ -76,7 +76,7 @@ skill({
 		},
 		async content(event, trigger, player) {
 			await player.addJudge({ name: "binglinchengxia" }, [_status.pileTop]);
-			player.draw(player.hp);
+			await player.draw(Math.min(player.hp, 5));
 			player.loseHp();
 		},
 	},

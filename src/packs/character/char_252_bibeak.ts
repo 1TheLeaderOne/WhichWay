@@ -55,7 +55,9 @@ skill({
 		filter(event, player) {
 			if (!isDamageCardEvent(event)) return false;
 			if (!event.isFirstTarget) return false;
-			return game.hasPlayer(current => current !== player && current.countCards("h") <= getYirenMax(player, event));
+			const max = getYirenMax(player, event);
+			if (max < 1) return false;
+			return game.hasPlayer(current => current !== player && current.countCards("h") <= max);
 		},
 		async cost(event, trigger, player) {
 			const max = getYirenMax(player, trigger);
@@ -67,19 +69,19 @@ skill({
 						{
 							prompt: "选择减少【杀】的使用次数",
 							max,
-							min: 0,
+							min: 1,
 						},
 					],
 					processAI(event) {
 						const targets = game.filterPlayer(char => get.damageEffect(char, player, player) > 0 && char.countCards("h") <= max).slice();
 						if (targets.length < 1) return false;
 						const minCardNum = Math.min(...targets.map(t => t.countCards("h")));
-						if (player.hasUseTarget("sha") && player.countCards("h", "sha") > 0) return [minCardNum];
+						if (player.hasUseTarget("sha") && player.countCards("h", "sha") > 0) return [Math.max(1, minCardNum)];
 						return [max];
 					},
 					filterOk(event) {
 						const num = event.numbers[0];
-						return game.hasPlayer(char => char !== player && char.countCards("h") <= num);
+						return num >= 1 && game.hasPlayer(char => char !== player && char.countCards("h") <= num);
 					},
 				})
 				.forResult();
@@ -174,7 +176,7 @@ skill({
 		group: ["shehunmrfz_put", "shehunmrfz_sha"],
 		filter(event, player) {
 			// 有「魂」可放，且存在能对其使用【杀】的其他角色
-			return getHun(player).length > 0 && player.hasUseTarget("sha",undefined,true);
+			return getHun(player).length > 0 && player.hasUseTarget("sha", undefined, false);
 		},
 		onremove(player, type) {
 			const cards = getHun(player);
@@ -215,8 +217,7 @@ skill({
 			await player.chooseUseTarget({
 				card: get.autoViewAs({ name: "sha", isCard: true }),
 				forced: true,
-				filterTarget: (card, player, target) => target !== player,
-				addCount:false,
+				addCount: false,
 			});
 		},
 		ai: {
@@ -325,7 +326,7 @@ translate({
 	yirenmrfz: "异刃",
 	yirenmrfz_info: "当你使用的伤害牌指定目标后，你可以令你本回合使用【杀】的次数上限减少N（至多为你本回合剩余可使用【杀】的次数，N至多为5），然后对一名手牌数不大于N的其他角色造成1点伤害。",
 	shehunmrfz: "摄魂",
-	shehunmrfz_info: "①[准备阶段/当你对一名其他角色造成伤害后]，你可以将[一名其他角色/其]一张牌置于你的武将牌上，称为“魂”。你的【杀】使用次数上限+X（X为“魂”的数量）。<br>②出牌阶段限一次，你可以将一张“魂”置于牌堆顶，视为对一名其他角色使用【杀】。",
+	shehunmrfz_info: "①[准备阶段/当你对一名其他角色造成伤害后]，你可以将[一名其他角色/其]一张牌置于你的武将牌上，称为“魂”。你的【杀】使用次数上限+X（X为“魂”的数量）。<br>②出牌阶段限一次，你可以将一张“魂”置于牌堆顶，视为对一名其他角色使用【杀】（不计入使用次数）。",
 });
 
 characterIntro("char_252_bibeak", "柏喙，雷神工业装备设计师之女，遭遇工厂工人暴动而不幸感染矿石病。</br>现作为医疗救助对象加入罗德岛，依照本人的意愿，允许调入作战部门，她的剑术如同她纺线一般优雅而有韵律。");

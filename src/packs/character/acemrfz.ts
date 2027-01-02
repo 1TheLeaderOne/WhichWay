@@ -119,7 +119,7 @@ skill({
 		trigger: { player: "useCardToPlayered" },
 		filter: function (event, player) {
 			// @ts-ignore
-			if (event.getParent().name != "useCard" || player != _status.currentPhase) return false;
+			if (event.getParent().name != "useCard" || !player.isPhaseUsing()) return false;
 			return event.card.name == "sha" && event.target.countDiscardableCards(player, "he") > 0;
 		},
 		preHidden: true,
@@ -144,7 +144,7 @@ skill({
 				} else {
 					player.draw(2);
 					player.addTempSkill("guanyongmrfz2");
-					if (player.countMark("guanyongmrfz2") < 2 || player.storage.sizhanmrfz) {
+					if (player.countMark("guanyongmrfz2") < 2 || player.hasSkill("sizhanmrfz3")) {
 						player.addMark("guanyongmrfz2", 1, false);
 					}
 				}
@@ -180,9 +180,9 @@ skill({
 translate({
 	acemrfz: "Ace",
 	sizhanmrfz: "死战",
-	sizhanmrfz_info: "限定技，锁定技，当你死亡时，你于主公回合结束时复活且插入一个回合且此回合你获得如下效果：①你的伤害基数改为2；②摸牌阶段，你额外摸X张牌；③你的基本牌均视为【杀】且使用杀无距离限制;④回合结束，你立刻死亡。（X=当前轮次数，X至多为5）",
+	sizhanmrfz_info: "限定技，锁定技，当你死亡时，你于主公回合结束时复活且插入一个回合且此回合你获得如下效果：①你造成的伤害+1；②摸牌阶段，你额外摸X张牌；③你的基本牌均视为【杀】且使用杀无距离限制;④回合结束，你立刻死亡。（X=当前轮次数，X至多为5）",
 	guanyongmrfz: "冠勇",
-	guanyongmrfz_info: "出牌阶段，当你使用的【杀】指定目标时，你弃置其一张牌，若此牌为基本牌，则此【杀】不可被【闪】响应，否则，你摸两张牌，然后本回合使用杀的次数+1（若不处于因【死战】而获得的回合，则至多+2）。",
+	guanyongmrfz_info: "出牌阶段，当你使用的【杀】指定目标时，你可以弃置其一张牌，若此牌为基本牌，则此【杀】不可被【闪】响应，否则，你摸两张牌，然后本回合使用杀的次数+1（若不处于因【死战】而获得的回合，则至多+2）。",
 });
 
 characterTitle("acemrfz", "<font color='red'>巴别塔之盾</font>");

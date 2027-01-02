@@ -61,7 +61,7 @@ skill({
 		},
 		filter(event, player, name, target) {
 			const history = getLastHistory(player);
-			return history !== null && history.length > 0 && history[0].card && player.hasUseTarget(history[0].card, false , false);
+			return history !== null && history.length > 0 && history[0].card && player.hasUseTarget(history[0].card, undefined, false);
 		},
 		prompt2(event, player) {
 			const { name, nature, suit, number } = getLastHistory(player)![0].card;
@@ -82,7 +82,7 @@ skill({
 				},
 				filter(event, player) {
 					const history = getLastHistory(player);
-					return history !== null && history.length > 0 && history[history.length - 1].card && player.hasUseTarget(history[history.length - 1].card, false , false);
+					return history !== null && history.length > 0 && history[history.length - 1].card && player.hasUseTarget(history[history.length - 1].card, undefined, false);
 				},
 				prompt2(event, player) {
                     const history = getLastHistory(player)!;
@@ -121,8 +121,8 @@ skill({
 		zhuanhuanji(player, skill) {
 			player.storage.lushimrfz.index ??= 0;
 			const index = player.getStorage("lushimrfz").index;
-			if(index < 2) player.storage.lushimrfz.index++;
-			else player.storage.lushimrfz.index = 0; 
+				if(index < 3) player.storage.lushimrfz.index++;
+				else player.storage.lushimrfz.index = 0;
 		},
 		init(player, skill) {
 			player.storage[skill] = {

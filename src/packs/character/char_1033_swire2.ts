@@ -110,12 +110,12 @@ skill({
 								if (att > 0 && players[i].hp > 2) lose = lose - 0.5;
 								if (att > 0 && players[i].hp < 2) lose--;
 								//@ts-ignore
-								if (att > 2 && players[i] == 1) lose -= 3;
+								if (att > 2 && players[i].hp == 1) lose -= 3;
 							}
 							if (lose > 0) return choose == "wanjian" ? 1 : -1;
 							if (
 								player.countCards("h", function (card) {
-									return (card.name = "sha");
+									return card.name == "sha";
 								}) >= player.getCardUsable("sha") ||
 								player.getCardUsable("sha") == 0
 							)
@@ -133,7 +133,7 @@ skill({
 							}
 							if (
 								player.countCards("h", function (card) {
-									return (card.name = "sha");
+									return card.name == "sha";
 								}) >= player.getCardUsable("sha") ||
 								player.getCardUsable("sha") == 0
 							)
@@ -150,7 +150,7 @@ skill({
 							}
 							if (
 								player.countCards("h", function (card) {
-									return (card.name = "sha");
+									return card.name == "sha";
 								}) >= player.getCardUsable("sha") ||
 								player.getCardUsable("sha") == 0
 							)
@@ -267,6 +267,7 @@ skill({
 				num = num + cards[i].number;
 			}
 			player.showCards(cards, get.translation(player) + "发动了【免灾】</br>点数之和为：" + num);
+			await game.cardsDiscard(cards);
 			if (num <= player.countMark("mianzaimrfz")) {
 				player.recoverTo(3);
 				//@ts-ignore
@@ -280,12 +281,9 @@ skill({
 				silent: true,
 				charlotte: true,
 				trigger: { player: "useCard" },
-				filter: function (event, player) {
-					return event.cards && event.cards.length == 1;
-				},
 				async content(event, trigger, player) {
-					const num = trigger.card.number;
-					player.addMark("mianzaimrfz", num, false);
+					const num = get.number(trigger.card, player);
+					if (typeof num === "number") player.addMark("mianzaimrfz", num, false);
 				},
 			},
 		},

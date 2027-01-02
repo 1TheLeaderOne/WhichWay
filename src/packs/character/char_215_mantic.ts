@@ -38,18 +38,20 @@ skill({
 				}
 				player.logSkill("qianzongmrfz");
 			} else {
+				const current = _status.currentPhase;
+				if (!current || current == player || !current.isIn()) return;
 				const { targets } = await player
 					.chooseTarget()
-					.set("prompt", "【潜踪】:你可以对一名其他角色造成一点伤害")
-					.set("filterTarget", lib.filter.notMe)
+					.set("prompt", "【潜踪】:你可以对当前回合角色造成一点伤害")
+					.set("filterTarget", (card, player, target) => target === current)
 					.set("ai", function (target) {
 						let player = _status.event.player;
 						return get.attitude(target, player) < 0;
 					})
 					.forResult();
-				if (!targets) return;
+				if (!targets || !targets.length) return;
 				player.logSkill("qianzongmrfz", targets[0]);
-				targets[0].damage();
+				await targets[0].damage();
 			}
 		},
 		group: "qianzongmrfz_rehidden",
@@ -81,7 +83,7 @@ skill({
 		audio: ["作战中1","作战中3"],
 		trigger: { source: "damageSource" },
 		filter: function (event, player) {
-			return event.player.isIn() && event.player.countCards("he") > 0 && (player != _status.currentPhase || (event.card && event.card.name == "sha"));
+			return event.player !== player && event.player.isIn() && event.player.countCards("he") > 0 && (player != _status.currentPhase || (event.card && event.card.name == "sha"));
 		},
 		async content(trigger, event, player) {
 			let target = event.player;

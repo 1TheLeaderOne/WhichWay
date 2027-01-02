@@ -35,7 +35,15 @@ skill({
 				.set("card", trigger.card)
 				.forResult();
 			if (!result.control) return;
-			trigger.card.subtypes = [result.control];
+			// 仅本次装备事件临时指定栏位：不改写牌实体共享属性，装备事件结算后恢复
+			const card: any = trigger.card;
+			const hadOwnSubtypes = Object.prototype.hasOwnProperty.call(card, "subtypes");
+			const oldSubtypes = card.subtypes;
+			card.subtypes = [result.control];
+			trigger.insertAfter(() => {
+				if (hadOwnSubtypes) card.subtypes = oldSubtypes;
+				else delete card.subtypes;
+			}, {});
 		},
 	},
 	mingjiangmrfz: {

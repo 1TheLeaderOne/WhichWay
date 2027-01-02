@@ -44,6 +44,9 @@ skill({
 					cardEnabled: function (card, player) {
 						if (get.tag(card, "damage") > 0 && player.isPhaseUsing()) return false;
 					},
+					cardRespondable: function (card, player) {
+						if (get.tag(card, "damage") > 0 && player.isPhaseUsing()) return false;
+					},
 				},
 			},
 		},

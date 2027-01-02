@@ -132,6 +132,8 @@ skill({
 					player.logSkill("xijimrfz", target);
 					target.addSkill("xijimrfz_eff");
 					target.addMark("xijimrfz_eff", hej.length, false);
+					if (_status.currentPhase === target) target.storage.xijimrfz_eff_waitNext = true;
+					else delete target.storage.xijimrfz_eff_waitNext;
 				}
 			},
 			group: "xijimrfz_die",
@@ -166,8 +168,14 @@ skill({
 						},
 					},
 					trigger: { player: "phaseEnd" },
+					forced: true,
 					silent: true,
-					content: function () {
+					async content(event, trigger, player) {
+						// 获得时为当前回合角色本人的回合时，延后到其下一个回合结束再清除
+						if (player.storage.xijimrfz_eff_waitNext) {
+							delete player.storage.xijimrfz_eff_waitNext;
+							return;
+						}
 						// @ts-ignore
 						player.removeMark("xijimrfz_eff", player.countMark("xijimrfz_eff"), false);
 						// @ts-ignore

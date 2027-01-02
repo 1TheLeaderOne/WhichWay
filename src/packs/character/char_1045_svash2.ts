@@ -206,23 +206,17 @@ skill({
 				}
 
 				let currentCount = ui.cardPile.childNodes.length;
-				if (currentCount !== recordCount) {
-					recordCount = currentCount;
-
-					let pileCards = player.getCards("s", card => card.hasGaintag("muzhimrfz_pile"));
-
-					let bottoms = get.bottomCards(4, true);
-
-					//@ts-ignore
-					if (bottoms.every(card => pileCards.map(i => i._cardid).includes(card.cardid))) return;
-
-					boundCards.sync(player, {
-						tag: "muzhimrfz_pile",
-						sources: get.bottomCards(4, true),
-						props: { _destroy: true },
-						decorate: (_source, index) => [{ name: "prompt", data: { text: `第${index + 1}张` } }],
-					});
-				}
+				recordCount = currentCount;
+				let pileCards = player.getCards("s", card => card.hasGaintag("muzhimrfz_pile"));
+				let bottoms = get.bottomCards(4, true);
+				//@ts-ignore
+				if (bottoms.every(card => pileCards.map(i => i._cardid).includes(card.cardid)) && bottoms.length === pileCards.length) return;
+				boundCards.sync(player, {
+					tag: "muzhimrfz_pile",
+					sources: bottoms,
+					props: { _destroy: true },
+					decorate: (_source, index) => [{ name: "prompt", data: { text: `第${index + 1}张` } }],
+				});
 			});
 
 			observer.observe(ui.cardPile, {
@@ -239,10 +233,12 @@ skill({
 			boundCards.clear(player, "muzhimrfz_pile");
 
 			if (!player.playerid) return;
-
-			tmpSave[player.playerid]["observer_muzhimrfz"].disconnect();
-			tmpSave[player.playerid]["observer_muzhimrfz"].takeRecords();
-			tmpSave[player.playerid]["observer_muzhimrfz"] = null;
+			const store = tmpSave[player.playerid];
+			const observer = store?.["observer_muzhimrfz"];
+			if (!observer) return;
+			observer.disconnect();
+			observer.takeRecords();
+			store["observer_muzhimrfz"] = null;
 		},
 		trigger: {
 			player: ["useCardBefore", "respondBefore"],

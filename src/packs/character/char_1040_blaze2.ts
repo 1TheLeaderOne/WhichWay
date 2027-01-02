@@ -13,7 +13,6 @@ skill({
 		},
 		filter(event, player) {
 			if (event.name == "damage") {
-				if (event.parent && (event.parent.name == "_lianhuan" || event.parent.name == "_lianhuan2")) return false;
 				return event.hasNature("fire");
 			}
 			return player.hujia > 0;
@@ -61,7 +60,7 @@ skill({
 				},
 				lastDo: true,
 				filter: function (event, player) {
-					return event.card && event.player.isIn();
+					return event.player.isIn();
 				},
 				async content(event, trigger, player) {
 					trigger.noCharReset = true;
@@ -173,8 +172,8 @@ skill({
 							.set("filterOk",()=>ui.selected.targets.length === ui.selected.cards.length)
 							.set("showCards",showCards)
 							.forResult();
-						if (!(targets && cards)) return;
-						player.useCard({
+						if (!targets?.length || !cards?.length) return;
+						await player.useCard({
 							card: get.autoViewAs({
 								name: "wanjian",
 								nature: "fire",
@@ -184,16 +183,13 @@ skill({
 							addCount: true,
 						});
 					} else {
-						let cards = showCards,
-							targets = game.filterPlayer(i => get.attitude(player, i) < 0);
-						cards.forEach(card => {
-							if (get.value(card) >= 8) cards.remove(card);
-						});
+						let cards = showCards.slice().filter(card => get.value(card) < 8);
+						let targets = game.filterPlayer(i => i !== player && i.isIn() && get.attitude(player, i) < 0 && player.canUse("wanjian", i));
 						if (targets.length > cards.length) {
 							targets = targets.slice(0, cards.length);
 						}
-						if (!(targets && cards)) return;
-						player.useCard({
+						if (!targets.length || !cards.length) return;
+						await player.useCard({
 							card: get.autoViewAs({
 								name: "wanjian",
 								nature: "fire",

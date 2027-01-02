@@ -6,19 +6,23 @@ character("char_487_bobb", { pack: "epicSJZX", sex: "male", group: "gemrfz", hp:
 skill({
 	qingtingmrfz: {
 		audio: ["行动开始","选中干员1"],
-		trigger: { player: ["loseBegin", "loseAsyncBegin"] },
+		trigger: { player: ["loseBegin", "loseAsyncBegin"], target: "loseAsyncBegin" },
 		filter(event, player) {
 			let evt = event.getParent();
-			if (evt === undefined) return;
+			if (evt === undefined) return false;
 			if (event.name === "lose") {
 				return event.type === "gain" && event.cards.length >= 1 && evt.player !== player;
 			} else if (event.name === "loseAsync") {
-				return evt.name === "swapHandcards" && event.target != event.player && event.cards1.length >= 1;
+				if (evt.name !== "swapHandcards" || event.target == event.player) return false;
+				const cards = event.player === player ? event.cards1 : event.target === player ? event.cards2 : undefined;
+				return !!cards && cards.length >= 1;
 			}
 			return false;
 		},
 		async cost(event, trigger, player) {
 			let evt = trigger.getParent()!;
+			const other = trigger.name === "loseAsync" ? (trigger.player === player ? trigger.target : trigger.player) : trigger.target || evt.player;
+			const cards = trigger.name === "loseAsync" ? (trigger.player === player ? trigger.cards1 : trigger.cards2) : trigger.cards;
 			event.result = await player
 				.chooseBool()
 				.set("ai", () => {
@@ -27,7 +31,7 @@ skill({
 					return get.attitude2(event.target || evt.player) < 0;
 				})
 				.set("prompt", get.prompt("qingtingmrfz"))
-				.set("prompt2", `是否取消${get.translation(trigger.target || evt.player)}获得你的牌${get.translation(trigger.cards1 || trigger.cards)}？`)
+				.set("prompt2", `是否取消${get.translation(other)}获得你的牌${get.translation(cards)}？`)
 				.set("evt", evt)
 				.set("evt2", trigger)
 				.forResult();
@@ -36,9 +40,16 @@ skill({
 			if (trigger.name === "lose") trigger.cancel();
 			else {
 				let evt = trigger.getParent()!;
-				player.directgain(evt.cards1);
+				const cards = trigger.player === player ? trigger.cards1 : trigger.cards2;
+				player.directgain(cards);
 				player.$update();
-				evt.cards1 = [];
+				if (trigger.player === player) {
+					trigger.cards1 = [];
+					evt.cards1 = [];
+				} else {
+					trigger.cards2 = [];
+					evt.cards2 = [];
+				}
 			}
 		},
 	},
@@ -47,7 +58,7 @@ skill({
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget(card, player, target) {
-			return target != player && target.countCards("h") > 0;
+			return target != player && target.countCards("h") > 0 && player.countCards("h") > 0;
 		},
 		async content(event, trigger, player) {
 			let target = event.target;

@@ -11,7 +11,7 @@ skill({
 			return player.countCards("h", card => get.tag(card, "damage")) > 0;
 		},
 		prompt(event, player) {
-			return `【蛰势】:是否将手牌中所有带有伤害类标签的牌置入弃牌堆或牌堆顶并摸等量的牌？`;
+			return `【蛰势】:是否将手牌中所有带有伤害类标签的牌置入弃牌堆或牌堆底并摸等量的牌？`;
 		},
 		async content(event, trigger, player) {
 			let cards = player.getCards("h", card => get.tag(card, "damage"));
@@ -80,7 +80,7 @@ skill({
 		audio: ["行动开始", "作战中4"],
 		trigger: { player: "phaseJieshuBegin" },
 		prompt(event, player) {
-			return `【狱变】:你可以使用牌堆顶的牌（目标必须合法），若你因此使用的牌颜色均相同，你重复这个流程`;
+			return `【狱变】:你可以使用牌堆底的牌（目标必须合法），若你因此使用的牌颜色均相同，你重复这个流程`;
 		},
 		check(event, player) {
 			return game.hasPlayer(current => {
@@ -109,6 +109,7 @@ skill({
 			const recordColor: Set<string> = new Set();
 			while (true) {
 				const card = get.bottomCards(1, true)[0] as Card;
+				if (!card) return;
 				player.$throw(card, null);
 				if (!player.hasUseTarget(card, undefined, false)) return;
 				const result = await player

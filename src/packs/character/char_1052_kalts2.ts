@@ -41,10 +41,10 @@ skill({
 				const result = await player
 					.chooseBool({
 						prompt,
-						prompt2: `是否要失去一点体力令此牌不计入使用次数，然后若你手牌中仅剩${player.hp}(<font color = red>该数值为当前体力值</font>)种花色的牌，你将手牌补至手牌上限。`,
+						prompt2: `是否要失去一点体力令此牌不计入使用次数，然后若你手牌中仅剩${player.hp}(<font color = red>该数值为当前体力值</font>)种花色的牌，你摸四张牌。`,
 						ai(event, player) {
 							if (player.hp < 2) return false;
-							return player.getCards("h").map(i => get.suit(i)).length === player.hp - 1;
+							return new Set(player.getCards("h").map(i => get.suit(i))).size === player.hp - 1;
 						},
 					})
 					.forResult();
@@ -52,18 +52,18 @@ skill({
 			} else {
 				const { index } = await player
 					.chooseControl({
-						prompt: `【偏振】:你可以弃置两张手牌或失去一点体力，令此牌不计入使用次数，然后若你手牌中仅剩${player.hp}(<font color = red>该数值为当前体力值</font>)种花色的牌，你将手牌补至手牌上限。`,
+						prompt: `【偏振】:你可以弃置两张手牌或失去一点体力，令此牌不计入使用次数，然后若你手牌中仅剩${player.hp}(<font color = red>该数值为当前体力值</font>)种花色的牌，你摸四张牌。`,
 						controls: ["选项一", "选项二", "cancel2"],
 						choiceList: ["弃置两张<font color = red>手牌</font>", "失去一点体力"],
 						ai(event, player) {
 							const arr = Array.from(new Set(player.getCards("h").map(i => get.suit(i)))) as string[];
 							const num = new Set(player.getCards("h").map(i => get.suit(i))).size;
 							if (player.hp > 1 && num === player.hp - 1) {
-								return 0;
+								return 1;
 							} else {
 								const result = findAllRemovals(arr, player.hp);
-								if (result && result.length > 1) {
-									return 1;
+								if (result && result.length > 0) {
+									return 0;
 								}
 							}
 							return 2;

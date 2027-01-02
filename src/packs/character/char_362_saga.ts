@@ -18,7 +18,7 @@ skill({
 		async content(event, trigger, player) {
 			player.gain({ cards: lib.card.ying.getYing(trigger.cards.length), animate: "gain2" });
 		},
-		group: ["huanyoumrfz_hideHandCards"],
+		group: ["huanyoumrfz_hideHandCards", "huanyoumrfz_hideHandCards_used"],
 		subSkill: {
 			hideHandCards: {
 				audio: "huanyoumrfz",
@@ -61,6 +61,7 @@ skill({
 				charlotte: true,
 				silent: true,
 				init(player) {
+					player.storage.huanyoumrfz_usedCards = [];
 					//@ts-ignore
 					if (!player.node.handcards1.cardMod) {
 						//@ts-ignore
@@ -98,24 +99,59 @@ skill({
 					delete player.node.handcards1.cardMod.huanyoumrfz;
 					//@ts-ignore
 					delete player.node.handcards2.cardMod.huanyoumrfz;
-					player.getCards("h").forEach(i => {
-						if (i.storage.huanyoumrfz) {
-							delete i.storage.huanyoumrfz;
-							delete i.dataset.skilltag;
-						}
-					});
+					const clear = (card: Card) => {
+						delete card.storage.huanyoumrfz;
+						delete card.storage.huanyoumrfz_used;
+						if (card.dataset.skilltag === "huanyoumrfz") delete card.dataset.skilltag;
+					};
+					if (Array.isArray(player.storage.huanyoumrfz_usedCards)) {
+						player.storage.huanyoumrfz_usedCards.forEach(clear);
+					}
+					player.storage.huanyoumrfz_usedCards = [];
+					player.getCards("h").forEach(clear);
 				},
 				trigger: {
 					player: "useCardAfter",
 				},
 				filter(event, player) {
-					//@ts-ignore
-					return event.card.storage?.huanyoumrfz && event.cards.length === 1 && !event.card.failToUse && !event.getParent()!.noTriggerHuanyoumrfz;
+					return !!event.card?.storage?.huanyoumrfz_used && event.cards.length === 1 && !(event.card as any).failToUse && !event.getParent()!.noTriggerHuanyoumrfz;
 				},
 				async content(event, trigger, player) {
 					trigger.cards.forEach(card => {
-						if (card.storage.huanyoumrfz) player.draw();
+						if (card.storage.huanyoumrfz_used) player.draw();
 					});
+				},
+			},
+			hideHandCards_used: {
+				charlotte: true,
+				silent: true,
+				forced: true,
+				trigger: {
+					player: "loseAfter",
+					global: "loseAsyncAfter",
+				},
+				filter(event, player) {
+					if (!player.hasSkill("huanyoumrfz_hideHandCards_eff")) return false;
+					const info = typeof event.getl === "function" ? event.getl(player) : null;
+					const lost = info?.hs?.length ? info.hs : Array.isArray(event.hs) ? event.hs : [];
+					return lost.some((card: Card) => card.storage.huanyoumrfz);
+				},
+				async content(event, trigger, player) {
+					const info = typeof trigger.getl === "function" ? trigger.getl(player) : null;
+					const lost: Card[] = info?.hs?.length ? info.hs : Array.isArray(trigger.hs) ? trigger.hs : [];
+					const useEvt = trigger.getParent("useCard");
+					const usedCards = useEvt?.cards || [];
+					if (!Array.isArray(player.storage.huanyoumrfz_usedCards)) player.storage.huanyoumrfz_usedCards = [];
+					for (const card of lost) {
+						if (!card.storage.huanyoumrfz) continue;
+						const isUsed = !!useEvt && (usedCards.includes(card) || (useEvt as any).card === card);
+						if (isUsed) {
+							card.storage.huanyoumrfz_used = true;
+							if (!player.storage.huanyoumrfz_usedCards.includes(card)) player.storage.huanyoumrfz_usedCards.push(card);
+						}
+						delete card.storage.huanyoumrfz;
+						if (card.dataset.skilltag === "huanyoumrfz") delete card.dataset.skilltag;
+					}
 				},
 			},
 		},
@@ -126,8 +162,21 @@ skill({
 	wenxinmrfz: {
 		audio: ["作战中3", "作战中4"],
 		derivation: "zhishuimrfz",
-		group: ["wenxinmrfz_achieve", "wenxinmrfz_turnOver", "wenxinmrfz_fail"],
+		group: ["wenxinmrfz_achieve", "wenxinmrfz_turnOver", "wenxinmrfz_fail", "wenxinmrfz_record"],
 		subSkill: {
+			record: {
+				charlotte: true,
+				silent: true,
+				forced: true,
+				trigger: { player: "useCardBegin" },
+				async content(event, trigger, player) {
+					const evt: any = trigger;
+					const cards = evt.cards || [];
+					const hand = player.getCards("h");
+					evt.wenxinFromHand = cards.length > 0 && cards.every((card: Card) => hand.includes(card));
+					evt.wenxinBack = evt.card?.name === "cuoe_huanyoumrfzCard" || !!evt.card?.storage?.huanyoumrfz;
+				},
+			},
 			achieve: {
 				audio: true,
 				logAudio() {
@@ -142,14 +191,21 @@ skill({
 				},
 				filter(event, player) {
 					let useList = player
-						.getHistory("useCard", evt => evt.card.name === "cuoe_huanyoumrfzCard" || !evt.card.storage.huanyoumrfz)
+						.getHistory("useCard", evt => !!(evt as any).wenxinFromHand)
 						.map(evt => {
-							//@ts-ignore
-							return evt.card.name === "cuoe_huanyoumrfzCard" ? get.name(evt.card.cards[0]) : evt.card.name;
+							const evtAny: any = evt;
+							const card = evtAny.card;
+							if (!card) return null;
+							if (evtAny.wenxinBack) {
+								const base = card.cards?.[0] || evtAny.cards?.[0];
+								return base ? get.name(base) : null;
+							}
+							return card.name;
 						});
 
 					let count = 0;
 					for (let name of useList) {
+						if (!name) continue;
 						if (name === "ying") {
 							count = 0;
 							continue;
@@ -177,8 +233,7 @@ skill({
 				},
 				lastDo: true,
 				filter(event, player) {
-					//@ts-ignore
-					return player.countCards("h", card => card.storage.huanyoumrfz) > 0 && event.card.storage?.huanyoumrfz && event.cards.length === 1 && !event.getParent()!.noTriggerHuanyoumrfz;
+					return player.countCards("h", card => card.storage.huanyoumrfz) > 0 && !!event.card?.storage?.huanyoumrfz_used && event.cards.length === 1 && !event.getParent()!.noTriggerHuanyoumrfz;
 				},
 				async cost(event, trigger, player) {
 					event.result = await player
@@ -206,13 +261,19 @@ skill({
 				},
 				firstDo: true,
 				filter(event, player) {
-					let useList = player
-						.getHistory("useCard", evt => evt.card.name === "cuoe_huanyoumrfzCard" || !evt.card.storage.huanyoumrfz)
+					const useList = player
+						.getHistory("useCard", evt => !!(evt as any).wenxinFromHand)
 						.map(evt => {
-							//@ts-ignore
-							return evt.card.name === "cuoe_huanyoumrfzCard" ? get.name(evt.card.cards[0]) : evt.card.name;
-						});
-					//@ts-ignore
+							const evtAny: any = evt;
+							const card = evtAny.card;
+							if (!card) return null;
+							if (evtAny.wenxinBack) {
+								const base = card.cards?.[0] || evtAny.cards?.[0];
+								return base ? get.name(base) : null;
+							}
+							return card.name;
+						})
+						.filter((name): name is string => !!name);
 					return (
 						(useList.length === 0 || (useList[0] === "ying" && new Set(useList).size === 1)) &&
 						!player

@@ -90,7 +90,7 @@ skill({
 			player2.storage.feilvmrfz_used ??= [];
 			if (!player2.storage.feilvmrfz_used.includes(card.name)) {
 				player2.storage.feilvmrfz_used.push(card.name);
-				await player2.draw();
+				await player2.draw(2);
 			}
 		},
 		group: ["feilvmrfz_achieve"],
@@ -141,6 +141,8 @@ skill({
 						const result = await target
 							.chooseToDiscard()
 							.set("prompt", "【咫行】：制衡1（弃置一张牌，然后摸一张牌）")
+							.set("forced", true)
+							.set("position", "he")
 							.set("ai", card => 6 - get.value(card))
 							.forResult();
 						if (result.bool) {

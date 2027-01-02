@@ -16,11 +16,11 @@ skill({
 		filter: function (event, player) {
 			if (!event.respondTo) return false;
 			if (player != event.respondTo[0]) return false;
-			return event.cards.filterInD("o").filterInD("d").length > 0;
+			return event.cards.filter(card => ["o", "d"].includes(get.position(card, true))).length > 0;
 		},
 		logTarget: "player",
 		async content(event, trigger, player) {
-			let cards = trigger.cards.filterInD("o").filterInD("d");
+			let cards = trigger.cards.filter(card => ["o", "d"].includes(get.position(card, true)));
 			player.gain({
 				//cards, "log", "gain2"
 				cards,
@@ -36,14 +36,14 @@ skill({
 				usable: 2,
 				filter: function (event, player) {
 					if (!event.respondTo) return false;
-					return event.cards.filterInD("o").filterInD("d").length > 0;
+					return event.cards.filter(card => ["o", "d"].includes(get.position(card, true))).length > 0;
 				},
 				logTarget: "player",
 				async content(event, trigger, player) {
 					let cards: Card[] = [];
 					if (get.itemtype(trigger.respondTo[1]) == "card") cards.push(trigger.respondTo[1]);
 					else if (trigger.respondTo[1].cards) cards.addArray(trigger.respondTo[1].cards);
-					cards = cards.filterInD("o").filterInD("d");
+					cards = cards.filter(card => ["o", "d"].includes(get.position(card, true)));
 					player.gain({ cards, animate: "gain2" });
 					player.addMark("danweimrfz");
 				},
@@ -160,12 +160,13 @@ skill({
 		async content(event, trigger, player) {
 			let target = trigger.target,
 				card = trigger.card;
+			const owner = player;
 			const result = await target
 				.chooseBool({
 					//"【警司】：是否请求将此" + get.translation(trigger.card) + "的目标改为" + get.translation(player) + "?"
 					prompt:"【警司】：是否请求将此" + get.translation(trigger.card) + "的目标改为" + get.translation(player) + "?",
 					ai(event, player) {
-						return get.attitude(player, target) > 2;
+						return get.attitude(player, owner) > 2;
 					},
 				})
 				.forResult();
@@ -177,7 +178,7 @@ skill({
 					.set("ai", function () {
 						let player = _status.event.player,
 							target = _status.event.getTrigger().player;
-						let nametmp = _status.event.name;
+						let nametmp = _status.event.cardName;
 						if (
 							nametmp == "sha" &&
 							player.countCards("h", function (card) {
@@ -195,7 +196,7 @@ skill({
 						if (player.hp < 3) return false;
 						return get.attitude(player, target) > 2;
 					})
-					.set("name", trigger.card.name)
+					.set("cardName", trigger.card.name)
 					.forResult();
 				if (bool === true) {
 					player.draw();
@@ -227,7 +228,7 @@ skill({
 			name: "呵斥",
 			content: "受到了陈的*龙门粗口*，手牌上限-#",
 		},
-		trigger: { player: "phaseDiscardEnd" },
+		trigger: { player: "phaseEnd" },
 		forced: true,
 		charlotte: true,
 		silent: true,
@@ -255,7 +256,7 @@ translate({
 	hechimrfz: "呵斥",
 	hechimrfz_info: "出牌阶段限一次，你可以弃置一张牌或移去一个'胆'，然后选择一名角色，其摸两张牌，然后其手牌上限-1直到其回合结束，若其不为你，你摸一张牌。",
 	jueyingmrfz: "赤霄",
-	jueyingmrfz_info: "准备阶段，你可以移去5个'胆'，然后你可以视为使用两张雷【杀】和一张【杀】（无距离限制）。",
+	jueyingmrfz_info: "准备阶段，你可以移去5个'胆'，然后你可以视为使用两张雷【杀】和一张【杀】（无距离限制且不计入使用次数）。",
 	newjingsimrfz: "警司",
 	newjingsimrfz_info: "主公技，每回合限一次，你的回合外，当其他角色成为【杀】或【决斗】的唯一目标时且使用者不是你，其可以请求将目标转移至你，若你接受，你摸一张牌并获得一个‘胆’。",
 });

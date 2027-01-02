@@ -356,8 +356,7 @@ skill({
 				await player.useCard({
 					card:get.autoViewAs({ name: "sha", isCard: true }),
 					cards:result.cards,
-					targets:result.targets,
-					addCount:false
+					targets:result.targets
 				});
 			}
 		},
@@ -386,6 +385,7 @@ skill({
 			const result = await player
 				.chooseFakeCard({
 					tagName: "飞驹",
+					forced: true,
 					cards,
 					selectCard() {
 						return [2, 2];

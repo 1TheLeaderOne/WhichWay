@@ -149,15 +149,6 @@ skill({
 					}
 				}
 
-				game.broadcastAll(function (list) {
-					game.expandSkills(list);
-					for (const skill of list) {
-						const info = lib.skill[skill];
-						if (!info) continue;
-						if (!info.audioname2) info.audioname2 = {};
-						info.audioname2.old_yuanshu = "weidi";
-					}
-				}, map.skills);
 			},
 			subSkill: {
 				ban: {

@@ -163,21 +163,30 @@ skill({
 				},
 				filter(event, player) {
 					if (event.name == "damage") return true;
+					if (event.name == "phase") return true;
 					return player.storage.chaozaimrfz == event.player;
 				},
 				async content(event, trigger, player) {
-					if (trigger.name == "die" || trigger.name == "phase") {
-						player.removeSkill("chaozaimrfz_eff");
-						delete player.storage.chaozaimrfz;
+					if (trigger.name == "die") {
+						if (player.storage.chaozaimrfz == trigger.player) {
+							player.removeSkill("chaozaimrfz_eff");
+							delete player.storage.chaozaimrfz;
+							delete player.storage.chaozaimrfz_eff;
+						}
+						return;
+					} else if (trigger.name == "phase") {
+						if (player.storage.chaozaimrfz == trigger.player) {
+							player.removeSkill("chaozaimrfz_eff");
+							delete player.storage.chaozaimrfz;
+						}
 						delete player.storage.chaozaimrfz_eff;
-					} else if (player.storage.chaozaimrfz_eff != true) {
+						return;
+					}
+					if (player.storage.chaozaimrfz_eff != true) {
 						trigger.num++;
 						//@ts-ignore
 						player.logSkill("chaozaimrfz");
 						player.storage.chaozaimrfz_eff = true;
-						player.when({ global: "phaseEnd" }).then(async (event, trigger, player) => {
-							delete player.storage.chaozaimrfz_eff;
-						});
 					}
 				},
 			},

@@ -146,6 +146,7 @@ skill({
         multitarget: true,
         multiline: true,
         filterCard:true,
+		position:"he",
 		selectCard:[1, Infinity],
         check(card:Card){
             const player = get.player();
@@ -155,7 +156,10 @@ skill({
 		async content(event, trigger, player) {
 			const { cards, targets } = event;
 			for (let target of targets) {
+				if (!player.isIn()) break;
+				if (!target.isIn()) continue;
 				await target.damage({ source: player, num: 1 });
+				if (!target.isIn() || !player.isIn()) continue;
 				if (target.countGainableCards(player, "h") > 0) {
 					await player.gainPlayerCard({
 						target: target,
@@ -165,6 +169,7 @@ skill({
 				}
 				const result = await target
 					.chooseToDiscard({
+						position: "he",
 						prompt: `【街斗】:你可以弃置${cards.length}张牌对${get.translation(player)}造成一点伤害`,
 						selectCard: cards.length,
 						ai(card) {
@@ -178,7 +183,7 @@ skill({
 					.forResult();
 
 				if (result.bool) {
-					player.damage({ source: target });
+					await player.damage({ source: target });
 				}
 			}
 		},

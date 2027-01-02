@@ -50,13 +50,7 @@ skill({
 		},
 		check: function (event, player) {
 			if (get.attitude(player, event.player) < 0) return false;
-			return (
-				player.countCards("h", function (card) {
-					return card.name == "tao";
-				}) +
-					event.player.hp <
-				0
-			);
+			return player.countCards("h") + event.player.hp > 0;
 		},
 		prompt: function (event, player) {
 			return "【盏菊】:你可以将所有手牌当作【桃】对" + get.translation(event.player) + "使用";
@@ -70,10 +64,11 @@ skill({
 		subSkill: {
 			recast: {
 				silent: true,
+				forced: true,
 				lastDo: true,
 				trigger: { global: "dyingAfter" },
 				filter: function (event, player) {
-					return event.player.storage.zhanjumrfz;
+					return event.player.storage.zhanjumrfz && event.player.isAlive() && event.player.hp > 0;
 				},
 				async content(event, trigger, player) {
 					delete trigger.player.storage.zhanjumrfz;
@@ -124,6 +119,7 @@ skill({
 		subSkill: {
 			reget: {
 				silent: true,
+				forced: true,
 				popup: false,
 				lastDo: true,
 				charlotte: true,
@@ -173,7 +169,7 @@ skill({
 						})
 						.forResult();
 
-					if (typeof index !== "number") return;
+					if (typeof index !== "number" || (index !== 0 && index !== 1)) return;
 
 					if (index === 0) {
 						await player.draw(Math.min(5, num));
@@ -183,6 +179,7 @@ skill({
 						const { targets } = await player
 							.chooseTarget({
 								prompt: `【烛火】：令至多${get.cnNumber(num)}名角色摸一张牌`,
+								selectTarget: [1, num],
 							})
 							.forResult();
 						if (!targets) return;
@@ -276,7 +273,7 @@ addAchievement({
 			if(game.me.name !== "char_4098_vvana" || isUnlocked("sonnet_vvana")) return false;
 			const [fourth,eighth] = [histories[3].card,histories[7].card];
 			if([fourth,eighth].some(i=>i===undefined)) return false;
-			return get.is.yayun(get.name(fourth)!,get.name(eighth)!);
+			return get.is.yayun(get.translation(fourth.name),get.translation(eighth.name));
 		},
 		async content(event,trigger,player){
 			unlockAchievement("sonnet_vvana");

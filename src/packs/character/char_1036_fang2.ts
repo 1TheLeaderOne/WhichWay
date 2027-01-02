@@ -18,8 +18,7 @@ skill({
 		logTarget: "target",
 		async content(event, trigger, player) {
 			let result = await player.chooseToCompare(trigger.target).forResult();
-			if (!result || !result.cards) return;
-			result = result.cards;
+			if (!result || !result.player || !result.target) return;
 			if (result.winner != player) player.draw(2);
 			if (result.winner != trigger.target) {
 				let cards = [result.player, result.target];

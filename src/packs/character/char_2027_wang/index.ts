@@ -91,6 +91,7 @@ const years: Record<string, ExtendedSkill> = {
 			await player
 				.chooseUseTarget()
 				.set("card",{ name: "sha", nature: "stab", isCard: true })
+				.set("forced", true)
 				.set("prompt", `望：视为使用一张刺【杀】`)
 				.set("prompt2", whichWayUtil.colorize("#r眼观全局，胜负不在一处。#"))
 				.set("addCount", false)
@@ -108,6 +109,7 @@ const years: Record<string, ExtendedSkill> = {
 		async content(event, trigger, player) {
 			await player
 				.chooseUseTarget({card:get.autoViewAs({name:"jiu"})})
+				.set("forced", true)
 				.set("prompt", `令：视为使用一张【酒】`)
 				.set("prompt2", whichWayUtil.colorize("#r直抒胸臆，酣畅淋漓。#"));
 		},
@@ -186,13 +188,13 @@ const years: Record<string, ExtendedSkill> = {
 		audio: "kenyemrfz",
 		silent: true,
 		async content(event, trigger, player) {
-			player.addMark("wangmrfz_shumrfz", 1, false);
-			player.markSkill("wangmrfz_shumrfz");
-			player.addTempSkill("wangmrfz_shumrfz_draw", { player: "drawAfter" });
+			player.addMark("char_2027_wang_char_2025_shu", 1, false);
+			player.markSkill("char_2027_wang_char_2025_shu");
+			player.addTempSkill("char_2027_wang_char_2025_shu_draw", { player: "drawAfter" });
 		},
 		subSkill: {
 			draw: {
-				audio: "wangmrfz_shumrfz",
+				audio: "char_2027_wang_char_2025_shu",
 				forced: true,
 				charlotte: true,
 				popup: false,
@@ -200,20 +202,20 @@ const years: Record<string, ExtendedSkill> = {
 					player: "drawBegin",
 				},
 				async content(event, trigger, player) {
-					trigger.num *= 2 ** player.countMark("wangmrfz_shumrfz");
-					game.log(player, `此次摸牌数翻${2 ** player.countMark("wangmrfz_shumrfz")}倍`);
-					player.removeMark("wangmrfz_shumrfz", 1145141919810, false);
-					player.unmarkSkill("wangmrfz_shumrfz");
+					trigger.num *= 2 ** player.countMark("char_2027_wang_char_2025_shu");
+					game.log(player, `此次摸牌数翻${2 ** player.countMark("char_2027_wang_char_2025_shu")}倍`);
+					player.removeMark("char_2027_wang_char_2025_shu", 1145141919810, false);
+					player.unmarkSkill("char_2027_wang_char_2025_shu");
 				},
 			},
 		},
 	},
 	jimrfz: {
 		filter(event, player) {
-			return player.countCards("h") < 5 && Math.min(5, 5 - player.countCards("h")) > 0;
+			return player.countCards("h") < Math.min(5, player.getHandcardLimit());
 		},
 		async content(event, trigger, player) {
-			player.draw(Math.min(5, player.getHandcardLimit() - player.countCards("h")));
+			player.draw(Math.min(5, player.getHandcardLimit()) - player.countCards("h"));
 		},
 	},
 	yimrfz: {

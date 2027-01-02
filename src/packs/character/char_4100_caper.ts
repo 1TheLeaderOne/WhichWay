@@ -58,8 +58,8 @@ skill({
 				},
 				async content(event, trigger, player) {
 					let target:Player = player.storage.xiyumrfz,
-						cards = target.getCards("he"),
-						suit = target.getCards("he", card => {
+						cards = target.getCards("h"),
+						suit = target.getCards("h", card => {
 							return card.storage.xiyumrfz_give;
 						});
 
@@ -76,7 +76,7 @@ skill({
 
 					player.removeSkill("xiyumrfz_gain");
 
-					player.removeSkill("xiyumrfz_suit");
+					target.removeSkill("xiyumrfz_suit");
 				},
 			},
 			suit: {

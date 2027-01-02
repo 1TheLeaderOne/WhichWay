@@ -89,12 +89,12 @@ skill({
 			//先触发事件,防止展示牌有变
 			for (let record of cardsRecord) {
 				let result: Partial<Result> | undefined;
-				if (record[1].length > 1) {
+				if (record[1].length > 0) {
 					result = await record[0].showCards(record[1], `${get.translation(record[0])}展示的牌`, true, false).forResult();
 				}
 
 				const cards = result?.cards;
-				results.push([record[0], cards ? cards : []]);
+				results.push([record[0], cards ? cards : record[1]]);
 			}
 
 			//结算结果
@@ -253,10 +253,10 @@ skill({
 			return game.hasPlayer(current => lib.skill.xinyingshimrfz.filterTarget(null, player, current));
 		},
 		filterTarget: function (card, player, target) {
-			return target != player && target.countCards("h") > 0;
+			return target != player && target.countCards("h") > 0 && player.inRange(target);
 		},
 		async content(event, trigger, player) {
-			const { target } = event;
+			const target = event.targets[0];
 
 			const num = player.countMark("xinyingshimrfz") + 1;
 			const max = target.countCards("h");

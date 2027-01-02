@@ -30,6 +30,8 @@ function patchTaoCard() {
 	};
 	lib.card.tao.filterTarget = function (card, player, target) {
 		if (player.hasSkill("yizhemrfz")) {
+			// 濒死救援不限距离；出牌阶段仅对自己或攻击范围内的其他角色使用
+			if (target.hp <= 0) return true;
 			return target.hp < target.maxHp && (player.inRange(target) || player == target);
 		}
 		return filterTarget(card, player, target);
@@ -38,10 +40,10 @@ function patchTaoCard() {
 		const { target } = event;
 		if (player.hasSkill("yizhemrfz")) {
 			let num = target.getDamagedHp();
-			target.recover(5);
+			await target.recover(num);
 			if (5 - num > 0) {
 				target.addSkill("yizhemrfz_eff");
-				target.storage.yizhemrfz_eff = 5 - num;
+				target.storage.yizhemrfz_eff = (target.storage.yizhemrfz_eff || 0) + (5 - num);
 				target.changeHujia(5 - num);
 			}
 		} else await target.recover();
@@ -95,16 +97,19 @@ skill({
 				},
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: { global: "roundStart" },
 				async content(event, trigger, player) {
-					if (!player.hujia) return;
-					if (player.storage.yizhemrfz_eff && player.storage.yizhemrfz_eff > 0) {
+					if (!player.storage.yizhemrfz_eff) return;
+					if (player.hujia > 0) {
 						player.storage.yizhemrfz_eff--;
 						player.changeHujia(-1);
 						player.popup("失去护甲");
 						game.log(player, "失去了一点因【桃】而获得的护甲值");
+					} else {
+						player.storage.yizhemrfz_eff = 0;
 					}
-					if (player.storage.yizhemrfz_eff && player.storage.yizhemrfz_eff == 0) {
+					if (player.storage.yizhemrfz_eff <= 0) {
 						player.removeSkill("yizhemrfz_eff");
 						delete player.storage.yizhemrfz_eff;
 						player.unmarkSkill("yizhemrfz_eff");
@@ -119,11 +124,13 @@ skill({
 				},
 				charlotte: true,
 				silent: true,
+				forced: true,
 				async content(event, trigger, player) {
-					if (player.storage.yizhemrfz_eff && player.storage.yizhemrfz_eff > 0) {
-						player.storage.yizhemrfz_eff--;
-					}
-					if (player.storage.yizhemrfz_eff && player.storage.yizhemrfz_eff == 0) {
+					if (!player.storage.yizhemrfz_eff) return;
+					const lost = Math.min(trigger.hujia || 0, player.storage.yizhemrfz_eff);
+					if (lost <= 0) return;
+					player.storage.yizhemrfz_eff -= lost;
+					if (player.storage.yizhemrfz_eff <= 0) {
 						player.removeSkill("yizhemrfz_eff");
 						delete player.storage.yizhemrfz_eff;
 						player.unmarkSkill("yizhemrfz_eff");
@@ -146,7 +153,7 @@ skill({
 				if (player.countCards("he") > 0) player.chooseToDiscard({
 					position:"he",
 					forced:true,
-					prompt:"【医者】:请选择弃置一张牌"
+					prompt:"【铸犁】:请选择弃置一张牌"
 				});
 			} else {
 				const result = await player.draw(2).forResult();

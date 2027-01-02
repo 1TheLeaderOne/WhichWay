@@ -45,14 +45,14 @@ skill({
 		forced: true,
 		// @ts-ignore
 		filter(event, player) {
-			return !!event.card;
+			return !!event.card && !!event.card.isCard;
 		},
 		// @ts-ignore
 		async content(event, trigger, player) {
 			let num = lib.skill.wuweimrfz.getNum(player, "weiquanmrfz");
 			//@ts-ignore
 			if (get.number(trigger.card) > 3 * num) trigger.num++;
-			else num--;
+			else trigger.num--;
 		},
 	},
 });

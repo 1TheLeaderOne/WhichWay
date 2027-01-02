@@ -9,10 +9,10 @@ skill({
 		enable: "phaseUse",
 		usable: 1,
 		filter(event, player) {
-			return player.countCards("he") > 0 && game.hasPlayer(current => current.countCards("h") > 0 && current !== player);
+			return player.countCards("he") > 0 && game.hasPlayer(current => current.countCards("h") > 0 && current !== player && player.inRange(current));
 		},
 		filterTarget(card, player, target) {
-			return target !== player && target.countCards("h") > 0;
+			return target !== player && player.inRange(target) && target.countCards("h") > 0;
 		},
 		filterCard: true,
 		async content(event, trigger, player) {
@@ -22,13 +22,16 @@ skill({
 				.discardPlayerCard({
 					target,
 					forced: true,
+					position: "h",
 				})
 				.set("complexSelect", false)
 				.set("ai", lib.card.guohe.ai.button)
 				.forResult();
-			if (card2) player.draw(new Set([...cards, card2].map(i => get.type2(i, player))).size);
-			else player.draw();
-			if (target.countCards("h") === 0 && card2) player.getStat("skill").zhishemrfz = 0;
+			const discarded = [...cards, ...(card2 || [])];
+			await player.draw(new Set(discarded.map(i => get.type2(i, player))).size);
+			const targetEmpty = target.countCards("h") === 0;
+			const playerEmpty = player.countCards("h") === 0 && cards.some(card => card.original === "h");
+			if ((targetEmpty || playerEmpty) && card2 && card2.length) player.getStat("skill").zhishemrfz = 0;
 		},
 	},
 	jianmomrfz: {

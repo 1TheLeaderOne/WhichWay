@@ -64,8 +64,13 @@ skill({
 			forced: true,
 			firstDo: true,
 			trigger: { global: "roundStart" },
+			filter(event, player) {
+				return player.storage.chenkemrfz_lastRound !== game.roundNumber;
+			},
 			// @ts-ignore
 			async content(event, trigger, player) {
+				if (player.storage.chenkemrfz_lastRound === game.roundNumber) return;
+				player.storage.chenkemrfz_lastRound = game.roundNumber;
 				const skill = lib.skill.chenkemrfz.getNegative(player);
 				if (!skill) return;
 				await player.addSkill(skill);
@@ -140,7 +145,7 @@ skill({
 						// @ts-ignore
 						async content(event, trigger, player) {
 							const bool = await player
-								.chooseToDiscard({ forced: true, prompt: "弃置两种不同颜色的牌，获得“固国”", selectCard: 2 })
+								.chooseToDiscard({ forced: true, prompt: "弃置两种不同颜色的牌，获得“固国”", selectCard: 2, position: "hes" })
 								.set("ai", card => 8 - get.value(card))
 								.set(
 									"filterCard",
@@ -173,7 +178,7 @@ skill({
 						// @ts-ignore
 						async content(event, trigger, player) {
 							const bool = await player
-								.chooseToDiscard({ forced: true, prompt: "弃置三种不同类型的牌，获得“兴军”", selectCard: 3 })
+								.chooseToDiscard({ forced: true, prompt: "弃置三种不同类型的牌，获得“兴军”", selectCard: 3, position: "hes" })
 								.set("ai", card => 8 - get.value(card))
 								.set(
 									"filterCard",
@@ -206,7 +211,7 @@ skill({
 						// @ts-ignore
 						async content(event, trigger, player) {
 							const bool = await player
-								.chooseToDiscard({ forced: true, prompt: "弃置四种不同花色的牌，获得“大同”", selectCard: 4 })
+								.chooseToDiscard({ forced: true, prompt: "弃置四种不同花色的牌，获得“大同”", selectCard: 4, position: "hes" })
 								.set("ai", card => 8 - get.value(card))
 								.set(
 									"filterCard",
@@ -389,8 +394,8 @@ skill({
 				buff: {
 					mod: {
 						maxHandcard(player, num) {
-							if (game.hasPlayer(current => current.hasSkill("datongmrfz")) && player.isLinked())
-								return num + lib.skill.bengjiemrfz.getX(player);
+							const owner = game.findPlayer(current => current.hasSkill("datongmrfz"));
+							if (owner && player.isLinked()) return num + lib.skill.bengjiemrfz.getX(owner);
 						},
 					},
 				},
@@ -414,7 +419,7 @@ translate({
 	"jiangqingmrfz": "将倾",
 	"jiangqingmrfz_info": "锁定技，出牌阶段开始时，你依次执行下列选项并删除执行的选项，你每执行一项便失去武将牌上的第一个技能：<br>1.弃置两种不同颜色的牌，获得“固国”；<br>2.弃置三种不同类型的牌，获得“兴军”；<br>3.弃置四种不同花色的牌，获得“大同”；<br>4.失去三点体力和体力上限、失去所有不因此技能而获得的技能，然后你将手牌补至体力上限。<br>此技能不参与技能数的计算。",
 	"bengjiemrfz": "崩解",
-	"bengjiemrfz_info": "锁定技，回合结束时，你永久令X/2（向下取整）并摸X张牌；你受到的伤害+Y。（X=你的技能数，Y=游戏轮数）",
+	"bengjiemrfz_info": "锁定技，回合结束时，你永久令X减少X/2（向下取整）并摸X张牌；你受到的伤害+Y。（X=你的技能数，Y=游戏轮数）",
 	"guguomrfz": "固国",
 	"guguomrfz_info": "锁定技，你的额定摸牌数+X；你计算与其他角色的距离-X。（X=你的技能数）",
 	"xingjunmrfz": "兴军",

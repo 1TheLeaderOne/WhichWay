@@ -69,7 +69,7 @@ skill({
 					target: "useCardToTargeted",
 				},
 				filter: function (event, player) {
-					if (!event.card || player.getExpansions("tadianmrfz").length < 1) return false;
+					if (!event.card || event.player === player || player.getExpansions("tadianmrfz").length < 1) return false;
 					return (
 						player.getExpansions("tadianmrfz").filter(function (magic) {
 							return magic.name == event.card.name;

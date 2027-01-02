@@ -70,8 +70,10 @@ skill({
 				},
 				filter: function (event, player) {
 					if (event.responded) return false;
-					if (!event.filterCard || !event.filterCard({ name: "shan" }, player, event)) return false;
-					if (event.name == "chooseToRespond" && !lib.filter.cardRespondable({ name: "shan" }, player, event)) return false;
+					const responder = event.player;
+					if (!responder) return false;
+					if (!event.filterCard || !event.filterCard({ name: "shan" }, responder, event)) return false;
+					if (event.name == "chooseToRespond" && !lib.filter.cardRespondable({ name: "shan" }, responder, event)) return false;
 					if (event.player != player && !event.player.hasMark("hongsongmrfz")) return false;
 					return true;
 				},

@@ -41,14 +41,14 @@ skill({
 				.chooseCard({ position: "he" })
 				.set("forced", true)
 				.set("position", "he")
-				.set("prompt", whichWayUtil.colorize(`【修使】:请选择你要交给${get.translation(player)}的牌，若为#r装备牌#，你与其各摸一张牌`))
+				.set("prompt", whichWayUtil.colorize(`【修使】:请选择你要交给${get.translation(player)}的牌，若你交给其的牌为#r锦囊牌#，或其交给你的牌为#r装备牌#，你与其各摸一张牌`))
 				.set("ai", card => {
 					let player = get.player(),
 						/** @type {Player} */
 						//@ts-ignore
 						target = get.event().targetx;
-					if (get.attitude(player, target) < 0) return -get.value(card);
-					if (get.type(card) === "equip") return 10 - get.value(card);
+					if (get.attitude(target, player) < 0) return -get.value(card);
+					if (get.type(card) === "trick") return 10 - get.value(card);
 					if (get.tag(card, "damage") > 0) return 8 - get.value(card);
 					return -get.value(card);
 				})
@@ -57,8 +57,8 @@ skill({
 			if (!card2) return;
 			await player.swapHandcards(target, [card], [card2]);
 			const count:string[] = [];
-			if (get.type(card2) === "equip") count.push("林登万");
-			if (get.type(card) === "trick") count.push("林登万");
+			if (get.type(card) === "equip") count.push("林登万");
+			if (get.type(card2) === "trick") count.push("林登万");
 			for (const i of count) {
 				game.asyncDraw([target, player], 1);
 			}
@@ -97,7 +97,7 @@ skill({
 							for (let targetx of targets) {
 								if (!player.inRange(targetx)) continue;
 								let num = game.countPlayer(c => c.group === targetx.group);
-								if (player.getHistory("useCard")?.length + 1 === num) {
+								if (player.getHistory("useCard", evt => evt.card && get.tag(evt.card, "damage") > 0).length + 1 === num) {
 									return target === targetx;
 								}
 							}

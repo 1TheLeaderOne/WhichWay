@@ -30,6 +30,7 @@ skill({
 				//@ts-ignore
 				player.logSkill("yuyunmrfz");
 			} else {
+				player.removeMark("yuyunmrfz", player.countMark("yuyunmrfz"));
 				return;
 			}
 

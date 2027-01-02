@@ -20,7 +20,7 @@ skill({
 			},
 		},
 		async cost(event, trigger, player) {
-			const { index } = await player
+			const { index, control } = await player
 				.chooseControl({
 					controls: ["选项一", "选项二", "cancel2"],
 				})
@@ -28,7 +28,7 @@ skill({
 				.set("choiceList", ["你可以令你本回合的攻击距离+1，然后直到下个准备阶段开始时，其他角色计算与你的距离-1。", "你可以令你本回合的攻击距离-1，然后直到下个准备阶段开始时，其他角色计算与你的距离+1。"])
 				.set("ai", () => 1)
 				.forResult();
-			if (typeof index === "number")
+			if (typeof index === "number" && control !== "cancel2")
 				event.result = {
 					bool: true,
 					cost_data: {
@@ -66,8 +66,8 @@ skill({
 		audio: ["选中干员1","选中干员2"],
 		enable: "phaseUse",
 		usable: 1,
-		filter(event, player) {
-			return event.filterCard ? player.countCards("h", card => event.filterCard(card, player, event)) > 0 : player.countCards("h") > 0;
+			filter(event, player) {
+				return player.countCards("h") > 0;
 		},
 		filterCard(card, player) {
 			return !lib.filter.filterCard(card, player, get.event());
@@ -256,7 +256,7 @@ skill({
 							},
 						};
 					} else {
-						const { index } = await player
+						const { index, control } = await player
 							.chooseControl({ controls: ["选项一", "选项二", "cancel2"] })
 							.set("choiceList", list)
 							.set("ai", () => {
@@ -266,7 +266,7 @@ skill({
 							})
 							.set("target", trigger.target)
 							.forResult();
-						if (typeof index === "number") {
+						if (typeof index === "number" && control !== "cancel2") {
 							event.result = {
 								bool: true,
 								cost_data: {

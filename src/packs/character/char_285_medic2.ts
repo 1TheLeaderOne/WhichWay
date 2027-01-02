@@ -45,8 +45,8 @@ skill({
 							return (info.targets as Player[]).includes(target);
 						},
 					})
-					.set("forced", true)
-					.set("filterTarget", () => true);
+					.set("targets", info.targets)
+					.set("forced", true);
 			}
 		},
 		group: "linyuanmrfz_yiyi",

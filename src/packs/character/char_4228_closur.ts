@@ -113,6 +113,9 @@ const stratagemSupport: {
 				const result = await player
 					.chooseTarget({
 						prompt: "【“骏鹰”烟雾攻击】：令一名其他角色下一张使用的牌无效。",
+						filterTarget(card, player, target) {
+							return target !== player;
+						},
 						forced: true,
 						ai(target) {
 							return get.attitude2(target) < 0 ? 1 : -1;
@@ -203,10 +206,10 @@ const stratagemSupport: {
 					})
 					.forResult();
 				if (result.targets?.length) {
-					player
+					await player
 						.chooseUseTarget({
 							filterTarget(card, player, target) {
-								return get.event().targets.includes(target);
+								return get.event().targets.includes(target) && player.canUse("wanjian", target);
 							},
 							selectTarget() {
 								return get.event().targets.length;
@@ -237,10 +240,11 @@ const stratagemSupport: {
 					.forResult();
 				if (result.targets?.length) {
 					for (let i of [0, 1]) {
-						player
+						if (!result.targets.some(target => target.isIn() && player.canUse("wanjian", target))) break;
+						await player
 							.chooseUseTarget({
 								filterTarget(card, player, target) {
-									return get.event().targets.includes(target);
+									return get.event().targets.includes(target) && player.canUse("wanjian", target);
 								},
 								forced: true,
 								card: new lib.element.VCard({ name: "wanjian" }),
@@ -256,14 +260,14 @@ const stratagemSupport: {
 			intro: "令一名其他角色弃置两张手牌。",
 			code: "♦♦♣♠",
 			filter(event, player) {
-				return game.hasPlayer(char => char !== player && char.countCards("he") >= 2);
+				return game.hasPlayer(char => char !== player && char.countCards("h") >= 2);
 			},
 			async content(event, player) {
 				const result = await player
 					.chooseTarget({
 						prompt: "【城防炮毒气攻击】：令一名其他角色弃置两张手牌。",
 						filterTarget(card, player, target) {
-							return target !== player && target.countCards("he") >= 2;
+							return target !== player && target.countCards("h") >= 2;
 						},
 						ai(target) {
 							return get.attitude2(target) < 0 ? 1 : -1;
@@ -271,7 +275,7 @@ const stratagemSupport: {
 					})
 					.forResult();
 				if (result.targets?.[0]) {
-					result.targets[0]
+					await result.targets[0]
 						.chooseToDiscard({
 							forced: true,
 							prompt: "【城防炮毒气攻击】：请弃置两张手牌",
@@ -308,7 +312,7 @@ const stratagemSupport: {
 					})
 					.forResult();
 				if (result.targets?.length) {
-					player
+					await player
 						.chooseUseTarget({
 							forced: true,
 							card: new lib.element.VCard({ name: "wanjian" }),
@@ -346,18 +350,24 @@ const stratagemSupport: {
 						},
 					})
 					.forResult();
-				if (result.targets?.[0]) {
-					const target = result.targets[0];
-					await player
-						.chooseUseTarget({
-							forced: true,
-							card: new lib.element.VCard({ name: "wanjian" }),
-							filterTarget(card, player, target) {
-								const targetx = get.event().targetx as Player;
-								return target !== player && player.canUse("wanjian", target) && targetx === target;
-							},
-						})
-						.set("targetx", target);
+				if (result.targets?.length) {
+					for (let i = 0; i < 5; i++) {
+						const targets = result.targets.filter(target => target.isIn() && player.canUse("wanjian", target));
+						if (!targets.length) break;
+						await player
+							.chooseUseTarget({
+								forced: true,
+								card: new lib.element.VCard({ name: "wanjian" }),
+								filterTarget(card, player, target) {
+									const targets: Player[] = get.event().targets;
+									return target !== player && player.canUse("wanjian", target) && targets.includes(target);
+								},
+								selectTarget() {
+									return get.event().targets.length;
+								},
+							})
+							.set("targets", targets);
+					}
 				}
 			},
 		},
@@ -474,7 +484,7 @@ translate({
 	jiongtumrfz: "迥途",
 	jiongtumrfz_info: "锁定技，你的摸牌阶段改为将手牌补至X+2张牌。(X = 弃牌堆的个位数)",
 	zhanbeimrfz: "战备",
-	zhanbeimrfz_info: `每轮开始时，或你的出牌阶段开始时，你可以弃置区域内的任意张牌并摸等量章牌，然后根据你弃置的牌的花色执行对应的“${get.poptip("sjzx_stratagemSupport")}”。`,
+	zhanbeimrfz_info: `每轮开始时，或你的出牌阶段开始时，你可以弃置区域内的任意张牌并摸等量张牌，然后根据你弃置的牌的花色执行对应的“${get.poptip("sjzx_stratagemSupport")}”。`,
 });
 
 skill({
@@ -528,7 +538,7 @@ skill({
 		},
 		async cost(event, trigger, player) {
 			const codes = stratagemSupport.findMatchingCards(player.getCards("hej"));
-			const code = codes[Math.floor(Math.random() * codes.length)] || [];
+			const code = codes[Math.floor(Math.random() * codes.length)] || { cards: [] };
 
 			let tips = "";
 			for (let info of codes) {
@@ -548,13 +558,14 @@ skill({
 					position: "hej",
 					selectButton: [1, Infinity],
 					prompt: get.prompt("zhanbeimrfz"),
-					prompt2: `你可以弃置区域内的任意张牌并摸等量章牌，然后根据你弃置的牌的花色执行对应的“${get.poptip("sjzx_stratagemSupport")}<br>${tips}`,
+					prompt2: `你可以弃置区域内的任意张牌并摸等量张牌，然后根据你弃置的牌的花色执行对应的“${get.poptip("sjzx_stratagemSupport")}<br>${tips}`,
 					ai(button) {
 						const code = get.event().code as { cards: Card[] };
 						const card = button.link;
-						//没有匹配到计策时 code 兜底成了空数组，取 code.cards 会直接报错
-						if (!code?.cards?.length) return 6 - get.value(card);
-						if (get.suit(card) === get.suit(code.cards[ui.selected.buttons.length])) return 1145141919810 - get.value(card);
+						//没有匹配到计策时 code.cards 为空，按普通牌估值
+						const wanted = code?.cards?.[ui.selected.buttons.length];
+						if (!wanted) return 6 - get.value(card);
+						if (get.suit(card) === get.suit(wanted)) return 1145141919810 - get.value(card);
 						return 6 - get.value(card);
 					},
 				})

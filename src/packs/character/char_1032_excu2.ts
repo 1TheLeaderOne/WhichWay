@@ -14,7 +14,6 @@ skill({
 			source: "damageSource",
 		},
 		filter: function (event, player) {
-			if (player.countCards("h") == 0 && player.getDamagedHp() == 0) return false;
 			return !player.storage.chongdanmrfz;
 		},
 		async content(event, trigger, player) {
@@ -98,7 +97,6 @@ skill({
 					player: "damageEnd",
 				},
 				filter: function (event, player) {
-					if (player.countCards("h") == 0 && player.getDamagedHp() == 0) return false;
 					return !player.storage.chongdanmrfz_player;
 				},
 				async content(event, trigger, player) {
@@ -197,8 +195,9 @@ skill({
 			}
 		},
 	},
-	shengcaimrfz: {
-		audio: {
+		shengcaimrfz: {
+			usable: 1,
+			audio: {
 			"char_1032_excu2@sale#12": ["作战中3", "作战中4"],
 			default:["作战中2","作战中3"]
 		},

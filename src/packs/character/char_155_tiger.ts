@@ -6,10 +6,11 @@ character("char_155_tiger", { pack: "epicSJZX", sex: "female", group: "weimrfz",
 skill({
 	suijiamrfz: {
 		init: function (player) {
-			player.storage.suijiamrfz = {
-				del: false,
-				damage: 0,
-			};
+				player.storage.suijiamrfz = {
+					del: false,
+					damage: 0,
+					damageNext: 0,
+				};
 		},
 		onremove: true,
 		audio: ["3星结束行动","部署2"],
@@ -42,7 +43,10 @@ skill({
 				silent: true,
 				trigger: { player: "phaseEnd" },
 				async content(event, trigger, player) {
-					player.storage.suijiamrfz["damage"] = 0;
+					const storage = player.storage.suijiamrfz;
+					if (!storage) return;
+					storage.damage = storage.damageNext || 0;
+					storage.damageNext = 0;
 				},
 			},
 		},
@@ -100,6 +104,7 @@ skill({
 							player.storage.suijiamrfz = {
 								del: false,
 								damage: 0,
+								damageNext: 0,
 							};
 						if(player.hasSkill("suijiamrfz")){
 							list.push("【碎甲】中{ }内的数字+1直到你下个回合结束");
@@ -135,16 +140,12 @@ skill({
 							};
 						}
 
-						// if (result && result.index == 0) {
-						// 	player.storage.suijiamrfz["damage"] = +1;
-						// } else player.storage.suijiamrfz["del"] = true;
-						// //@ts-ignore
-						// player.logSkill("huquanmrfz");
-						// player.addTempSkill("huquanmrfz_ban", { global: "phaseEnd" });
-						if(!result.control) return;
+						if(!result || !result.control) return;
+						player.addTempSkill("huquanmrfz_ban", { global: "phaseEnd" });
 						switch(result.control){
 							case "加数字":
-								player.storage.suijiamrfz["damage"] = +1;
+								player.storage.suijiamrfz.damage = (player.storage.suijiamrfz.damage || 0) + 1;
+								if (_status.currentPhase === player) player.storage.suijiamrfz.damageNext = (player.storage.suijiamrfz.damageNext || 0) + 1;
 								player.markSkill("suijiamrfz");
 								break;
 							case "删描述":

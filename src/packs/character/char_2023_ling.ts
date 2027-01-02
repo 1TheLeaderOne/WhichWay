@@ -116,38 +116,49 @@ skill({
 						const id = card.cardid || "";
 						return Object.keys(tags).includes(id) && tags[id].includes("shixingmrfz");
 					});
-					if (!cards) return;
-					const type = get.type(cards[0]);
-					switch (type) {
-						case "basic": {
-							const card = get.cardPile(card => {
-								return get.type2(card) === "basic";
-							});
-							if (card) {
-								player.gain({ cards: [card], animate: "gain2" });
-							} else {
-								player.chat("牌堆中没有基本牌！");
+					if (!cards.length) return;
+					// 只有某类别的最后一张被移去（此时武将牌上已无该类别）才结算对应奖励
+					const remaining = player.getExpansions("shixingmrfz");
+					const types: string[] = [];
+					for (const card of cards) {
+						const type = get.type2(card);
+						if (types.includes(type)) continue;
+						if (remaining.some(other => get.type2(other) === type)) continue;
+						types.push(type);
+					}
+					for (const type of types) {
+						switch (type) {
+							case "basic": {
+								const card = get.cardPile(card => {
+									return get.type2(card) === "basic";
+								});
+								if (card) {
+									await player.gain({ cards: [card], animate: "gain2" });
+								} else {
+									player.chat("牌堆中没有基本牌！");
+								}
+								break;
 							}
-							break;
-						}
-						case "trick": {
-							player.recover();
-							player.draw();
-							break;
-						}
-						case "equip": {
-							if (game.hasPlayer(char => char !== player && char.countCards("he") > 0)) {
-								const { targets } = await player
-									.chooseTarget()
-									.set("prompt", "是否发动【诗形】？")
-									.set("prompt2", "你可以弃置一名其他角色一张牌")
-									.set("filterTarget", (card, player, target) => {
-										return target !== player && target.countCards("he") > 0;
-									})
-									.set("ai", target => get.attitude2(target) < 0)
-									.forResult();
-								if (!targets) break;
-								player.discardPlayerCard({ target: targets[0], forced: true, position: "he" }).set("prompt", "【诗形】:请选择你要弃置的牌");
+							case "trick": {
+								await player.recover();
+								await player.draw();
+								break;
+							}
+							case "equip": {
+								if (game.hasPlayer(char => char !== player && char.countCards("he") > 0)) {
+									const { targets } = await player
+										.chooseTarget()
+										.set("prompt", "是否发动【诗形】？")
+										.set("prompt2", "你可以弃置一名其他角色一张牌")
+										.set("filterTarget", (card, player, target) => {
+											return target !== player && target.countCards("he") > 0;
+										})
+										.set("ai", target => get.attitude2(target) < 0)
+										.forResult();
+									if (!targets) break;
+									await player.discardPlayerCard({ target: targets[0], forced: true, position: "he" }).set("prompt", "【诗形】:请选择你要弃置的牌");
+								}
+								break;
 							}
 						}
 					}
@@ -395,7 +406,7 @@ skill({
 						forced: true,
 						prompt: "【醉梦" + event.num + "/" + game.players.length + "】：选择一名角色，获得其区域内一张牌",
 						filterTarget: (card, player, target) => {
-							return target.countMark("zuimengmrfz_remove") < 2;
+							return target.countCards("hej") > 0 && target.countMark("zuimengmrfz_remove") < 2;
 						},
 					})
 					.set("ai", target => {

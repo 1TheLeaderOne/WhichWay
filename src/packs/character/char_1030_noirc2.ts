@@ -367,6 +367,27 @@ skill({
 		ai: {
 			threaten: 0.8,
 		},
+		group: ["juhemrfz_mark"],
+		subSkill: {
+			mark: {
+				charlotte: true,
+				silent: true,
+				forced: true,
+				firstDo: true,
+				trigger: {
+					target: "shaMiss",
+					global: "eventNeutralized",
+				},
+				filter(event, player, name) {
+					if (event.type !== "card" || event.player === player) return false;
+					if (name !== "shaMiss" && event._neutralize_event.player !== player) return false;
+					return event.player;
+				},
+				async content(event, trigger, player) {
+					if (player.countMark("lianqimrfz") < 3) player.addMark("lianqimrfz", 1);
+				},
+			},
+		},
 	},
 });
 

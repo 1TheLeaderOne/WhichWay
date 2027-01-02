@@ -92,7 +92,7 @@ skill({
 			while (cards.length < num) {
 				let card = get.discardPile(card => {
 					return !cards.includes(card) && !banCards.includes(card);
-				});
+				}, "random");
 				if (card) cards.push(card);
 				else break;
 			}
@@ -123,7 +123,7 @@ skill({
 							return true;
 						}
 					}
-					return true;
+					return false;
 				},
 				async content(event, trigger, player) {
 					if (trigger.delay == false) game.delay();
@@ -156,7 +156,7 @@ skill({
 							const name = get.name(i);
 							if (!player.storage.kongwomrfz_get.includes(name)) player.storage.kongwomrfz_get.add(name);
 						}
-						player.gain({ cards, animate: "gain2" });
+						player.gain({ cards: result.links, animate: "gain2" });
 						player.logSkill("kongwomrfz");
 					}
 				},

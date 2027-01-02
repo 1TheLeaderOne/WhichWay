@@ -23,6 +23,7 @@ skill({
 		},
 		enable: ["chooseToUse", "chooseToRespond"],
 		filter: function (event, player) {
+			if (player.hasSkill("baiweimrfz_ban")) return false;
 			if (player.countCards("h") < 1 || Object.keys(player.storage.baiweimrfz).length < 1) return false;
 			for (let i of lib.inpile) {
 				let type = get.type(i);
@@ -105,10 +106,11 @@ skill({
 				};
 			},
 			prompt: function (links, player) {
-				return "将任意张字数之和为" + get.cnNumber(links[0][2]) + "的牌为当做" + (get.translation(links[0][3]) || "") + get.translation(links[0][2]) + "使用";
+				return "将任意张字数之和为" + get.cnNumber(get.cardNameLength(links[0][2])) + "的牌当做" + (get.translation(links[0][3]) || "") + get.translation(links[0][2]) + "使用";
 			},
 		},
 		hiddenCard: function (player, name) {
+			if (player.hasSkill("baiweimrfz_ban")) return false;
 			if (!lib.inpile.includes(name)) return false;
 			let type = get.type(name);
 			return (type == "basic" || type == "trick") && player.storage.baiweimrfz[name] && player.countCards("h") > 0;
@@ -135,7 +137,7 @@ skill({
 			},
 			use: {
 				silent: true,
-				trigger: { global: "useCard" },
+				trigger: { global: ["useCard", "respond"] },
 				filter: function (event, player) {
 					if (!event.card || !event.card.isCard || player.hasSkill("baiweimrfz_ban")) return false;
 					//@ts-ignore
@@ -156,7 +158,7 @@ skill({
 	},
 	nuanxiangmrfz: {
 		audio: ["部署1","部署2"],
-		trigger: { player: "useCardAfter" },
+		trigger: { player: ["useCardAfter", "respondAfter"] },
 		filter: function (event, player) {
 			if (player.hasSkill("nuanxiangmrfz_ban")) return false;
 			return event.card && event.card.cards && !event.card.isCard;

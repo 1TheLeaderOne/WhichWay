@@ -21,7 +21,7 @@ translate({
 	[`${NAME}_prefix`]: "予愿",
 
 	feijianmrfz: "飞笺",
-	feijianmrfz_info: "使命技，每种类型的牌每回合限一次，你可以视为使用你手牌中的一张基本牌或普通锦囊牌并将此牌交给一名其他角色，获得此牌的角色选择令你模一张牌或弃置此牌。<br>成功：你因【飞笺】而摸至少两次牌：回复一点体力。",
+	feijianmrfz_info: "使命技，每种类型的牌每回合限一次，你可以视为使用你手牌中的一张基本牌或普通锦囊牌并将此牌交给一名其他角色，获得此牌的角色选择令你摸一张牌或弃置此牌。<br>成功：你因【飞笺】而摸至少两次牌：回复一点体力。",
 
     "feijianmrfz_draw":"invisible",
 });
@@ -159,7 +159,7 @@ skill({
 				}
 			}
 		},
-        group:["feijianmrfz_achieve","feijianmrfz_count"],
+        group:["feijianmrfz_achieve","feijianmrfz_count","feijianmrfz_clear"],
         subSkill:{
 			clear:{
 				charlotte:true,

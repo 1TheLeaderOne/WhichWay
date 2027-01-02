@@ -79,7 +79,7 @@ skill({
 				return player.hasUseTarget(card, false, false) && getCount(player, event, "all") % 3 === 0;
 			}
 			//修改前
-			return event.name === "useCard" && player.hasUseTarget(card, true, false) && getCount(player, event, "useCard") % 3 === 0;
+			return _status.currentPhase === player && event.name === "useCard" && player.hasUseTarget(card, true, false) && getCount(player, event, "useCard") % 3 === 0;
 		},
 		prompt2(event, player) {
 			return isChanged(player) ? "视为使用一张无距离限制且不计入次数的【杀】，然后你摸一张牌" : "视为使用一张不计入次数的【杀】，若此【杀】造成了伤害，你摸一张牌";
@@ -93,7 +93,7 @@ skill({
 					prompt: isChanged(player) ? "视为使用一张无距离限制且不计入次数的【杀】，然后你摸一张牌" : "视为使用一张不计入次数的【杀】，若此【杀】造成了伤害，你摸一张牌",
 				})
 				.set("addCount", false)
-				.set("nodistance", !isChanged(player));
+				.set("nodistance", isChanged(player));
 			if (isChanged(player)) {
 				player.draw();
 				player.logSkill("wowumrfz");
@@ -220,6 +220,8 @@ function getCount(player: Player, event: GameEvent, type: "useCard" | "respond" 
 	else if (type === "respond") filters.push("respond");
 	else filters.push(...["useCard", "respond"]);
 
+	//修改前只统计当前回合内使用的牌；修改后累计整局使用和打出
+	if (type === "useCard") return player.getHistory("useCard", undefined, event).length;
 	const history = game.getAllGlobalHistory("everything", evt => filters.includes(evt.name) && evt.player == player, event);
 	return history.length;
 }

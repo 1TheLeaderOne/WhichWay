@@ -173,12 +173,13 @@ skill({
 				if (targets.length > cards.length) {
 					targets = targets.splice(0, cards.length);
 				}
-				let result = {
-					targets: targets,
-					cards: cards.slice(0, targets.length),
-					bool: true,
-				};
-				event.result = result;
+				event.result = targets.length
+					? {
+							targets: targets,
+							cards: cards.slice(0, targets.length),
+							bool: true,
+						}
+					: { bool: false };
 			}
 		},
 		async content(event, trigger, player) {

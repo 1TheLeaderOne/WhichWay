@@ -84,7 +84,7 @@ skill({
 		},
 		usable: 1,
 		async cost(event, trigger, player) {
-			let num = Math.floor(game.players.filter(char => char !== player && char.inRangeOf(player)).length / 2);
+			let num = Math.ceil(game.players.filter(char => char !== player && char.inRangeOf(player)).length / 2);
 			event.result = await player
 				.chooseTarget()
 				.set("prompt", get.prompt("newhemingmrfz"))
@@ -94,7 +94,7 @@ skill({
 				.forResult();
 		},
 		async content(event, trigger, player) {
-			let num = Math.floor(game.players.filter(char => char !== player && char.inRangeOf(player)).length / 2);
+			let num = Math.ceil(game.players.filter(char => char !== player && char.inRangeOf(player)).length / 2);
 			game.asyncDraw(event.targets, num);
 		},
 	},

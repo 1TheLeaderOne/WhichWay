@@ -26,11 +26,11 @@ skill({
 	xuekuangmrfz: {
 		mod: {
 			maxHandcard(player, num) {
-				return (num += Math.min(4,player.countCards("h", card => get.name(card) === "du")));
+				return (num += Math.min(player.maxHp,player.countCards("h", card => get.name(card) === "du")));
 			},
 			cardUsable(card, player, num) {
 				if (get.name(card) === "sha") {
-					return (num += Math.min(4,player.countCards("h", card => get.name(card) === "du")));
+					return (num += Math.min(player.maxHp,player.countCards("h", card => get.name(card) === "du")));
 				}
 			},
 		},
@@ -131,11 +131,11 @@ skill({
             const suit = get.suit(trigger.card) 
             player.storage.buxiumrfz = suit;
             player.addTip("buxiumrfz_tip",`不休${get.translation(suit)}`);
-            player.when({player:"useCardEnd"})
+            player.when({player:["useCardEnd","respondEnd"]})
                 .step(async (event,trigger,player)=>{})
                 .assign({
                     mod:{
-                        cardEnabled2(card:Card, player, result) {
+                        cardEnabled(card:Card, player, event) {
                             if(get.suit(card) === player.storage.buxiumrfz){
                                 return false;
                             }

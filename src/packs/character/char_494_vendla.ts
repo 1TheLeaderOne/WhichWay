@@ -93,7 +93,7 @@ skill({
 								return ["有", "没有"].randomGet();
 							})
 							.set("is", event.is)
-							.set("target", target)
+							.set("target", player)
 							.forResult();
 					} else {
 						return;

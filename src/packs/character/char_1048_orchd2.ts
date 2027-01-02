@@ -68,7 +68,7 @@ skill({
 			event.result = await player
 				.chooseTarget({
 					prompt: get.prompt("longjianmrfz"),
-					prompt2: `你可以展示其中一名目标角色的一张手牌，若与你使用的牌<br>花色相同：此牌不可被响应<br>类别相同：此牌伤害+1<br><font color = red>乘势</font>:额外结算一次且本回合使用【杀】无次数限制。`,
+					prompt2: `你可以展示其中一名目标角色的一张手牌，若与你使用的牌<br>花色相同：此牌不可被响应<br>颜色相同：此牌伤害+1<br><font color = red>乘势</font>:额外结算一次且本回合使用【杀】无次数限制。`,
 					filterTarget(card, player, target) {
 						const targets = get.event().targetsx as Player[];
 						return targets.includes(target) && target.countCards("h") > 0;

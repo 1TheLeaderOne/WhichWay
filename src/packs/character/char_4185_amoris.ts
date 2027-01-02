@@ -62,6 +62,7 @@ skill({
 			mark: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: {
 					player: "useCardBegin",
 				},
@@ -106,26 +107,25 @@ skill({
 		// @ts-ignore
 		filter(event, player) {
 			const num = lib.skill.wuweimrfz.getNum(player, "jiaoyingmrfz");
-			return player.countCards("he") > 0 && num > 0;
+			return num > 0 && player.countCards("he") >= num;
 		},
 		// @ts-ignore
 		async cost(event, trigger, player) {
 			const num = lib.skill.wuweimrfz.getNum(player, "jiaoyingmrfz");
 			event.result = await player
 				.chooseCard()
+				.set("position", "he")
 				.set("prompt", get.prompt("jiaoyingmrfz"))
 				.set("prompt2", `你可以${get.poptip("sjzx_zhiheng")}${num}`)
 				.set("ai", card => 8 - get.value(card))
-				.set("selectCard", () => {
-					return [1, get.event().num];
-				})
+				.set("selectCard", num)
 				.set("num", num)
 				.forResult();
 		},
 		// @ts-ignore
 		async content(event, trigger, player) {
-			player.discard({ cards: event.cards });
-			player.draw(event.cards.length);
+			await player.discard({ cards: event.cards });
+			await player.draw(event.cards.length);
 		},
 	},
 });
@@ -133,7 +133,7 @@ skill({
 translate({
 	char_4185_amoris: "祐天寺若麦",
 	leigumrfz: "擂鼓",
-	leigumrfz_info: "锁定技。<br>①你使用手牌最[左侧/右侧]的牌后，你[摸一张牌/重铸一张牌]，然后你本回合所有牌的使用次数+X（同类效果取最高值）;<br>②你不能整理手牌。",
+	leigumrfz_info: "锁定技。<br>①你使用手牌最左侧的牌后，你摸一张牌；你使用手牌最右侧的牌后，你可以重铸一张牌；然后你本回合所有牌的使用次数+X（同类效果取最高值）;<br>②你不能整理手牌。",
 	jiaoyingmrfz: "校音",
 	jiaoyingmrfz_info: `出牌阶段开始或结束时，你可以${get.poptip("sjzx_zhiheng")}X。`,
 });

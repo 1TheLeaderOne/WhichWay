@@ -188,11 +188,12 @@ skill({
 						try {
 							const storage = player.storage.mizongmrfz_eff;
 							const event = get.event();
+							if (get.type(card) === "equip") return;
 
 							if (event.name === "_wuxie") {
 								if (card.name !== "wuxie" && storage === false) return "wuxie";
 								if (card.name === "wuxie" && storage === true) {
-									return lib.skill.mizongmrfz_eff.inpile.filter(i => i.name !== "wuxie").randomGet();
+									return lib.skill.mizongmrfz_eff.inpile.filter(i => i !== "wuxie").randomGet();
 								}
 							}
 

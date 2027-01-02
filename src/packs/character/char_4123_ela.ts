@@ -8,7 +8,7 @@ skill({
 		audio: ["作战中1","作战中2"],
 		trigger: { source: "damageEnd" },
 		filter(event, player) {
-			return event.card && get.color(event.card) != "none" && event.player && event.player.isIn() && (!event.player.storage.zuzhimrfz || !event.player.storage.zuzhimrfz.includes(get.color(event.card)));
+			return event.card && get.color(event.card) != "none" && event.player && event.player.isIn() && (!event.player.storage.zuzhimrfz_ban || !event.player.storage.zuzhimrfz_ban.includes(get.color(event.card)));
 		},
 		prompt(event, player) {
 			return `【阻滞】:是否令${event.player == player ? "你" : get.translation(event.player)}本回合无法使用或打出${get.translation(get.color(event.card))}的牌？`;
@@ -169,7 +169,8 @@ skill({
 					// if (target.countDiscardableCards(player, 'he')) player.discardPlayerCard('he', true, target)
 					//     .set('target', target)
 					//     .set('ai', lib.card.guohe.ai.button);
-					if (player.canUse({ name: "sha", nature: "thunder" }, target, false)) {
+					let used = false;
+					if (player.canUse({ name: "sha", nature: "thunder" }, target)) {
 						let { control } = await player
 							.chooseControl({controls:["red", "black"]})
 							.set("prompt", `【雷鸣】:请选择使用雷【杀】的颜色`)
@@ -209,8 +210,7 @@ skill({
 									nature: "thunder",
 									color: control,
 								},
-								target,
-								false
+								target
 							)
 						) {
 							const card = get.autoViewAs({
@@ -218,14 +218,16 @@ skill({
 									nature: "thunder",
 									color: control,
 								})
-							player.useCard(
+							await player.useCard(
 								{
 									card,
 									targets:[target],
 								}
 							);
+							used = true;
 						}
 					}
+					if (!used) return;
 					let list:any[] = [],
 						storage = player.storage.leimingmrfz,
 						card = trigger.card;

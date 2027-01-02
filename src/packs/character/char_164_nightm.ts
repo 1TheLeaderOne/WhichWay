@@ -15,24 +15,27 @@ function patchTaoCard() {
 	const selectTarget = lib.card.tao.selectTarget;
 	const filterTarget = lib.card.tao.filterTarget;
 
+	const isBiaoliRed = function (card, player) {
+		if (!card.storage || !card.storage.biaolimrfz) return false;
+		return (card.storage.biaolimrfz_mode || player.storage.biaolimrfz) == "red";
+	};
 	lib.card.tao.enable = function (card, player) {
-		if (player.storage.biaolimrfz && player.storage.biaolimrfz == "red" && player.isPhaseUsing()) {
-			if (card.storage.biaolimrfz) return true;
-			return player.hp < player.maxHp;
+		if (isBiaoliRed(card, player) && player.isPhaseUsing()) {
+			return true;
 		}
 		return enable(card, player);
 	};
 	lib.card.tao.selectTarget = function () {
 		let player = _status.event.player;
-		if (player.storage.biaolimrfz && player.storage.biaolimrfz == "red" && player.isPhaseUsing()) {
+		let hasRedBiaoli = player.getCards("h").some(card => isBiaoliRed(card, player));
+		if ((player.storage.biaolimrfz == "red" || hasRedBiaoli) && player.isPhaseUsing()) {
 			return [1, 1];
 		}
 		return selectTarget;
 	};
 	lib.card.tao.filterTarget = function (card, player, target) {
-		if (player.storage.biaolimrfz && player.storage.biaolimrfz == "red" && player.isPhaseUsing()) {
-			if (card.storage.biaolimrfz) return target.hp < target.maxHp;
-			return target.hp < target.maxHp && target == player;
+		if (isBiaoliRed(card, player) && player.isPhaseUsing()) {
+			return target.hp < target.maxHp;
 		}
 		return filterTarget(card, player, target);
 	};
@@ -45,8 +48,10 @@ skill({
 				if (get.itemtype(card) == "card" && card.storage && card.storage.biaolimrfz == true) return num + 1;
 			},
 			cardname(card, player, name) {
-				let storage = player.storage.biaolimrfz == "red" ? "tao" : "sha";
-				if (card.storage && card.storage.biaolimrfz == true) return storage;
+				if (card.storage && card.storage.biaolimrfz == true) {
+					let mode = card.storage.biaolimrfz_mode || player.storage.biaolimrfz;
+					return mode == "red" ? "tao" : "sha";
+				}
 			},
 			targetInRange(card, player, target) {
 				if (card.storage && card.storage.biaolimrfz == true && get.name(card) == "sha" && target.hp >= player.hp) return true;
@@ -62,11 +67,14 @@ skill({
 			let red = 0;
 			for (let i of cards) {
 				if (get.color(i) == "red") red++;
+			}
+			const mode = red > 1 ? "red" : "black";
+			for (let i of cards) {
 				i.storage.biaolimrfz = true;
+				i.storage.biaolimrfz_mode = mode;
 				i.addGaintag("biaolimrfz");
 			}
-			if (red > 1) player.storage.biaolimrfz = "red";
-			else player.storage.biaolimrfz = "black";
+			player.storage.biaolimrfz = mode;
 		},
 		group: ["biaolimrfz_nocount", "biaolimrfz_set"],
 		subSkill: {

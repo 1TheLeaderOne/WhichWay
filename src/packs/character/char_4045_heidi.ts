@@ -7,9 +7,10 @@ skill({
 	anxinmrfz: {
 		audio: ["作战中1", "作战中2"],
 		trigger: { global: "gainEnd" },
-		filter: function (event, player) {
-			if (event.source === undefined || !event.source.isIn()) return false;
-			if (event.source != player || !event.cards) return false;
+			filter: function (event, player) {
+				if (event.source === undefined || !event.source.isIn()) return false;
+				if (event.player === player) return false;
+				if (event.source != player || !event.cards) return false;
 			return event.cards.length > 0;
 		},
 		async content(event, trigger, player) {
@@ -131,7 +132,7 @@ skill({
 					},
 					cardnature(card, player) {
 						let viewsCard = card.storage.anxinmrfz;
-						if (get.itemtype(card) == "card" && card.hasGaintag("anxinmrfz")) return viewsCard.nature;
+						if (get.itemtype(card) == "card" && card.hasGaintag("anxinmrfz")) return viewsCard.nature || false;
 					},
 				},
 			},

@@ -66,7 +66,7 @@ skill({
 						.chooseTarget({
 							prompt: "你可以将【支援装备】移动至一名其他角色的装备区",
 							filterTarget(card, player, target) {
-								return target !== player && !target.getEquip(5) && !target.hasEnabledSlot(5);
+								return target !== player && !target.getEquip(5) && target.hasEmptySlot(5);
 							},
 						})
 						.set("ai", target => {
@@ -83,7 +83,8 @@ skill({
 								event.card = player.getCards("e", card => {
 									return card.name === list[i];
 								});
-								await player.lose({ cards: [event.card], position: ui.ordering, visible: true });
+								//@ts-ignore event.card 实为 getCards 返回的 Card[]，游戏事件类型声明较窄
+								await player.lose({ cards: event.card, position: ui.ordering, visible: true });
 								player.line(result.targets[0]);
 								event.target = result.targets[0];
 							}
@@ -99,6 +100,7 @@ skill({
 				},
 			},
 			zb: {
+				forced: true,
 				trigger: { player: "phaseZhunbeiBegin" },
 				filter: function (event, player) {
 					let list = ["baitiemrfzcard1", "baitiemrfzcard2", "baitiemrfzcard3"];
@@ -113,7 +115,7 @@ skill({
 					// step 0
 					const next = player
 						.chooseControl()
-						.set("choiceList", ["白铁多功能平台 - 攻击型：当你造成至少两点伤害时，你可以令此伤害 +1。", "白铁多功能平台 - 支援型：锁定技，弃牌阶段开始时，你额外执行一个出牌阶段和摸牌阶段。", "铁钳号原型机：出牌阶段你可以弃置 X 张带有伤害类标签的牌，然后选择一名你攻击范围内的其他角色，对其造成一点伤害（X=此技能本回合使用数 +1）。"])
+						.set("choiceList", ["白铁多功能平台 - 攻击型：当你造成至少两点伤害时，你可以令此伤害 +1。", "白铁多功能平台 - 支援型：锁定技，弃牌阶段开始时，你摸一张牌并额外执行一个出牌阶段。", "铁钳号原型机：出牌阶段你可以弃置 X 张带有伤害类标签的牌，然后选择一名你攻击范围内的其他角色，对其造成一点伤害（X=此技能本回合使用数 +1）。"])
 						.set("ai", () => {
 							return [0, 1, 2].randomGet();
 						});
@@ -234,7 +236,7 @@ skill({
 					.chooseTarget({
 						prompt: "你可以令一名角色装备【支援装备】",
 						filterTarget(card, player, target) {
-							return !target.getEquip(5) && !target.hasEnabledSlot(5);
+							return !target.getEquip(5) && target.hasEmptySlot(5);
 						},
 					})
 					.set("ai", target => {

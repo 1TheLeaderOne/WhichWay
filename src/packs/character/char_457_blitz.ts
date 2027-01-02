@@ -1,5 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { character, skill, translate, characterTitle, characterIntro } from "../hooks.ts";
+import { character, skill, translate, characterTitle, characterIntro, dynamicTranslate } from "../hooks.ts";
 
 character("char_457_blitz", { pack: "epicSJZX", sex: "male", group: "othermrfz", hp: 4, skills: ["shandunmrfz", "xuanmumrfz", "chuandunmrfz"],designer:["圣晴天空"] });
 
@@ -57,15 +57,10 @@ skill({
 			}
 
 			function canRespond(card1, card2) {
-				/**@ts-ignore */
+				const target = trigger.targets[0];
 				let info1 = get.name(card1),
-					/** @ts-ignore */
-					info2 = get.name(card2);
-				let tmp_bool = false;
-				if ((info1 == "sha" || info1 == "wanjian") && info2 == "shan") tmp_bool = true;
-				if ((info1 == "juedou" || info1 == "nanman") && info2 == "sha") tmp_bool = true;
-				/**@ts-ignore */
-				if (get.type(card1) == "trick" && info2 == "wuxie") tmp_bool = true;
+					info2 = get.name(card2, target);
+				const tmp_bool = target.canRespond(trigger, card2) === true;
 				let str = (tmp_bool == true ? "" : "不") + "能响应";
 				info1 = "<font color=rgb(255,255,122)>【" + get.translation(info1) + "】</font>";
 				info2 = "<font color=rgb(255,255,122)>【" + get.translation(info2) + "】</font>";
@@ -126,12 +121,19 @@ skill({
 translate({
 	char_457_blitz: "闪击",
 	shandunmrfz: "闪盾",
-	shandunmrfz_info: "锁定技，若你于本轮[有/没有]执行过回合，其他角色与你和你与其他角色计算的距离[-1/+1]。",
+	shandunmrfz_info: "锁定技，若你于本轮已执行过回合，其他角色与你计算的距离-1，你与其他角色计算的距离-1；若你于本轮没有执行过回合，其他角色与你计算的距离+1，你与其他角色计算的距离+1。",
 	xuanmumrfz: "炫目",
 	xuanmumrfz_info: "每轮限四次，当你使用单一目标的基本牌或普通锦囊牌选择了其他角色为目标后，且你与其的距离不大于1，你可以展示其一张手牌，若其展示的牌不能响应你对其使用的牌，则其不能响应此牌且你获得其一张手牌。",
 	chuandunmrfz: "穿盾",
 	chuandunmrfz_info: '锁定技，当你受到伤害后，你摸一张牌并展示之，若此牌的花色为♠或♥且点数为6，你失去<span style="text-decoration:line-through">1145141919810点</span>所有体力。',
 	chuandunmrfz_append: "THX,Ubi",
+});
+
+dynamicTranslate({
+	shandunmrfz(player) {
+		if (player.isAction()) return "锁定技，若你于本轮已执行过回合，其他角色与你计算的距离-1，你与其他角色计算的距离-1。";
+		return "锁定技，若你于本轮没有执行过回合，其他角色与你计算的距离+1，你与其他角色计算的距离+1。";
+	},
 });
 
 characterIntro("char_457_blitz", "闪击，彩虹小队的成员之一，为人幽默和蔼，擅长在室内与街巷环境作战。</br>以手枪为主要武器，同时携带经G52型闪光战术护盾，一旦在近战中开启，将能致盲几米内的作战目标，为整个小队提供战术优势。");

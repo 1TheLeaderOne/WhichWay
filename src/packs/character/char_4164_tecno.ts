@@ -11,7 +11,7 @@ skill({
 		},
 		onremove(player) {
 			for (let i of game.players) {
-				if (i.name === "muouwuzhemrfz") i.die();
+				if (i.name === "muouwuzhemrfz" && (i as any).host === player) i.die();
 			}
 		},
 		audio: ["作战中1","作战中2"],
@@ -47,7 +47,7 @@ skill({
 			}
 			await game.updateRoundNumber();
 			for (let i of game.players) {
-				if (i === player || i.suoumrfz === true) {
+				if (i === player || i.suoumrfz === player) {
 					i.draw();
 				}
 			}

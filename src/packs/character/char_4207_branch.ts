@@ -173,11 +173,11 @@ skill({
 			filter(event, player) {
 				return game.hasPlayer(char => char.countCards("he") >= this.getSkillCount(player) + 1 && char !== player) && event.filterCard({ name: "tao" }, player, event);
 			},
-			filterTarget(card, player, target) {
-				return target !== player && target.countCards("he") >= lib.skill.hanshengmrfz.getSkillCount(player);
-			},
-			hiddenCard(player, name) {
-				if (!game.hasPlayer(char => char.countCards("he") >= lib.skill.hanshengmrfz.getSkillCount(player) && char !== player)) return false;
+				filterTarget(card, player, target) {
+					return target !== player && target.countCards("he") >= lib.skill.hanshengmrfz.getSkillCount(player) + 1;
+				},
+				hiddenCard(player, name) {
+					if (!game.hasPlayer(char => char.countCards("he") >= lib.skill.hanshengmrfz.getSkillCount(player) + 1 && char !== player)) return false;
 				return name === "tao";
 			},
 			async content(event, trigger, player) {

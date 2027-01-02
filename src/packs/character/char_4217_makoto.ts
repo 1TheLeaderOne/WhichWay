@@ -203,7 +203,7 @@ const resigter = function (name = "char_4217_makoto") {
 				player: "dyingAfter",
 			},
 			init(player, skill) {
-				player.storage[skill] = 1;
+				if (player.storage[skill] !== 1 && player.storage[skill] !== 2) player.storage[skill] = 1;
 			},
 			zhuanhuanji(player, skill) {
 				player.storage[skill] = player.storage[skill] === 1 ? 2 : 1;
@@ -256,11 +256,11 @@ const resigter = function (name = "char_4217_makoto") {
 									return -get.value(card);
 								},
 							});
+							await target.damage({
+								num: 1,
+								source: player,
+							});
 						}
-						await target.damage({
-							num: 1,
-							source: player,
-						});
 					}
 				}
 
@@ -318,7 +318,7 @@ const resigter = function (name = "char_4217_makoto") {
 				player: "phaseEnd",
 			},
 			init(player, skill) {
-				player.storage[skill] = 1;
+				if (player.storage[skill] !== 1 && player.storage[skill] !== 2) player.storage[skill] = 1;
 			},
 			zhuanhuanji(player, skill) {
 				player.storage[skill] = player.storage[skill] === 1 ? 2 : 1;

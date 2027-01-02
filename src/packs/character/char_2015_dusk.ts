@@ -73,7 +73,8 @@ skill({
 					return player.getStorage("huijuanmrfz").length;
 				},
 				async content(event, trigger, player) {
-					for (let i = 0; i < 2; i++) player.unmarkAuto("huijuanmrfz", [player.getStorage("huijuanmrfz")[0]]);
+					const list = player.getStorage("huijuanmrfz").slice();
+					if (list.length) player.unmarkAuto("huijuanmrfz", list);
 				},
 			},
 			use: {
@@ -177,12 +178,12 @@ skill({
 		frequent: true,
 		async content(event, trigger, player) {
 			let cardt = get.cardPile2(function (card) {
-				return get.type(card, "trick") == get.type(trigger.card);
+				return get.type(card, "trick") == get.type(trigger.card, "trick");
 			});
 			let cardf = get.cardPile2(trigger.card.name);
 			if (player.storage.dianjingmrfz == true) {
 				if (cardt) player.gain({ cards: [cardt], animate: "gain2" });
-				else player.chat(`牌堆中没有${get.translation(cardt)}牌`);
+				else player.chat("牌堆中没有同类型的牌");
 			} else {
 				if (cardf) player.gain({ cards: [cardf], animate: "gain2" });
 				else player.chat("牌堆中没有【" + get.translation(trigger.card.name) + "】");
@@ -193,12 +194,12 @@ skill({
 	cangjuanmrfz: {
 		mod: {
 			ignoredHandcard: function (card, player) {
-				if (card.hasGaintag("cangjuanmrfz")) {
+				if (player.getStorage("cangjuanmrfz_tagged").includes(card)) {
 					return true;
 				}
 			},
 			cardDiscardable: function (card, player, name) {
-				if (name == "phaseDiscard" && card.hasGaintag("cangjuanmrfz")) return false;
+				if (name == "phaseDiscard" && player.getStorage("cangjuanmrfz_tagged").includes(card)) return false;
 			},
 		},
 		audio: ["完成高难行动","编入队伍"],
@@ -210,6 +211,10 @@ skill({
 		async content(event, trigger, player) {
 			player.addMark("cangjuanmrfz", 1, false);
 			trigger.gaintag.add("cangjuanmrfz");
+			const tagged = (player.storage.cangjuanmrfz_tagged ??= []);
+			for (const card of trigger.cards || []) {
+				if (!tagged.includes(card)) tagged.push(card);
+			}
 		},
 		group: "cangjuanmrfz_remove",
 		subSkill: {
@@ -219,6 +224,9 @@ skill({
 				direct: true,
 				trigger: { global: "roundStart" },
 				async content(event, trigger, player) {
+					const tagged = player.getStorage("cangjuanmrfz_tagged").slice();
+					if (tagged.length) player.removeGaintag("cangjuanmrfz", tagged);
+					delete player.storage.cangjuanmrfz_tagged;
 					player.removeMark("cangjuanmrfz", 3);
 					player.removeGaintag("cangjuanmrfz");
 				},
@@ -230,7 +238,7 @@ skill({
 translate({
 	char_2015_dusk: "夕",
 	huijuanmrfz: "绘卷",
-	huijuanmrfz_info: "①锁定技，你记录每轮第一张没有被记录过的被使用的普通锦囊牌、基本牌和非延时锦囊的牌名；你的回合结束时，你删除所有被记录的牌名。②你可以将一张手牌当做你记录的牌名的牌使用或打出（此牌不计入使用次数），然后删除你使用的牌的牌名。",
+	huijuanmrfz_info: "①锁定技，你记录每轮第一张没有被记录过的被使用的普通锦囊牌、基本牌和延时锦囊牌的牌名；你的回合结束时，你删除所有被记录的牌名。②你可以将一张手牌当做你记录的牌名的牌使用或打出（此牌不计入使用次数），然后删除你使用的牌的牌名。",
 	dianjingmrfz: "点睛",
 	dianjingmrfz_info: "转换技，当你使用转化牌时，你可以从牌堆中获得与你使用的转化牌的阳:牌名相同;阴:类型相同的牌。",
 	cangjuanmrfz: "藏卷",

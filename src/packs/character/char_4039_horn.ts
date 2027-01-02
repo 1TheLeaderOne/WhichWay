@@ -89,7 +89,6 @@ skill({
 		},
 		async content(event, trigger, player) {
 			player.addMark("charge");
-			player.draw();
 		},
 		group: ["biaohaomrfz_usesha", "biaohaomrfz_allin"],
 		subSkill: {
@@ -163,6 +162,7 @@ skill({
 								isCard: true,
 							}),
 							prompt: "请选择【杀】的目标 (【杀】:" + (num < 4 ? num : 3) + "/3;【万箭齐发】:0/1)",
+							forced: true,
 							addCount: false,
 						});
 						//@ts-ignore
@@ -205,9 +205,10 @@ skill({
 			});
 			trigger.cancel();
 			game.log(player, "复活");
-			if (player.getDamagedHp()) player.recover(player.maxHp);
 			if (player.maxHp >= 2) player.loseMaxHp(player.maxHp - 2);
 			else player.gainMaxHp(2 - player.maxHp);
+			player.hp = 2;
+			player.$update();
 			player.draw(4);
 			player.link(false);
 			player.turnOver(false);
@@ -233,8 +234,8 @@ characterIntro("char_4039_horn", "号角，毕业于维多利亚皇家近卫学�
 
 dynamicTranslate({
 	xuezhanmrfz(player) {
-		if (!player.storage.xuezhanmrfz) return "锁定技，当你首次即将死亡时，取消之，然后你将体力值和体力上限调整至2，并摸4张牌。";
-		return "<font color=#696969>锁定技，当你首次即将死亡时，取消之，然后你将体力值和体力上限调整至2，并摸4张牌。</font>";
+		if (!player.storage.xuezhanmrfz) return "锁定技，当你首次即将死亡时，取消之，然后你将体力值和体力上限调整至2、弃置你的区域内所有牌、摸4张牌并重置你的武将牌。";
+		return "<font color=#696969>锁定技，当你首次即将死亡时，取消之，然后你将体力值和体力上限调整至2、弃置你的区域内所有牌、摸4张牌并重置你的武将牌。</font>";
 	},
 	dunpaomrfz(player) {
 		if (!player.storage.dunpaomrfz) return "锁定技，你的攻击范围+5，你不能指定与你距离为1的角色为目标；当你使用【杀】对距离你大于1的角色造成伤害时，该角色进行判断，若不为红色，此伤害+1；回合开始时，你可以修改此技能。";

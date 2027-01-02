@@ -93,18 +93,13 @@ skill({
 		},
 		async content(event, trigger, player) {
 			const { name, nature } = event.cost_data;
-			const { cards: [card] = [] } = await player
+			await player
 				.chooseUseTarget()
 				.set("card",{name: name, nature: nature})
 				.set("forced", true)
 				.set("addCount", false)
 				.set("nodistance", true)
 				.forResult();
-			if (!card) return;
-
-			if (typeof player.getStat("card")?.[name] === "number") {
-				player.getStat("card")[name]--;
-			}
 		},
 	},
 	tiankuimrfz: {
@@ -157,8 +152,9 @@ function getDifferent(player: Player, getNum: boolean = false): VCard[] | number
 		if (!["trick", "basic"].includes(get.type(name)) && !getNum) continue;
 		if (name === "sha") {
 			["fire", "thunder", "ice", undefined].forEach(nature => simples.push({ name: "sha", nature }));
+		} else {
+			simples.push({ name, nature: undefined });
 		}
-		simples.push({ name, nature: undefined });
 	}
 
 	for (const evt of events) {

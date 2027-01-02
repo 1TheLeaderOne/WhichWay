@@ -144,17 +144,30 @@ skill({
 		async content(event, trigger, player) {
 			const cards = trigger.cards;
 			let target = trigger.player;
-			target.addTempSkill("guiyaomrfz_eff", { player: "phaseEnd" });
-			if (cards.every(card => get.color(card) === "red")) {
-				if (!target.storage.guiyaomrfz_eff) target.storage.guiyaomrfz_eff = 0;
-				target.storage.guiyaomrfz_eff++;
-			} else {
-				if (!target.storage.guiyaomrfz_eff) target.storage.guiyaomrfz_eff = 0;
-				target.storage.guiyaomrfz_eff--;
-				target.loseHp(2);
-			}
+			const isRed = cards.every(card => get.color(card) === "red");
+			if (typeof target.storage.guiyaomrfz_wait !== "number") target.storage.guiyaomrfz_wait = 0;
+			target.storage.guiyaomrfz_wait += isRed ? 1 : -1;
+			if (!target.hasSkill("guiyaomrfz_wait")) target.addSkill("guiyaomrfz_wait");
+			if (!isRed) await target.loseHp(2);
 		},
 		subSkill: {
+			wait: {
+				silent: true,
+				charlotte: true,
+				forced: true,
+				trigger: {
+					player: "phaseBegin",
+				},
+				async content(event, trigger, player) {
+					const num = player.storage.guiyaomrfz_wait || 0;
+					delete player.storage.guiyaomrfz_wait;
+					player.removeSkill("guiyaomrfz_wait");
+					if (num === 0) return;
+					player.storage.guiyaomrfz_eff = (player.storage.guiyaomrfz_eff || 0) + num;
+					player.addTempSkill("guiyaomrfz_eff", { player: "phaseEnd" });
+					player.markSkill("guiyaomrfz_eff");
+				},
+			},
 			eff: {
 				silent: true,
 				charlotte: true,

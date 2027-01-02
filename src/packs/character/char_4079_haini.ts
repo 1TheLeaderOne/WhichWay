@@ -14,20 +14,25 @@ skill({
 			if (player.getDamagedHp() < 1) return false;
 			return 3 - player.getDamagedHp() + player.getCards("he", card => get.value(card) < 7).length;
 		},
-		async cost(event, trigger, player) {
-			const result = await player
-				.chooseToDiscard({
-					selectCard: 2,
-					position: "he",
-				})
-				.set("prompt2", `你可以弃置两张牌并回复${trigger.num}点体力，若你弃置的牌类别不同，你将手牌补至5张`)
+			async cost(event, trigger, player) {
+				const result = await player
+					.chooseToDiscard({
+						selectCard: 2,
+						position: "he",
+						//@ts-ignore filterOk 为本体支持但类型声明缺失的选项
+						filterOk: () => {
+							const cards = ui.selected.cards;
+							return cards.length < 2 || get.color(cards[0]) !== get.color(cards[1]);
+						},
+					})
+					.set("prompt2", `你可以弃置两张不同颜色的牌并回复${trigger.num}点体力，若弃置的牌类别不同，你将手牌补至5张`)
 				.set("ai", card => {
 					let player = get.event().player,
 						selected = ui.selected.cards,
 						num = get.value(card);
 					for (let i of selected) {
-						if (get.type2(i) == get.type2(card)) num - 3;
-						else num + 2;
+						if (get.type2(i) == get.type2(card)) num -= 3;
+						else num += 2;
 					}
 					return 7 - num + player.getDamagedHp();
 				})
@@ -119,7 +124,6 @@ skill({
 				let cards = game.cardsGotoOrdering(get.cards(3)).cards;
 				player.showCards(cards, `${get.translation(player)}展示了牌堆顶三张牌`);
 				let canUse = cards.filter(i => player.hasUseTarget(i, false));
-				if (canUse.length == 0) return;
 				while (canUse.length > 0) {
 					const { links } =
 						canUse.length == 1
@@ -139,6 +143,8 @@ skill({
 						.set("prompt", `请选择${get.translation(links[0])}的目标`);
 					canUse.remove(links[0]);
 				}
+				const remain = cards.filter(card => card.parentNode === ui.ordering);
+				if (remain.length) await game.cardsDiscard(remain);
 			}
 		},
 		group: ["cehuimrfz_record"],

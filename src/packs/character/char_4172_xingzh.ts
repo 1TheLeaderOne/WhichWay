@@ -60,12 +60,12 @@ skill({
 				lastDo: true,
 				async content(event, trigger, player) {
 					let cards = player.getExpansions("char_4172_xingzh_xingzhumrfz");
-					if (cards.length >= 9) {
+					if (cards.length > 9) {
 						const { links } = await player
-							.chooseCardButton({ cards, forced: true, prompt: `【行著】:请弃置${Math.max(1, cards.length - 9)}张‘帙’` })
+							.chooseCardButton({ cards, forced: true, prompt: `【行著】:请弃置${cards.length - 9}张‘帙’` })
 							.set("selectButton", () => {
 								let cards2 = get.player().getExpansions("char_4172_xingzh_xingzhumrfz");
-								return Math.max(1, cards2.length - 9);
+								return cards2.length - 9;
 							})
 							.set("ai", button => {
 								return -get.value(button.link);
@@ -205,7 +205,7 @@ skill({
 		},
 		firstDo: true,
 		filter(event, player) {
-			if (!player.storage.zhizhumrfz_check || player.storage.zhizhumrfz.includes(get.suit(event.card)) || get.position(event.card) !== "d") return false;
+			if (!player.storage.zhizhumrfz_check || player.storage.zhizhumrfz.includes(get.suit(event.card))) return false;
 			for (let current of game.players) {
 				if (current === player) continue;
 				for (let key in player.storage.zhizhumrfz_check) {
@@ -220,7 +220,7 @@ skill({
 		},
 		async content(event, trigger, player) {
 			player.storage.zhizhumrfz.push(get.suit(trigger.card));
-			player.addToExpansion({ cards: trigger.cards, source: player, animate: "giveAuto" }).gaintag.add("char_4172_xingzh");
+			player.addToExpansion({ cards: trigger.cards, source: player, animate: "giveAuto" }).gaintag.add("char_4172_xingzh_xingzhumrfz");
 		},
 		group: ["zhizhumrfz_check", "zhizhumrfz_remove"],
 		subSkill: {

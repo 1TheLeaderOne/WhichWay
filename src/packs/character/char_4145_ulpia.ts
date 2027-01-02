@@ -6,6 +6,7 @@ character("char_4145_ulpia", { pack: "legendSJZX", sex: "male", group: "a_groupm
 skill({
 	piweimrfz: {
 		audio: ["作战中1","作战中2"],
+		usable: 1,
 		trigger: {
 			player: "turnOverAfter",
 		},
@@ -62,7 +63,7 @@ skill({
 								return red > black ? "black" : "red";
 							})
 							.forResult();
-			player.chooseUseTarget(
+			await player.chooseUseTarget(
 				// {
 				// 	name: "chuqibuyi",
 				// 	suit: suit,
@@ -193,10 +194,10 @@ skill({
 				.set("prompt", get.prompt("tongmaimrfz"))
 				.set("prompt2", prompt2)
 				.set("filterTarget", (card, player, target) => {
-					let storage = _status.event.storage;
 					if (!target.hasClan("深海猎人") && target != player) return false;
-					if (storage.includes(1)) return target.getDamagedHp() > 0;
-					return true;
+					const canRecover = !storage.includes(0) && target.getDamagedHp() > 0;
+					const canRestore = !storage.includes(1) && (target.isTurnedOver() || target.isLinked());
+					return canRecover || canRestore;
 				})
 				.set("ai", target => {
 					let player = get.event().player;
@@ -208,21 +209,19 @@ skill({
 		async content(event, trigger, player) {
 			let target = event.targets[0];
 			if (!Array.isArray(player.storage.tongmaimrfz)) player.storage.tongmaimrfz = [];
-			if (player.storage.tongmaimrfz.includes(0)) {
-				target.link(false);
-				target.turnOver(false);
-				player.storage.tongmaimrfz.add(1);
-				return;
-			}
-			if (player.storage.tongmaimrfz.includes(1)) {
+			const storage = player.storage.tongmaimrfz;
+			const canRecover = !storage.includes(0) && target.getDamagedHp() > 0;
+			const canRestore = !storage.includes(1) && (target.isTurnedOver() || target.isLinked());
+			if (!canRecover && !canRestore) return;
+			if (!canRestore) {
 				target.recover();
-				player.storage.tongmaimrfz.add(0);
+				storage.add(0);
 				return;
 			}
-			if (target.getDamagedHp() == 0) {
+			if (!canRecover) {
 				target.link(false);
 				target.turnOver(false);
-				player.storage.tongmaimrfz.add(1);
+				storage.add(1);
 				return;
 			}
 			const { index } = await player
@@ -232,7 +231,7 @@ skill({
 				.set("ai", () => {
 					let target = _status.event.targetx,
 						player = get.event().player;
-					if (target.isTurnedOver()) return 1;
+					if (target.isTurnedOver() || target.isLinked()) return 1;
 					return 0;
 				})
 				.set("targetx", target)
@@ -242,7 +241,7 @@ skill({
 				target.link(false);
 				target.turnOver(false);
 			}
-			player.storage.tongmaimrfz.add(index);
+			storage.add(index);
 		},
 		group: "tongmaimrfz_clear",
 		subSkill: {

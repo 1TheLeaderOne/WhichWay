@@ -8,13 +8,9 @@ skill({
 		audio: ["部署1","选中干员2"],
 		forced: true,
 		trigger: { player: "phaseEnd" },
-		filter: function (event, player) {
-			return player.storage.phaseHistory;
-		},
 		async content(event, trigger, player) {
-			const phaseHistory = player.storage.phaseHistory;
-			if (lib.phaseName.isSubset(Object.keys(phaseHistory))) player.draw();
-			else player.loseHp();
+			if (player.getHistory("skipped").length) player.loseHp();
+			else player.draw();
 		},
 	},
 	toulangmrfz: {

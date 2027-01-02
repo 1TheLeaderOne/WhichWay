@@ -73,7 +73,7 @@ skill({
 					prompt: get.prompt("funanmrfz"),
 					prompt2: `你可以${isYang ? `摸一张牌并对一名角色${green}造成伤害` : `回复一点体力并弃置一名角色${green}张牌`}，然后若场上没有其他角色与你的体力值和手牌数相同，本回合【赴难】描述中绿色的数字+1`,
 					filterTarget(card, player, target) {
-						return isYang ? true : player.countDiscardableCards(player, "he") > 0;
+						return isYang ? true : target.countDiscardableCards(player, "he") > 0;
 					},
 					ai(target) {
 						return isYang ? get.damageEffect(target, player, player) : get.attitude2(target) > 0 ? -1 : 1;
@@ -141,7 +141,7 @@ skill({
 				},
 				filterTarget(card, player, target) {
 					const isYang = player?.storage?.funanmrfz === false;
-					return isYang ? true : player.countDiscardableCards(player, "he") > 0;
+					return isYang ? true : target.countDiscardableCards(player, "he") > 0;
 				},
 				prompt(event, player) {
 					const isYang = player?.storage?.funanmrfz === false;

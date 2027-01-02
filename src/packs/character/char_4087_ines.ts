@@ -189,13 +189,13 @@ skill({
 				},
 			},
 			//你响应其他角色牌 使用杀的次数
-			sha: {
+				sha: {
 				audio: "yingzhimrfz",
 				trigger: { player: ["useCard", "respond"] },
-				filter: function (event, player) {
-					if (!Array.isArray(event.respondTo)) return false;
-					if (player == event.respondTo[0]) return false;
-					return !event.player.storage.sha;
+					filter: function (event, player) {
+						if (!Array.isArray(event.respondTo)) return false;
+						if (player == event.respondTo[0]) return false;
+						return !event.respondTo[0].storage.yingzhimrfz_sha;
 				},
 				check: function (event, player) {
 					return get.attitude(player, event.respondTo[0]) < 2;
@@ -209,8 +209,8 @@ skill({
 					target.addSkill("yingzhimrfz_shadebuff");
 					target.addSkill("yingzhimrfz_mark");
 					target.storage.yingzhimrfz_sha = true;
-					player.addMark("yingzhimrfz_sha", 1, false);
-					player.addSkill("yingzhimrfz_sharem");
+					player.storage.yingzhimrfz_sha_pending = (player.storage.yingzhimrfz_sha_pending || 0) + 1;
+					if (!player.hasSkill("yingzhimrfz_sharem")) player.addSkill("yingzhimrfz_sharem");
 				},
 				mod: {
 					cardUsable: function (card, player, num) {
@@ -218,15 +218,34 @@ skill({
 					},
 				},
 			},
-			sharem: {
-				silent: true,
-				charlotte: true,
-				trigger: { player: "phaseUseEnd" },
-				async content(event, trigger, player) {
-					player.removeMark("yingzhimrfz_sha", player.countMark("yingzhimrfz_sha"), false);
-					player.removeSkill("yingzhimrfz_sharem");
-				},
-			},
+					sharem: {
+						silent: true,
+						charlotte: true,
+						trigger: { player: "phaseUseBegin" },
+						filter: function (event, player) {
+							return (player.storage.yingzhimrfz_sha_pending || 0) > 0;
+						},
+						async content(event, trigger, player) {
+							const pending = player.storage.yingzhimrfz_sha_pending || 0;
+							player.storage.yingzhimrfz_sha_pending = 0;
+							player.addMark("yingzhimrfz_sha", pending, false);
+							player.addSkill("yingzhimrfz_sharem_clear");
+							player.removeSkill("yingzhimrfz_sharem");
+						},
+					},
+					sharem_clear: {
+						silent: true,
+						charlotte: true,
+						forced: true,
+						trigger: { player: ["phaseUseEnd", "phaseEnd"] },
+						filter(event, player) {
+							return player.hasMark("yingzhimrfz_sha");
+						},
+						async content(event, trigger, player) {
+							player.removeMark("yingzhimrfz_sha", player.countMark("yingzhimrfz_sha"), false);
+							player.removeSkill("yingzhimrfz_sharem_clear");
+						},
+					},
 			shadebuff: {
 				charlotte: true,
 				silent: true,
@@ -254,8 +273,10 @@ skill({
 	yingshaomrfz: {
 		audio: ["选中干员1","选中干员2"],
 		trigger: { player: "dyingAfter" },
-		filter: function (event, player) {
-			return event.parent && event.parent.name == "damage" && event.parent.source;
+			filter: function (event, player) {
+				if (!event.parent || event.parent.name != "damage" || !event.parent.source) return false;
+				if (!player.isIn() || player.hp <= 0) return false;
+				return !game.hasPlayer(current => current.hasSkill("yingshaomrfz_ban"));
 		},
 		check: function (event, player) {
 			return (get.attitude(player, event.parent?.source) || 0) < 2;
@@ -289,14 +310,13 @@ skill({
 				forced: true,
 				popup: false,
 				trigger: { player: "useCardAfter" },
-				filter: function (event, player) {
-					if (!player.isPhaseUsing()) return false;
-					return event.card.name == "sha";
-				},
-				async content(event, trigger, player) {
-					player.addTempSkill("yingshaomrfz_ban2", {
-						player: "phaseUseEnd",
-					});
+					filter: function (event, player) {
+						return event.card.name == "sha";
+					},
+					async content(event, trigger, player) {
+						player.addTempSkill("yingshaomrfz_ban2", {
+							global: "phaseEnd",
+						});
 				},
 				mod: {
 					maxHandcard: function (player, num) {
@@ -315,15 +335,17 @@ skill({
 					});
 				},
 				async content(event, trigger, player) {
-					game.countPlayer(current => {
+					const marked = game.filterPlayer(current => {
+						return current.hasSkill("yingshaomrfz_ban");
+					});
+					for (const current of marked) {
 						if (current.hasSkill("yingshaomrfz_ban")) {
 							current.removeSkill("yingshaomrfz_ban");
 							if (current.hasSkill("yingshaomrfz_ban2")) current.removeSkill("yingshaomrfz_ban2");
-							current.damage({ source: player });
+							await current.damage({ source: player });
 						}
-						return false;
-					});
-					player.recover(2 - player.hp);
+					}
+					if (player.isIn()) await player.recoverTo(2);
 					player.removeSkill("yingshaomrfz");
 				},
 			},

@@ -16,7 +16,7 @@ skill({
 		},
 		prompt2() {
 			let cards = get.player().getCards("h", card => !get.tag(card, "damage") && get.player().canRecast(card));
-			return `重铸${get.translation(cards)}，然后若你所有手牌均带有伤害类标签，你于回合结束时摸两张牌。`;
+			return `重铸${get.translation(cards)}，然后若你手牌中伤害类牌占绝对多数，你于回合结束时摸三张牌，反之，你从牌堆中获得一张【杀】。`;
 		},
 		// @ts-ignore
 		check(event, player) {

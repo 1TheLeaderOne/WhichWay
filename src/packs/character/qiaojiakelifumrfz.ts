@@ -61,14 +61,14 @@ skill({
 					.set("ai", lib.card.guohe.ai.button)
 					.forResult();
 				if (!links) return;
-				if (player == target) player.draw();
-				if (get.color(links[0]) == "black") {
-					// @ts-ignore
-					if (trigger.addCount !== false) {
-						// @ts-ignore
-						trigger.addCount = false;
-						trigger.player.getStat().card.sha--;
-					}
+					if (player == target) player.draw();
+					if (get.color(links[0]) == "black") {
+						const useEvent = trigger.getParent("useCard");
+						if (useEvent && useEvent.addCount !== false) {
+							useEvent.addCount = false;
+							const stat = useEvent.player.getStat().card;
+							if (typeof stat.sha === "number" && stat.sha > 0) stat.sha--;
+						}
 				} else if (get.color(links[0]) == "red") {
 					player.addMark("chongxiemrfz", 1, false);
 				} else return;
@@ -114,9 +114,8 @@ skill({
 				return true;
 			},
 			// @ts-ignore
-			async content(event, trigger, player) {
-				player.removeMark("chongxiemrfz", 6, false);
-				const { targets } = await player
+				async content(event, trigger, player) {
+					const { targets } = await player
 					.chooseTarget({ forced: true, prompt: "【雷霆】:请选择一个其他角色，对其使用6张雷【杀】" })
 					// @ts-ignore
 					.set("filterTarget", (card, player, target) => {
@@ -126,42 +125,44 @@ skill({
 						return get.attitude(_status.event.player, target) < 0;
 					})
 					.forResult();
-				if (!targets) return;
-				let num = 6;
-				while (num > 0) {
-					if (!targets[0].isIn()) break;
-					if (player.canUse({ name: "sha", nature: "thunder", isCard: true }, targets[0], false)) {
-						await player.useCard({ card: get.autoViewAs({ name: "sha", nature: "thunder", isCard: true }), targets: [targets[0]] });
-					}
-					num--;
-				}
-				player.storage.leitingmrfz = true;
-				// @ts-ignore
-				_status.SJZX_tmpleitingmrfz = targets[0];
-				player
-					.when({
-						player: "phaseEnd",
-						global: "dieAfter",
-					})
-					// @ts-ignore
-					.filter((event, player) => {
-						// @ts-ignore
-						var target = _status.SJZX_tmpleitingmrfz;
-						if (event.name == "phase") return true;
-						else return event.player == target;
-					})
-					.then(async (event, trigger, player) => {
-						// @ts-ignore
-						var target = _status.SJZX_tmpleitingmrfz;
-						if (trigger.name == "die") {
-							player.storage.leitingmrfz = false;
-							// @ts-ignore
-							player.logSkill("leitingmrfz", target);
+					if (!targets || !targets.length) return;
+					const target = targets[0];
+					player.removeMark("chongxiemrfz", 6, false);
+					player.storage.leitingmrfz = true;
+					player.storage.leitingmrfz_target = target;
+					const listener = player
+						.when({
+							player: "phaseEnd",
+							global: "dieAfter",
+						})
+						.filter(function (event, player) {
+							if (event.name == "phase") return true;
+							return event.player == player.storage.leitingmrfz_target;
+						})
+						.then(async function (event, trigger, player) {
+							const target = player.storage.leitingmrfz_target;
+							if (trigger.name == "die") {
+								player.storage.leitingmrfz = false;
+								// @ts-ignore
+								player.logSkill("leitingmrfz", target);
+							}
+							delete player.storage.leitingmrfz_target;
+							const skill = player.storage.leitingmrfz_listener;
+							if (skill) {
+								player.removeSkill(skill);
+								delete player.storage.leitingmrfz_listener;
+							}
+						});
+					player.storage.leitingmrfz_listener = (listener as any).skill;
+					let num = 6;
+					while (num > 0) {
+						if (!target.isIn()) break;
+						if (player.canUse({ name: "sha", nature: "thunder", isCard: true }, target, false)) {
+							await player.useCard({ card: get.autoViewAs({ name: "sha", nature: "thunder", isCard: true }), targets: [target] });
 						}
-						// @ts-ignore
-						delete _status.SJZX_tmpleitingmrfz;
-					});
-			},
+						num--;
+					}
+				},
 		},
 });
 

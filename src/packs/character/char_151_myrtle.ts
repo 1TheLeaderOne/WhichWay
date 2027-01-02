@@ -46,7 +46,7 @@ skill({
 						const types = get.event().TYPES as string[];
 						const val = {} as Record<string, Array<Card | VCard>>;
 						for (let type of types) {
-							if (Array.isArray(val[type])) {
+							if (!Array.isArray(val[type])) {
 								val[type] = [];
 							}
 						}
@@ -218,7 +218,6 @@ skill({
 						for (let key in taos) {
 							const data = taos[key] as data;
 							cards = data.cards;
-							delete taos[key];
 						}
 					} else {
 						let control: any[] = [];
@@ -237,7 +236,6 @@ skill({
 						const result = await player.chooseButton().set("createDialog", dialogAuto).forResult();
 						if (!result || !result.links) return;
 						cards = taos[result.links[0]].cards;
-						delete taos[result.links[0]];
 					}
 					console.log(cards);
 					game.broadcastAll(result => {
@@ -253,6 +251,7 @@ skill({
 				charlotte: true,
 				audio: false,
 				silent: true,
+				forced: true,
 				trigger: {
 					global: "phaseAfter",
 				},
@@ -290,6 +289,17 @@ skill({
 						//@ts-ignore
 						cards = (event.result.card!.cards).slice(0);
 					event.result.cards = cards;
+					// 实际确认使用后，才删除对应的「愈翼」存储记录；取消选目标不删
+					if (event.result.bool) {
+						const taos = player.storage?.yuyimrfz?.tao || {};
+						for (const key in taos) {
+							const data = taos[key] as { cards: Card[] };
+							if (data.cards && data.cards.length === cards.length && data.cards.every((card, i) => card === cards[i])) {
+								delete taos[key];
+								break;
+							}
+						}
+					}
 					let rcard = cards[0],
 						card;
 					if (rcard.name == name) {
@@ -367,6 +377,7 @@ skill({
 			remove: {
 				charlotte: true,
 				silent: true,
+				forced: true,
 				trigger: {
 					player: "damageEnd",
 				},

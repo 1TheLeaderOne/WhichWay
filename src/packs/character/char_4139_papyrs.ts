@@ -154,11 +154,12 @@ skill({
 				.forResult();
 			if (control === "自动选择") {
 				let cards = lib.skill.xinglumrfz.getResult(storage);
-				const maxIndex = cards.map(i => player.getUseValue(i)).indexOf(Math.max(...cards.map(i => player.getUseValue(i))));
 				if (cards.length < 1) {
 					player.popup("没有符合条件的组合");
 					return;
 				}
+				const values = cards.map(group => group.reduce((sum, card) => sum + (player.getUseValue(card) || 0), 0));
+				const maxIndex = values.indexOf(Math.max(...values));
 				let control = [];
 				for (let i = 0; i < cards.length; i++) {
 					control.push([i, `第${get.cnNumber(i + 1, true)}组`]);
@@ -170,7 +171,8 @@ skill({
 				}
 				const result = !event.isMine() ? { links: [maxIndex] } : await player.chooseButton().set("createDialog", dialogAuto).set("cards", cards).forResult();
 				if (!result || !result.links) return;
-				player.gain({ cards: [cards[result.links[0]]], animate: "gain2" });
+				const gained = cards[result.links[0]];
+				if (gained) player.gain({ cards: gained, animate: "gain2" });
 				return;
 			}
 

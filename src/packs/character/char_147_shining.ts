@@ -11,8 +11,9 @@ skill({
 		enable: "phaseUse",
 		usable: 1,
 		filter(event, player, name, target) {
-			return player.countCards("h", c => get.type(c) !== "basic") && player.hp > 0;
+			return player.countCards("he", c => get.type(c) !== "basic") && player.hp > 0;
 		},
+		position: "he",
 		filterCard(card, player) {
 			return get.type(card) !== "basic";
 		},
@@ -179,7 +180,7 @@ skill({
 translate({
 	char_147_shining: "闪灵",
 	lichangmrfz: "力场",
-	lichangmrfz_info: "出牌阶段限一次，你可以弃置一张非基本牌并选择X名角色，这些角色本轮手牌上限+Y且选择执行下列任意项并摸未执行项张牌：<br>1.获得一点护甲;<br>2.回复一点体力。（X=你的体力值;Y=其当前护甲值）",
+	lichangmrfz_info: "出牌阶段限一次，你可以弃置一张非基本牌并选择X名角色，这些角色本轮手牌上限+Y且选择执行下列任意项并摸未执行项张牌：<br>1.获得一点护甲;<br>2.回复一点体力。（X=你的体力值;Y=其当前护甲值，至多+5）",
 	jiushumrfz: "救赎",
 	jiushumrfz_info: "你的回合外，你可以将你的任意一张黑色牌当做【无懈可击】使用。",
 	// yubimrfz: "御庇",

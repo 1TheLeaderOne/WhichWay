@@ -21,14 +21,16 @@ skill({
 		},
 		forced: true,
 		filter: function (event, player) {
+			if (player == event.player || get.color(event.card) != "black") return false;
+			// 下一次结算为弃牌（当前 storage 为 true）时，须至少有一名其他角色有牌可弃
 			if (
-				game.hasPlayer(function (current) {
-					return current != player && !current.countCards("he");
-				}) &&
-				player.storage.dianshanmrfz !== true
+				player.storage.dianshanmrfz === true &&
+				!game.hasPlayer(function (current) {
+					return current != player && current.countCards("he") > 0;
+				})
 			)
 				return false;
-			return player != event.player && get.color(event.card) == "black";
+			return true;
 		},
 		async content(event, trigger, player) {
 			let result;
@@ -49,7 +51,7 @@ skill({
 						prompt: get.prompt("dianshanmrfz"),
 						prompt2: "弃置一名其他角色一张牌",
 						forced: true,
-						filterTarget: lib.filter.notMe,
+						filterTarget: (card, player, target) => target !== player && target.countCards("he") > 0,
 					})
 					.set("ai", target => -get.attitude(player, target))
 					.forResult();

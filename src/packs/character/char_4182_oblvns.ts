@@ -71,11 +71,11 @@ skill({
 				.set("createDialog", [get.prompt(event.skill) + `选择你要${get.poptip("sjzx_byRecast")}使用的牌`, centralArea])
 				.set("ai", button => {
 					let player = get.player();
-					return player.getUseValue(button);
+					return player.getUseValue(button.link);
 				})
 				.set("filterButton", button => {
 					let player = get.player();
-					return player.hasUseTarget(button);
+					return player.hasUseTarget(button.link);
 				})
 				.forResult();
 			event.result = {
@@ -87,8 +87,31 @@ skill({
 		},
 		async content(event, trigger, player) {
 			let [card] = event.cost_data.cards;
-			player.recast(card);
-			player.chooseUseTarget({ card, forced: true });
+			if (!card) return;
+			await player.recast(card);
+			const before = player.getHistory("sourceDamage").length;
+			await player.chooseUseTarget({ card, forced: true }).forResult();
+			const damaged = player
+				.getHistory("sourceDamage")
+				.slice(before)
+				.some(evt => evt.card === card || evt.cards?.includes(card));
+			if (!damaged) return;
+			const num = lib.skill.wuweimrfz.getNum(player, "yuxiangmrfz");
+			if (num < 1 || !game.hasPlayer(target => target.countCards("h") > 0)) return;
+			const { targets } = await player
+				.chooseTarget({
+					prompt: `【余响】：你可以弃置至多${get.cnNumber(num)}名角色的一张手牌`,
+					filterTarget: (card, player, target) => target.countCards("h") > 0,
+					selectTarget: [1, num],
+					ai(target) {
+						return target === get.player() ? -1 : -get.attitude(get.player(), target);
+					},
+				})
+				.forResult();
+			if (!targets?.length) return;
+			for (const target of targets) {
+				await player.discardPlayerCard({ target, position: "h", selectButton: 1, forced: true });
+			}
 		},
 	},
 	wuweimrfz: {
@@ -191,21 +214,33 @@ skill({
 				})
 				.set("skills", skills)
 				.forResult();
+			if (!result?.control || result.control === "cancel2" || !skills.includes(result.control)) {
+				event.result = {
+					bool: false,
+				};
+				return;
+			}
 			event.result = {
 				...result,
-				cost_data: result,
+				bool: true,
+				cost_data: {
+					...result,
+					target: target,
+				},
 			};
 		},
 		async content(event, trigger, player) {
-			let skill = event.cost_data.control;
+			let skill = event.cost_data?.control;
+			let target = event.cost_data?.target;
+			if (!skill || skill === "cancel2" || !target) return;
 			if (!player.storage.wuweimrfz) player.storage.wuweimrfz = {};
-			if (player.playerid) {
-				player.storage.wuweimrfz[player.playerid] = {
+			if (target.playerid) {
+				player.storage.wuweimrfz[target.playerid] = {
 					skill: skill,
-					receiver: player,
+					receiver: target,
 				};
 				player.when({ global: "roundStart" }).then(async (event, trigger, player) => {
-					if (player.playerid) delete player.storage.wuweimrfz[player.playerid];
+					if (player.storage.wuweimrfz && target.playerid) delete player.storage.wuweimrfz[target.playerid];
 				});
 			}
 		},

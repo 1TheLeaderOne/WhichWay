@@ -53,7 +53,7 @@ skill({
 		trigger: { player: "useCardToPlayered" },
 		filter: function (event, player) {
 			if (event.targets.length > 1) return false;
-			return event.card.name == "sha" && event.target.countCards("he") > 0;
+			return event.card.name == "sha" && event.target.countCards("hej") > 0;
 		},
 		direct: true,
 		async content(event, trigger, player) {
@@ -72,9 +72,9 @@ skill({
 			result = await player
 				.choosePlayerCard({
 					target: trigger.target,
-					position: "he",
-					selectButton: [1, Math.min(trigger.target.countCards("he"), num)],
-					prompt: get.prompt("duanliumrfz", trigger.target) + "(可选" + num + "张牌)",
+					position: "hej",
+					selectButton: [num, num],
+					prompt: get.prompt("duanliumrfz", trigger.target) + "(选择" + num + "张牌)",
 				})
 				.set("forceAuto", true)
 				.forResult();
@@ -150,6 +150,7 @@ skill({
 	conghunmrfz:{
 		audio:["选中干员2","部署1"],
 		onremove:true,
+		forced:true,
 		trigger:{
 			player:"damageBegin4"
 		},

@@ -7,10 +7,12 @@ skill({
 	yuanmengmrfz: {
 		audio: ["作战中1","作战中2","作战中3","作战中4"],
 		trigger: { global: "useCard" },
-		filter: function (event, player) {
-			if (player.inRange(event.player)) return false;
-			if (!player.hasSha()) return false;
-			return event.card.name == "sha" && event.player != player;
+			filter: function (event, player) {
+				if (event.card.name != "sha" || event.player == player) return false;
+				if (!event.targets || event.targets.length !== 1) return false;
+				if (player.inRange(event.player)) return false;
+				if (!player.hasSha()) return false;
+				return true;
 		},
 		direct: true,
 		async content(event, trigger, player) {
@@ -29,10 +31,8 @@ skill({
 					.set("prompt2", "你可以对" + get.translation(source) + "使用【杀】")
 					.set("ai", () => {
 						const aiPlayer = _status.event.player;
-						const aiTarget = _status.event.getTrigger().player;
-						const aiSource = _status.event.getTrigger().source;
-						if (get.attitude(aiPlayer, aiTarget) > 2) return 1;
-						return 0;
+						const aiSource = _status.event.getTrigger().player;
+						return get.attitude(aiPlayer, aiSource) < 0 ? 0 : 1;
 					})
 					.forResult();
 			} else {
@@ -41,10 +41,10 @@ skill({
 
 			// step 1 (only if target === player)
 			if (!skipToStep2) {
-				if (result && result.index === 0) {
-					if (player.hasSha()) {
-						await player
-							.chooseToUse({
+					if (result && result.index === 0) {
+						if (player.hasSha()) {
+							const useResult = await player
+								.chooseToUse({
 								forced: true,
 								filterCard: function (card, player, event) {
 									if (get.name(card) !== "sha") return false;
@@ -58,10 +58,13 @@ skill({
 								//@ts-ignore
 								return lib.filter.targetEnabled.apply(this, arguments);
 							})
-							.set("targetx", source);
-						//@ts-ignore
-						player.logSkill("yuanmengmrfz", source);
-						await player.draw();
+								.set("targetx", source)
+								.forResult();
+							if (useResult.bool) {
+								//@ts-ignore
+								player.logSkill("yuanmengmrfz", source);
+								await player.draw();
+							}
 					}
 				}
 				return;
@@ -89,7 +92,7 @@ skill({
 				const resulty = result.index === 1 ? target : source;
 				const resultx = result.index === 0 ? target : source;
 				if (player.hasSha()) {
-					await player
+					const useResult = await player
 						.chooseToUse({
 							forced: true,
 							filterCard: function (card, player, event) {
@@ -104,11 +107,14 @@ skill({
 							//@ts-ignore
 							return lib.filter.targetEnabled.apply(this, arguments);
 						})
-						.set("targetx", result.index === 0 ? target : source);
-					await player.draw();
-					await resulty.draw();
-					//@ts-ignore
-					player.logSkill("yuanmengmrfz", resultx);
+						.set("targetx", result.index === 0 ? target : source)
+						.forResult();
+					if (useResult.bool) {
+						await player.draw();
+						await resulty.draw();
+						//@ts-ignore
+						player.logSkill("yuanmengmrfz", resultx);
+					}
 				} else {
 					return;
 				}

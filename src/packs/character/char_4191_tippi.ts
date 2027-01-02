@@ -262,17 +262,18 @@ skill({
 		forced: true,
 		async content(event, trigger, player) {
 			let rgb = lib.skill.penhuimrfz.transferRGB(trigger.card);
+			let storage = await lib.skill.penhuimrfz.addColors(player.storage.penhuimrfz, rgb);
 			game.broadcastAll(
 				//@ts-ignore
-				async function (rgb, player) {
-					player.storage.penhuimrfz = await lib.skill.penhuimrfz.addColors(player.storage.penhuimrfz, rgb);
+				function (storage, player) {
+					player.storage.penhuimrfz = storage;
 				},
-				rgb,
+				storage,
 				//@ts-ignore
 				player
 			);
 
-			let color = lib.skill.penhuimrfz.classifyColor(player.storage.penhuimrfz);
+			let color = lib.skill.penhuimrfz.classifyColor(storage);
 			const translate = {
 				blue: "蓝色",
 				green: "绿色",

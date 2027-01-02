@@ -411,7 +411,7 @@ skill({
 				});
 				if (skillList.length) {
 					other.disableSkill("huishenmrfz_disable", skillList);
-					other.addTempSkill("huishenmrfz_disable", { player: "phaseAfter" });
+					other.addTempSkill("huishenmrfz_disable", { global: "phaseEnd" });
 					done.push(2);
 				}
 			}

@@ -66,13 +66,16 @@ skill({
 		subSkill: {
 			trick: {
 				hiddenCard: function (player, name) {
-					if (player.getStat("skill").cainvmrfz_trick && player.getStat("skill").cainvmrfz_trick >= player.maxHp) return false;
-					return player.countCards("hes", "sha") < 1 && !lib.inpile.includes(name) && get.type(name) != "trick";
+					if (!player.isPhaseUsing()) return false;
+					if (get.type(name) != "trick") return false;
+					if ((player.getStat("skill").cainvmrfz_trick || 0) >= Math.min(player.getCardUsable("sha"), player.maxHp)) return false;
+					return player.countCards("hes", card => get.name(card) == "sha") > 0;
 				},
 				audio: "cainvmrfz",
 				enable: "chooseToUse",
 				filter: function (event, player) {
-					if (player.getStat("skill").cainvmrfz_trick && player.getStat("skill").cainvmrfz_trick >= player.maxHp) return false;
+					if (!player.isPhaseUsing()) return false;
+					if ((player.getStat("skill").cainvmrfz_trick || 0) >= Math.min(player.getCardUsable("sha"), player.maxHp)) return false;
 					return player.hasCard(card =>
 						lib.inpile.some(name => {
 							if (get.name(card) != "sha") return false;

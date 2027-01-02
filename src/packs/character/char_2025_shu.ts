@@ -80,12 +80,14 @@ skill({
 				})
 				.step(async (event, trigger, player) => {
 					if (trigger.name === "phase") return;
+					const moved = trigger.cards.filter(card => cardsx.includes(card));
+					if (!moved.length) return;
 					player
 						.addToExpansion({
 							/**
-							 * trigger.cards, player, "give"
+							 * moved, player, "give"
 							 */
-							cards: trigger.cards,
+							cards: moved,
 							source: player,
 							animate: "give",
 						})

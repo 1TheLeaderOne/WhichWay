@@ -124,14 +124,15 @@ skill({
 			if (num > 0) player.addMark("wozhimrfz", num);
 
 			if (player.countMark("wozhimrfz") < player.maxHp) {
-				let evt2 = evt.getParent()!;
+				let evt2: any = evt.getParent();
 				let max = 3;
-				while (max--) {
+				while (max-- && evt2) {
 					if (evt2.name === "damage" || evt2.name === "loseHp") {
 						//@ts-ignore
 						evt2.nodying = true;
 						break;
 					}
+					evt2 = evt2.getParent();
 				}
 			}
 
@@ -220,7 +221,7 @@ skill({
 			event.result = await player
 				.chooseTarget()
 				.set("prompt", get.prompt("guishimrfz"))
-				.set("prompt2", `你可以失去一点体力，然后令一名角色摸${get.cnNumber(Math.min(player.getDamagedHp(), 5))}张牌，若该角色不为你，你可以在结束阶段再次发动【鬼势】`)
+				.set("prompt2", `你可以失去一点体力，然后令一名角色摸${get.cnNumber(Math.min(player.getDamagedHp() + 1, 5))}张牌，若该角色不为你，你可以在结束阶段再次发动【鬼势】`)
 				.set("ai", target => {
 					let player = get.player();
 					let num = Math.max(player.hp, 0);
@@ -251,7 +252,7 @@ skill({
 							const { targets } = await player
 								.chooseTarget()
 								.set("prompt", get.prompt("guishimrfz"))
-								.set("prompt2", `你可以失去一点体力，然后令一名角色摸${get.cnNumber(Math.min(4, player.getDamagedHp()))}张牌`)
+								.set("prompt2", `你可以失去一点体力，然后令一名角色摸${get.cnNumber(Math.min(5, player.getDamagedHp() + 1))}张牌`)
 								.set("ai", target => {
 									let player = get.player();
 									let num = Math.max(player.hp, 0);
@@ -264,7 +265,7 @@ skill({
 								.forResult();
 							if (!targets) return;
 							await player.loseHp();
-							targets[0].draw(Math.min(4, player.getDamagedHp()));
+							targets[0].draw(Math.min(5, player.getDamagedHp()));
 							player.line(targets[0]);
 						});
 				}

@@ -44,33 +44,48 @@ skill({
 			return get.attitude(player, event.source) < 2;
 		},
 		async content(event, trigger, player) {
-			let result;
-			if (!trigger.source.hasSkill("fengyin")) {
-				trigger.source.addTempSkill("fengyin");
+			const source = trigger.source;
+			if (!source) return;
+			if (!source.hasSkill("fengyin")) source.addTempSkill("fengyin", { global: "phaseEnd" });
+			const x = Math.max(player.getDamagedHp(), 1);
+			const basicLabel = `弃置${get.cnNumber(x)}张基本牌`;
+			const nonBasicLabel = "弃置一张非基本牌";
+			const controls: string[] = [];
+			if (source.getCards("he", card => get.type(card) === "basic").length >= x) controls.push(basicLabel);
+			if (source.getCards("he", card => get.type(card) !== "basic").length > 0) controls.push(nonBasicLabel);
+			if (!controls.length) return;
+			let choice = controls[0];
+			if (controls.length > 1) {
+				const chosen = await source
+					.chooseControl({ controls })
+					.set("prompt", "【铜印】:请选择一项")
+					.set("ai", () => controls.length - 1)
+					.forResult();
+				if (!chosen.control || chosen.control === "cancel2") return;
+				choice = chosen.control;
 			}
-
-			result = await trigger.source
-				.chooseToDiscard({
-					position: "he",
-					forced: true,
-					prompt: "【铜印】:请选择弃置一张非基本或" + get.translation(Math.min(player.getDamagedHp() + 1, 1)) + "张基本牌",
-				})
-				.forResult();
-			if (player.getDamagedHp() < 2) event.finish();
-
-			if (result && result.cards && get.type(result.cards[0]) == "basic") {
-				trigger.source
+			if (choice === basicLabel) {
+				await source
 					.chooseToDiscard({
+						position: "he",
 						forced: true,
-						prompt: "【铜印】:请选择弃置" + get.translation(player.getDamagedHp() - 1) + "张基本牌",
-						selectCard: [1, player.getDamagedHp() - 1],
-						filterCard: function (card) {
-							return get.type(card) == "basic";
-						},
+						selectCard: x,
+						filterCard: card => get.type(card) === "basic",
+						prompt: `【铜印】:请选择弃置${get.cnNumber(x)}张基本牌`,
 					})
-					.set("ai", function (card) {
-						return 6 - get.value(card);
-					});
+					.set("ai", card => 6 - get.value(card))
+					.forResult();
+			} else {
+				await source
+					.chooseToDiscard({
+						position: "he",
+						forced: true,
+						selectCard: 1,
+						filterCard: card => get.type(card) !== "basic",
+						prompt: "【铜印】:请选择弃置一张非基本牌",
+					})
+					.set("ai", card => 6 - get.value(card))
+					.forResult();
 			}
 		},
 		ai: {
@@ -86,7 +101,7 @@ skill({
 		trigger: { global: "useCard" },
 		filter: function (event, player) {
 			//@ts-ignore
-			return player.countMark("tieyumrfz_clear2") < 2 && get.type(event.card) == "equip";
+			return event.player !== player && player.countMark("tieyumrfz_clear2") < 2 && get.type(event.card) == "equip";
 		},
 		check: function (event, player) {
 			return get.attitude(player, event.player) > 2;

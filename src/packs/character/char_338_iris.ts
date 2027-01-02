@@ -7,9 +7,10 @@ skill({
 	alsmengxiangmrfz: {
 		audio: ["行动出发","晋升后交谈1"],
 		frequent: true,
+		group: ["alsmengxiangmrfz_record"],
 		trigger: { global: "phaseUseBegin" },
 		filter: function (event, player) {
-			return event.player.storage.phaseHistory && event.player.storage.phaseHistory["phaseUse"];
+			return event.player.storage.alsmengxiangmrfz_lastUse === game.phaseNumber;
 		},
 		prompt: function (event, player) {
 			return "是否对" + get.translation(event.player) + "发动【梦乡】？";
@@ -87,6 +88,16 @@ skill({
 			}
 		},
 		subSkill: {
+			record: {
+				audio: false,
+				silent: true,
+				forced: true,
+				charlotte: true,
+				trigger: { global: "phaseUseAfter" },
+				async content(event, trigger, player) {
+					trigger.player.storage.alsmengxiangmrfz_lastUse = game.phaseNumber;
+				},
+			},
 			eff: {
 				audio: false,
 				onremove: true,

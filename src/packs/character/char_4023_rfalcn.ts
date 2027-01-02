@@ -168,7 +168,8 @@ skill({
 							target.addTempSkill("haomingmrfz_ban", { player: "phaseEnd" });
 						});
 					const card = get.autoViewAs({ name: "juedou", isCard: true, storage: { haomingmrfz: true } });
-					player.useCard({ card, targets }).logSkill = "haomingmrfz";
+					player.logSkill("haomingmrfz");
+					await player.useCard({ card, targets });
 				},
 			},
 			find: {

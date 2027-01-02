@@ -21,10 +21,10 @@ skill({
 			event.result = await player
 				.chooseCard({ position: "he" })
 				.set("prompt", get.prompt("wenchoumrfz"))
-				.set("prompt2", whichWayUtil.colorize(`你可以重铸一张牌,若你重铸的牌是：<br>①【杀】或武器牌：令包含你在内的至多两名角色将手牌调整至#r${player.storage.wenchoumrfz || 4}#并跳过此阶段；<br>②非伤害类基本牌：你视为使用一张无距离和次数限制的【杀】，然后此技能本回合失效，并令此技能中的红色数字-1。`))
+				.set("prompt2", whichWayUtil.colorize(`你可以重铸一张牌,若你重铸的牌是：<br>①【杀】或武器牌：令包含你在内的至多两名角色将手牌调整至#r${player.storage.wenchoumrfz ?? 4}#并跳过此阶段；<br>②非伤害类基本牌：你视为使用一张无距离和次数限制的【杀】，然后此技能本回合失效，并令此技能中的红色数字-1。`))
 				.set("ai", card => {
 					const player = get.player(),
-						num = player.storage.wenchoumrfz || 4,
+						num = player.storage.wenchoumrfz ?? 4,
 						val = get.value(card);
 					let res = 8 - val;
 					if (get.subtype(card) === "equip1" || get.name(card) === "sha") {
@@ -62,28 +62,28 @@ skill({
 					targets: [target],
 				} = await player
 					.chooseTarget({ forced: true, selectTarget: [0, 1] })
-					.set("prompt", whichWayUtil.colorize(`【问仇】：请选择一名其他角色，令其和#r你#将手牌调整至${player.storage.wenchoumrfz || 4}`))
+					.set("prompt", whichWayUtil.colorize(`【问仇】：请选择一名其他角色，令其和#r你#将手牌调整至${player.storage.wenchoumrfz ?? 4}`))
 					.set("prompt2", whichWayUtil.colorize(`#s或许，旧时的恩怨已经结束了#`))
 					.set("filterTarget", lib.filter.notMe)
 					.set(
 						"ai",
 						/**@param {Player} target */ target => {
 							const player = get.player();
-							const num = player.storage.wenchoumrfz || 4;
+							const num = player.storage.wenchoumrfz ?? 4;
 							const att = get.attitude2(target) > 0 ? 1 : -1;
 							return att * (num - target.countCards("h"));
 						}
 					)
 					.forResult();
-				if (!target) return;
-				[target, player].sort(lib.sort.seat).forEach(i => adjust(i));
+				const adjustTargets = target ? [target, player].sort(lib.sort.seat) : [player];
+				for (const current of adjustTargets) await adjust(current);
 				/**@param {Player} target */
-				function adjust(target) {
-					const num = player.storage.wenchoumrfz || 4;
+				async function adjust(target) {
+					const num = player.storage.wenchoumrfz ?? 4;
 					//@ts-ignore
 					if (target.countCards("h") < num) target.drawTo(num);
 					else if (target.countCards("h") > num) {
-						target
+						await target
 							.chooseToDiscard({ selectCard: target.countCards("h") - num, forced: true })
 							.set("ai", card => -get.value(card))
 							.set("prompt", `【问仇】：将手牌调整至${num}张`)
@@ -122,6 +122,6 @@ characterIntro("char_4166_varkis", "赞索斯，移动城市雅赛努斯中特�
 
 dynamicTranslate("wenchoumrfz", function (player) {
 	return whichWayUtil.colorize(
-		`你的任意阶段开始时，你可以重铸一张牌，若你重铸的牌是：<br>①【杀】或武器牌：令包含你在内的至多两名角色将手牌调整至#r${player?.storage?.wenchoumrfz || 4}#并跳过此阶段；<br>②非伤害类基本牌：你视为使用一张无距离和次数限制的【杀】，然后此技能本回合失效，并令此技能中的红色数字-1。`
+		`你的任意阶段开始时，你可以重铸一张牌，若你重铸的牌是：<br>①【杀】或武器牌：令包含你在内的至多两名角色将手牌调整至#r${player?.storage?.wenchoumrfz ?? 4}#并跳过此阶段；<br>②非伤害类基本牌：你视为使用一张无距离和次数限制的【杀】，然后此技能本回合失效，并令此技能中的红色数字-1。`
 	);
 });

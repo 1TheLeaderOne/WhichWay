@@ -34,6 +34,7 @@ skill({
 		async content(event, trigger, player) {
 			const cards = event.cards;
 			const suits = cards.map(i => get.suit(i));
+			const X = player.hp;
 			//<br>1.♠：摸X张牌;<br>2.♣：造成伤害后回复一点体力;<br>3.♥：伤害基数+1;<br>4.♦：不可使用与此牌对应的实体牌中相同花色的牌响应此牌。
 			// 			[
 			//     "club",
@@ -109,7 +110,7 @@ skill({
 
 			//结算后再摸牌
 			if (suits.includes("spade")) {
-				await player.draw({ num: cards.length });
+				await player.draw({ num: X });
 			}
 		},
 		ai: {

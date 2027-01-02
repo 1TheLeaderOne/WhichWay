@@ -115,14 +115,7 @@ skill({
 					})
 					.forResult();
 			} else {
-				event.result = await player
-					.chooseBool({
-						prompt: "【聚类】:是否摸一张牌？",
-						ai(event, player) {
-							return true;
-						},
-					})
-					.forResult();
+				event.result = { bool: true };
 			}
 		},
 		async content(event, trigger, player) {

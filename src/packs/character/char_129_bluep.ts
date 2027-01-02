@@ -45,40 +45,48 @@ skill({
 				charlotte: true,
 				forced: true,
 				trigger: {
-					global: "loseAfter",
+					global: ["loseAfter", "loseAsyncAfter"],
 				},
 
 				filter(event, player) {
-					return event.cards.some(card => card.storage.landu_shixinmrfz);
+					return game.players.concat(game.dead).some(current => {
+						const evt = event.getl ? event.getl(current) : null;
+						return evt && evt.cards && evt.cards.some(card => card.storage.landu_shixinmrfz);
+					});
 				},
 
 				async content(event, trigger, player) {
-					let cardsx = trigger.cards.filter(card => card.storage.landu_shixinmrfz && get.position(card) === "d");
-					let target = trigger.player;
-					trigger.cards.forEach(card => {
-						if (card.storage.landu_shixinmrfz) delete card.storage.landu_shixinmrfz;
-					});
-					if (cardsx.length > 0) player.gain({ cards: cardsx, animate: "gain2" });
-
-					const { cards } =
-						target.countCards("h", card => !card.storage.landu_shixinmrfz) < 1
-							? { cards: undefined }
-							: await target
-									.chooseCard()
-									.set("prompt", `是否将一张手牌标记为“毒”并令${get.translation(player)}模一张牌，否则失去一点体力`)
-									.set("filterCard", card => !card.storage.landu_shixinmrfz)
-									.set("ai", card => {
-										if (player.hp < 2) return 114514 - get.value(card);
-										return 8 - get.value(card);
-									})
-									.forResult();
-					if (cards) {
-						cards.forEach(card => {
-							card.addGaintag("landu_shixinmrfz_tag");
-							card.storage.landu_shixinmrfz = true;
+					for (const target of game.players.concat(game.dead)) {
+						const evt = trigger.getl ? trigger.getl(target) : null;
+						if (!evt || !evt.cards) continue;
+						const cardsx = evt.cards.filter(card => card.storage.landu_shixinmrfz);
+						if (!cardsx.length) continue;
+						cardsx.forEach(card => {
+							delete card.storage.landu_shixinmrfz;
 						});
-						player.draw();
-					} else target.loseHp();
+						await player.gain({ cards: cardsx, animate: "gain2" });
+						if (!target.isIn()) continue;
+
+						const { cards } =
+							target.countCards("h", card => !card.storage.landu_shixinmrfz) < 1
+								? { cards: undefined }
+								: await target
+										.chooseCard()
+										.set("prompt", `是否将一张手牌标记为“毒”并令${get.translation(player)}模一张牌，否则失去一点体力`)
+										.set("filterCard", card => !card.storage.landu_shixinmrfz)
+										.set("ai", card => {
+											if (player.hp < 2) return 114514 - get.value(card);
+											return 8 - get.value(card);
+										})
+										.forResult();
+						if (cards) {
+							cards.forEach(card => {
+								card.addGaintag("landu_shixinmrfz_tag");
+								card.storage.landu_shixinmrfz = true;
+							});
+							player.draw();
+						} else target.loseHp();
+					}
 				},
 			},
 		},
@@ -90,14 +98,18 @@ skill({
 			player: "damageBegin3",
 		},
 		filter(event, player) {
-			return player.countCards("h") > 0 && event.num > 0;
+			if (event.num <= 0 || !event.card) return false;
+			const suit = get.suit(event.card);
+			if (!suit) return false;
+			return player.countCards("h", card => get.suit(card) === suit) > 0;
 		},
 		async cost(event, trigger, player) {
-			let str = trigger.card ? `若你展示的牌的花色是${get.translation(get.suit(trigger.card))}，则此伤害-1` : "<font color='red'>此伤害为无来源伤害！</font>";
+			let str = `若你展示的牌的花色是${get.translation(get.suit(trigger.card))}，则此伤害-1`;
 			event.result = await player
 				.chooseCard()
 				.set("prompt", get.prompt("picaimrfz"))
 				.set("prompt2", str)
+				.set("filterCard", card => get.suit(card) === get.suit(trigger.card))
 				.set("ai", card => {
 					let cardx = get.event().cardx;
 					if (!cardx) return -114514;
@@ -116,6 +128,7 @@ skill({
 					.choosePlayerCard({
 						target: source,
 						position: "h",
+						forced: true,
 					})
 					.set("prompt", get.prompt("landu_shixinmrfz"))
 					.set("filterButton", button => {

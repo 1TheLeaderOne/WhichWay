@@ -58,7 +58,7 @@ skill({
 				event.result = await player
 					.chooseBool()
 					.set("prompt", get.prompt("mijianmrfz"))
-					.set("prompt2", `你可以摸${count + 1}张牌`)
+					.set("prompt2", `你可以摸${count + 2}张牌`)
 					.set("ai", () => true)
 					.forResult();
 			} else {

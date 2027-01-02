@@ -127,7 +127,7 @@ skill({
 							await target.damage();
 						}
 						//@ts-ignore
-						player.logSkill("yongwomrfz", target);
+						player.logSkill("xinyongwomrfz", target);
 						player.changeZhuanhuanji("xinyongwomrfz");
 					}
 				},
@@ -152,10 +152,19 @@ skill({
 			);
 		},
 		async content(event, trigger, player) {
-			player.loseHp(player.hp);
-			//@ts-ignore
-			player.useCard({ card: get.autoViewAs({ name: "sha", isCard: true }), targets: [trigger.player], addCount: false });
-			player.turnOver();
+			await player.loseHp(player.hp);
+			if (!player.isIn()) return;
+			await player.turnOver();
+			const target = trigger.player;
+			if (!target.isIn()) return;
+			const card = get.autoViewAs({ name: "sha", isCard: true });
+			if (!player.canUse(card, target)) return;
+			const result = await player
+				.chooseBool({ prompt: "【斗争】：是否视为对" + get.translation(target) + "使用一张【杀】？" })
+				.set("ai", () => get.effect(target, card, player, player) > 0)
+				.forResult();
+			if (!result.bool) return;
+			await player.useCard({ card, targets: [target], addCount: false });
 		},
 		ai: {
 			expose: 0.1,

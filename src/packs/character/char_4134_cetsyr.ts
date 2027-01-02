@@ -72,6 +72,7 @@ skill({
 		subSkill: {
 			clear: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { global: "dieAfter" },
 				forceDie: true,
@@ -87,6 +88,7 @@ skill({
 			},
 			eff1: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: {
 					global: ["loseEnd", "equipEnd", "addJudgeEnd", "gainEnd", "loseAsyncEnd", "addToExpansionEnd", "duanzhangmrfzAfter"],
@@ -226,7 +228,6 @@ skill({
 		},
 		direct: true,
 		filter: function (event, player) {
-			if (_status.currentPhase != player) return false;
 			if (
 				player.getHistory("custom", function (evt) {
 					return evt.chenaimrfz_type == get.type2(event.card);
@@ -292,6 +293,7 @@ skill({
 		subSkill: {
 			die: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { player: "dieAfter" },
 				firstDo: true,
@@ -353,7 +355,7 @@ skill({
 translate({
 	char_4134_cetsyr: "魔王",
 	duanzhangmrfz: "断章",
-	duanzhangmrfz_info: "锁定技，游戏开始时，你选择一名其他角色，[ 你/其 ]可以如手牌般使用[ 其/你 ]的手牌。",
+	duanzhangmrfz_info: "锁定技，游戏开始时，你选择一名其他角色，你可以如手牌般使用其的手牌，其也可以如手牌般使用你的手牌。",
 	chenaimrfz: "尘埃",
 	chenaimrfz_info: "每回合每种类型的牌限一次，当你使用或打出的一张普通锦囊或基本牌结算完毕后，你可以将此牌交给一名其他角色，若该角色是你【断章】选择的角色，其摸一张牌。",
 	canxiangmrfz: "残响",

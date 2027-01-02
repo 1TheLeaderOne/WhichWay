@@ -77,7 +77,7 @@ skill({
 					let chooseList = [`摸${get.cnNumber(num)}张牌`, `回复${get.cnNumber(num)}点体力`];
 					if (player.getDamagedHp() > 0) {
 						list.push("选项二");
-					} else chooseList[1] = '<span style="opacity:0.5">' + chooseList[2] + "（不可选：已损失体力值为零）</span>";
+					} else chooseList[1] = '<span style="opacity:0.5">' + chooseList[1] + "（不可选：已损失体力值为零）</span>";
 					const { control } =
 						list.length == 1
 							? player.draw(num)

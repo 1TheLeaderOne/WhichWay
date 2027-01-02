@@ -289,15 +289,17 @@ async function equipVirtualWeapon(player: Player) {
 		const copy: Skill = {
 			...origin,
 			forced: origin.forced,
-			filter(event, player, name2, target) {
-				if (!player.hasSkill("wulfen_lanshimrfz")) return false;
-				if (origin.filter && !origin.filter(event, player, name2, target)) return false;
-				return true;
-			},
 			audio: "wulfen_lanshimrfz",
 		};
 		game.broadcastAll(
 			(id, data, srcId) => {
+				// 在广播回调内基于 srcId 重新绑定原技能，避免客机反序列化后丢失本地闭包
+				const origin = lib.skill[srcId];
+				data.filter = function (event, player, name2, target) {
+					if (!player.hasSkill("wulfen_lanshimrfz")) return false;
+					if (origin?.filter && !origin.filter(event, player, name2, target)) return false;
+					return true;
+				};
 				lib.skill[id] = data;
 				if (lib.translate[srcId]) lib.translate[id] = lib.translate[srcId];
 				if (lib.translate[`${srcId}_info`]) lib.translate[`${id}_info`] = lib.translate[`${srcId}_info`];

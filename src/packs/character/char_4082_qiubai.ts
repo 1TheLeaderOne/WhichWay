@@ -34,14 +34,14 @@ skill({
 			result = await next.forResult();
 
 			// step 1
-			for (const target of trigger.targets) {
-				if (result.color === "black") {
-					target.link(true);
-				}
-				if (result.suit === "club") {
-					player.addTempSkill("ruximrfz2", "phaseEnd");
-					player.addMark("ruximrfz2", 1, false);
-				}
+			const target = trigger.target || trigger.targets?.[0];
+			if (!target) return;
+			if (result.color === "black") {
+				target.link(true);
+			}
+			if (result.suit === "club") {
+				player.addTempSkill("ruximrfz2", "phaseEnd");
+				player.addMark("ruximrfz2", 1, false);
 			}
 		},
 		group: "ruximrfz_link",
@@ -140,16 +140,16 @@ skill({
 					)
 						return false;
 					let history = player.getHistory("useCard", function (evt) {
-						return evt.card.name == "sha" && evt.cards && evt.cards.length == 1;
+						return evt.card && evt.card.name == "sha" && !get.is.convertedCard(evt.card) && !get.is.virtualCard(evt.card);
 					});
-					return history.length % 2 == 0 && event.cards && event.cards.length == 1;
+					return history.length % 2 == 0 && event.card && !get.is.convertedCard(event.card) && !get.is.virtualCard(event.card);
 				},
 				async content(event, trigger, player) {
 					let result;
 
 					// step 0
 					const history = player.getHistory("useCard", evt => {
-						return evt.card.name === "sha" && evt.cards && evt.cards.length === 1;
+						return evt.card && evt.card.name === "sha" && !get.is.convertedCard(evt.card) && !get.is.virtualCard(evt.card);
 					});
 					event.num = history.length / 2;
 					result = await player.chooseBool({ prompt: get.prompt("wenxuemrfz"), prompt2: "可以使用" + event.num + "张【杀】" }).forResult();
@@ -157,11 +157,14 @@ skill({
 					// step 1 loop (original event.redo())
 					if (result.bool) {
 						while (event.num > 0) {
-							await player.chooseUseTarget({
-								card: get.autoViewAs({ name: "sha", isCard: true }),
-								prompt: "请选择【杀】的目标 (还可使用" + event.num + "张【杀】)",
-								addCount: false,
-							});
+							const used = await player
+								.chooseUseTarget({
+									card: get.autoViewAs({ name: "sha", isCard: true }),
+									prompt: "请选择【杀】的目标 (还可使用" + event.num + "张【杀】)",
+									addCount: false,
+								})
+								.forResult();
+							if (!used?.bool) break;
 							event.num--;
 							//@ts-ignore
 							player.logSkill("wenxuemrfz");
@@ -171,6 +174,7 @@ skill({
 			},
 			count: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { player: "useCard" },
 				filter: function (event, player) {
@@ -183,6 +187,7 @@ skill({
 			},
 			clear: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: { player: "phaseEnd" },
 				async content(event, trigger, player) {

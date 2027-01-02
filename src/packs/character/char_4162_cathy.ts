@@ -5,10 +5,23 @@ character("char_4162_cathy", { pack: "epicSJZX", sex: "female", group: "weimrfz"
 
 skill({
 	ksl_zhuzhimrfz: {
-		onremove(player) {
-			for (let t of game.players) {
-				t.removeSkill("duantiemrfz");
+		init(player) {
+			if (!Array.isArray(player.storage.ksl_zhuzhimrfz_granted)) player.storage.ksl_zhuzhimrfz_granted = [];
+			// 失去【铸志】后重新获得时，为当前仍横置的其他角色补发其授予的“锻铁”
+			for (let target of game.players) {
+				if (target === player || !target.isLinked() || target.hasSkill("duantiemrfz")) continue;
+				target.addSkill("duantiemrfz");
+				if (!player.storage.ksl_zhuzhimrfz_granted.includes(target)) player.storage.ksl_zhuzhimrfz_granted.push(target);
 			}
+		},
+		onremove(player) {
+			const granted = player.storage.ksl_zhuzhimrfz_granted;
+			if (Array.isArray(granted)) {
+				for (let target of granted) {
+					if (target && target.hasSkill("duantiemrfz")) target.removeSkill("duantiemrfz");
+				}
+			}
+			player.storage.ksl_zhuzhimrfz_granted = [];
 		},
 		derivation: ["ksl_lulitongxinmrfz"],
 		audio: ["作战中1","作战中2"],
@@ -20,8 +33,17 @@ skill({
 		},
 		async content(event, trigger, player) {
 			let target = trigger.player;
-			if (!target.isLinked() && target.hasSkill("duantiemrfz")) target.removeSkill("duantiemrfz");
-			else if (target.isLinked() && !target.hasSkill("duantiemrfz")) target.addSkill("duantiemrfz");
+			if (!Array.isArray(player.storage.ksl_zhuzhimrfz_granted)) player.storage.ksl_zhuzhimrfz_granted = [];
+			const granted = player.storage.ksl_zhuzhimrfz_granted;
+			if (!target.isLinked()) {
+				if (granted.includes(target)) {
+					if (target.hasSkill("duantiemrfz")) target.removeSkill("duantiemrfz");
+					granted.remove(target);
+				}
+			} else if (!target.hasSkill("duantiemrfz")) {
+				target.addSkill("duantiemrfz");
+				if (!granted.includes(target)) granted.push(target);
+			}
 		},
 		group: ["ksl_zhuzhimrfz_add", "ksl_zhuzhimrfz_gain"],
 		subSkill: {
@@ -47,9 +69,10 @@ skill({
 				},
 				forced: true,
 				filter(event, player) {
-					return (event.name != "phase" || game.phaseNumber == 0) && !lib.inpile.includes("ksl_lulitongxinmrfz");
+					return (event.name != "phase" || game.phaseNumber == 0) && !player.storage.ksl_zhuzhimrfz_added;
 				},
 				async content(event, trigger, player) {
+					player.storage.ksl_zhuzhimrfz_added = true;
 					var cards = [];
 					for (var i = 0; i < 4; i++) {
 						cards.push(game.createCard2("ksl_lulitongxinmrfz", lib.suit.randomGet(), [2, 4, 3, 10, 13].randomGet()));

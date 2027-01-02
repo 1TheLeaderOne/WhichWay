@@ -229,13 +229,11 @@ skill({
 					const manager = lib.skill.zhiyimrfz.cardManager;
 					for (let card of trigger.cards) {
 						if (card.name.indexOf("zhiyimrfz_card_") === 0) {
-							if (Object.keys(trigger.getParent("huayingmrfz") || {}).length > 0) {
-								//@ts-ignore
-								card._destroy = true;
-								//@ts-ignore
-								trigger.zhiyimrfz_trigger = true;
-								player.addTempSkill("zhiyimrfz_destroy2");
-							}
+							//@ts-ignore
+							card._destroy = true;
+							//@ts-ignore
+							trigger.zhiyimrfz_trigger = true;
+							if (!player.hasSkill("zhiyimrfz_destroy2")) player.addTempSkill("zhiyimrfz_destroy2");
 							let subtype = get.subtype(card);
 							manager.loseSlot(player, subtype);
 						}
@@ -351,7 +349,7 @@ skill({
 			manager.addSlot(player, subtype);
 			if (info?.characterManager) {
 				let characterManager = info.characterManager;
-				if (!characterManager.isCharacter && (characterManager.hp === 0 || characterManager.maxHp === 0)) {
+					if (!characterManager.isCharacter && (characterManager.hp <= 0 || characterManager.maxHp <= 0)) {
 					game.log(`#y${get.translation(info.characterManager.name)}`, "被销毁了");
 					return;
 				}

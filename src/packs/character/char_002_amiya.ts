@@ -29,16 +29,18 @@ skill({
 		async content(event, trigger, player) {
 			let target = _status.currentPhase;
 			if (!target) return;
+			const cards = trigger.getl(player)?.cards2 || [];
+			if (!cards.length) return;
 			player.addTempSkill("qinghemrfz_ban", "phaseEnd");
-			if (trigger.cards.length == 1) {
-				player.gain({ cards: trigger.cards, animate: "gain2" });
+			if (cards.length == 1) {
+				await player.gain({ cards, animate: "gain2" });
 				return;
 			}
-			if (trigger.cards.length > 1) {
+			if (cards.length > 1) {
 				const result = await target
 					.chooseButton({
 						forced: true,
-						createDialog: ["选择获得令其获得其中的一张牌", trigger.cards.slice(0)],
+						createDialog: ["选择获得令其获得其中的一张牌", cards.slice(0)],
 					})
 					.set("ai", button => get.value(button.link))
 					.forResult();

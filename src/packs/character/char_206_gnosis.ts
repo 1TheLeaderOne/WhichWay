@@ -16,7 +16,9 @@ skill({
 			player: "useCardAfter",
 		},
 		filter(event, player, name, target) {
-			return player.isPhaseUsing() && !getSuits(player, event).includes(get.suit(event.card)!);
+			const suit = get.suit(event.card);
+			if (!suit || typeof get.number(event.card) !== "number") return false;
+			return player.isPhaseUsing() && !getSuits(player, event).includes(suit);
 		},
 		ai: () => true,
 		mark: true,
@@ -128,7 +130,7 @@ skill({
 characterTitle("char_206_gnosis", whichWayUtil.colorize("#gray#俯瞰风雪#"));
 
 function getSuits(player: Player, event: GameEvent): string[] {
-	const histories = player.getHistory("useCard", evt => evt !== event && !!evt.card);
+	const histories = player.getHistory("useCard", evt => evt !== event && !!evt.card && !!evt.getParent("phaseUse"));
 	const suits: string[] = [];
 
 	for (let evt of histories) {

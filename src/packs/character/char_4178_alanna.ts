@@ -19,7 +19,7 @@ skill({
 		},
 		// @ts-ignore
 		filterTarget(card, player, target) {
-			return (target === player || target.inRange(player)) && target.hasEnabledSlot();
+			return (target === player || player.inRange(target)) && target.hasEnabledSlot();
 		},
 		check(card) {
 			let player = get.player();
@@ -46,7 +46,7 @@ skill({
 				return;
 			}
 			let subtypes = ["equip1", "equip2", "equip3", "equip4", "equip5"];
-			subtypes = subtypes.filter(i => player.hasEnabledSlot(i));
+			subtypes = subtypes.filter(i => target.hasEnabledSlot(i));
 			const { control } = await player
 				.chooseControl({ controls: subtypes })
 				.set("prompt", "请选择一个装备栏")
@@ -62,10 +62,10 @@ skill({
 			let name = skillpool.randomGet();
 			await lib.skill.qixiemrfz.createEquip(name, control);
 			let cardx = {
-				name: "qixiemrfz_" + name,
+				name: `qixiemrfz_${name}_${control}`,
 				suit: "none",
 			};
-			target
+			await target
 				.chooseUseTarget({
 					forced: true,
 					card: get.autoViewAs(cardx),
@@ -77,11 +77,12 @@ skill({
 				.set("targetx", target);
 		},
 		async createEquip(skill, subtype) {
-			if (!lib.card["qixiemrfz_" + skill]) {
-				if (lib.translate[skill + "_ab"]) lib.translate["qixiemrfz_" + skill] = lib.translate[skill + "_ab"] + "-" + get.translation(subtype)[subtype === "equip2" ? 1 : 0];
-				else lib.translate["qixiemrfz_" + skill] = lib.translate[skill] + "-" + get.translation(subtype)[subtype === "equip2" ? 1 : 0];
-				lib.translate["qixiemrfz_" + skill + "_info"] = `锁定技，你视为拥有【${get.translation(skill)}】；当此牌离开你的装备区后，销毁之`;
-				lib.translate["qixiemrfz_" + skill + "_append"] = '<div class="skill">【' + get.translation(skill) + '】</div><div><span style="font-family: yuanli">' + get.skillInfoTranslation(skill) + "</span></div><br><br>";
+			const cardName = `qixiemrfz_${skill}_${subtype}`;
+			if (!lib.card[cardName]) {
+				if (lib.translate[skill + "_ab"]) lib.translate[cardName] = lib.translate[skill + "_ab"] + "-" + get.translation(subtype)[subtype === "equip2" ? 1 : 0];
+				else lib.translate[cardName] = lib.translate[skill] + "-" + get.translation(subtype)[subtype === "equip2" ? 1 : 0];
+				lib.translate[cardName + "_info"] = `锁定技，你视为拥有【${get.translation(skill)}】；当此牌离开你的装备区后，销毁之`;
+				lib.translate[cardName + "_append"] = '<div class="skill">【' + get.translation(skill) + '】</div><div><span style="font-family: yuanli">' + get.skillInfoTranslation(skill) + "</span></div><br><br>";
 				let card: CardInfo = {
 					fullimage: true,
 					image: "ext:WhichWay/image/skill/alannamrfz_equip.png",
@@ -114,7 +115,7 @@ skill({
 				// @ts-ignore
 				card.skills.add(skill);
 
-				lib.card["qixiemrfz_" + skill] = card;
+				lib.card[cardName] = card;
 			}
 		},
 		group: ["qixiemrfz_clear"],

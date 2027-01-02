@@ -63,7 +63,7 @@ skill({
 				cards = player.getCards("s", function (card) {
 					return card.hasGaintag("tongqingmrfzx");
 				});
-			return `【恸请】:你可以将所有的‘情绪’（${cards.length > 0 ? `共有${cards.length}张‘情绪’` : "没有‘情绪’"}）置入弃牌堆，然后将${get.translation(cardsList)}置于你的武将牌上，称之为‘情绪’`;
+			return `【恸情】:你可以将所有的‘情绪’（${cards.length > 0 ? `共有${cards.length}张‘情绪’` : "没有‘情绪’"}）置入弃牌堆，然后将${get.translation(cardsList)}置于你的武将牌上，称之为‘情绪’`;
 		},
 		check(event, player) {
 			let cardsList = lib.skill.tongqingmrfz.getDiscard(event, player),
@@ -88,10 +88,12 @@ skill({
 	},
 	cibeimrfz: {
 		audio: ["作战中1","作战中2"],
-		trigger: { player: "loseAfter" },
+		trigger: { player: "loseAfter", global: "loseAsyncAfter" },
 		filter(event, player) {
-			let position = event.cards.map(i => i.original);
-			return position.every(item => item != "h");
+			let cards = event.name === "loseAsync" ? event.getl(player)?.cards : event.cards;
+			if (!cards || !cards.length) return false;
+			let position = cards.map(i => i.original);
+			return position.some(item => item != "h");
 		},
 		direct: true,
 		async content(event, trigger, player) {

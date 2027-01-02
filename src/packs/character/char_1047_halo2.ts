@@ -128,7 +128,8 @@ skill({
 		async content(event, trigger, player) {
 			const cards = event.cards;
 
-			const loseAllCard = player.countCards("h") - cards.length === 0;
+			const handCards = player.getCards("h");
+			const loseAllCard = handCards.length > 0 && handCards.every(card => cards.includes(card));
 
 			player.storage.sulimrfz.addArray(cards.map(i => get.type2(i)));
 
@@ -158,6 +159,7 @@ skill({
 		subSkill: {
 			clear: {
 				silent: true,
+				forced: true,
 				charlotte: true,
 				trigger: {
 					player: "phaseUseEnd",

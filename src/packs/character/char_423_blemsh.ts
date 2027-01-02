@@ -7,23 +7,25 @@ skill({
 	rencimrfz: {
 		audio: ["行动开始","选中干员2"],
 		trigger: {
-			global: "phaseEnd",
+			global: "phaseJieshuBegin",
 		},
 		filter: function (event, player) {
 			if (event.player == player || event.player.getHistory("skipped").length == 0) return false;
-			return lib.filter.targetEnabled({ name: "sha" }, player, event.player) && (player.hasSha() || (_status.connectMode && player.countCards("h") > 0));
+			return player.canUse({ name: "sha" }, event.player) && (player.hasSha() || (_status.connectMode && player.countCards("h") > 0));
 		},
 		direct: true,
 		async content(event, trigger, player) {
+			const expectedTarget = trigger.player;
+			player.storage.rencimrfz_damTarget = expectedTarget;
 			player.addTempSkill("rencimrfz_dam", "useCardAfter");
-			player
+			const result = await player
 				.chooseToUse({
 					filterCard: function (card, player, event) {
 						if (get.name(card) != "sha") return false;
 						//@ts-ignore
 						return lib.filter.filterCard.apply(this, arguments);
 					},
-					prompt: "【仁慈】:是否对" + get.translation(trigger.player) + "使用一张杀？",
+					prompt: "【仁慈】:是否对" + get.translation(expectedTarget) + "使用一张杀？",
 				})
 				.set("logSkill", "rencimrfz")
 				.set("complexSelect", true)
@@ -32,7 +34,12 @@ skill({
 					//@ts-ignore
 					return lib.filter.targetEnabled.apply(this, arguments);
 				})
-				.set("sourcex", trigger.player);
+				.set("sourcex", expectedTarget)
+				.forResult();
+			if (!result?.bool) {
+				player.removeSkill("rencimrfz_dam");
+				delete player.storage.rencimrfz_damTarget;
+			}
 		},
 		subSkill: {
 			dam: {
@@ -42,11 +49,17 @@ skill({
 					player: "shaMiss",
 				},
 				filter: function (event, player) {
-					return event.card.name == "sha";
+					if (!event.card || event.card.name != "sha") return false;
+					const target = player.storage.rencimrfz_damTarget;
+					if (!target) return false;
+					if (event.name == "damage") return event.player === target;
+					if (event.name == "shaMiss") return event.target === target || event.targets?.includes(target);
+					return false;
 				},
 				async content(event, trigger, player) {
 					if (trigger.name == "damage") trigger.num++;
 					player.removeSkill("rencimrfz_dam");
+					delete player.storage.rencimrfz_damTarget;
 				},
 			},
 		},
@@ -55,43 +68,46 @@ skill({
 		audio: ["部署1","部署2"],
 		trigger: { player: "phaseEnd" },
 		filter: function (event, player) {
-			return player.hasMark("huiguangmrfz") && player.countMark("huiguangmrfz") <= 6;
+			return player.hasMark("huiguangmrfz");
 		},
 		direct: true,
 		async content(event, trigger, player) {
 			let result;
+			const count = player.countMark("huiguangmrfz");
 
 			// step 0
-			const num = player.countMark("huiguangmrfz") - 1;
-			const list = ["准备", "判定", "摸牌", "出牌", "弃牌", "结束"];
-			result = await player
-				.chooseTarget({
-					prompt: "【辉光】:你可以令一名其他角色跳过下个" + list[num] + "阶段",
-					filterTarget: (card, player, target) => {
-						return target !== player && !target.hasSkill("huiguangmrfz_skip");
-					},
-				})
-				.set("ai", target => {
-					const aiPlayer = _status.event.player;
-					const att = get.attitude(target, aiPlayer);
-					const markNum = aiPlayer.countMark("huiguangmrfz");
-					if (markNum === 2 || markNum === 5) return att > 0;
-					return att < 0;
-				})
-				.forResult();
+			if (count >= 1 && count <= 6) {
+				const num = count - 1;
+				const list = ["准备", "判定", "摸牌", "出牌", "弃牌", "结束"];
+				result = await player
+					.chooseTarget({
+						prompt: "【辉光】:你可以令一名其他角色跳过下个" + list[num] + "阶段",
+						filterTarget: (card, player, target) => {
+							return target !== player && !target.hasSkill("huiguangmrfz_skip");
+						},
+					})
+					.set("ai", target => {
+						const aiPlayer = _status.event.player;
+						const att = get.attitude(target, aiPlayer);
+						const markNum = count;
+						if (markNum === 2 || markNum === 5) return att > 0;
+						return att < 0;
+					})
+					.forResult();
 
-			// step 1
-			if (result.targets) {
-				const target = result.targets[0];
-				const markNum = player.countMark("huiguangmrfz") - 1;
-				target.addSkill("huiguangmrfz_skip");
-				target.addMark("huiguangmrfz_skip", markNum + 1, false);
-				//@ts-ignore
-				player.logSkill("huiguangmrfz", target);
-				player.draw(2);
+				// step 1
+				if (result.targets) {
+					const target = result.targets[0];
+					const markNum = count - 1;
+					target.addSkill("huiguangmrfz_skip");
+					target.addMark("huiguangmrfz_skip", markNum + 1, false);
+					//@ts-ignore
+					player.logSkill("huiguangmrfz", target);
+					target.draw(2);
+				}
 			}
 
-			// step 2
+			// step 2：无论是否成功选择目标/是否超过可选阶段数，回合结束时都清空本回合的计数
 			player.removeMark("huiguangmrfz", player.countMark("huiguangmrfz"), false);
 		},
 		ai: {
@@ -228,7 +244,7 @@ skill({
 						return 6 - get.value(card);
 					},
 					viewAs: { name: links[0][2], nature: links[0][3] },
-					position: "hes",
+					position: "hs",
 					popname: true,
 				};
 			},
@@ -239,14 +255,14 @@ skill({
 		ai: {
 			order: 3.1,
 			skillTagFilter: function (player, tag, arg) {
-				if (tag == "fireAttack") return true;
 				if (
 					!player.hasCard(function (card) {
 						return get.type2(card) == "trick";
-					}, "hes")
+					}, "hs")
 				) {
 					return false;
 				}
+				if (tag == "fireAttack") return true;
 			},
 			result: {
 				player: 1,

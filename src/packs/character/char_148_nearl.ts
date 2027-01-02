@@ -34,7 +34,7 @@ skill({
 					let num = player.hujia + player.hp;
 					player.storage.anranmrfz_draw = true;
 					player.draw(2 * num);
-					player.changeHujia(player.hujia,"lose");
+					player.changeHujia(-player.hujia,"lose");
 					player.recover();
 					player.when("phaseDiscardBefore").then(async (event, trigger, player) => {
 						trigger.cancel();

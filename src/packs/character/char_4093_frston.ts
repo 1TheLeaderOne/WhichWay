@@ -37,10 +37,14 @@ skill({
 					});
 				},
 				check: function (event, player) {
-					return get.attitude(player, event.player) > 0;
+					return game.hasPlayer(current => {
+						if (current == player) return false;
+						let evt = event.getl(current);
+						return !!(evt && evt.cards2 && evt.cards2.filterInD("d").length > 0 && get.attitude(player, current) > 0);
+					});
 				},
 				prompt: function (event, player) {
-					return "【善谈】:你可以弃置一张牌令" + get.translation(event.player) + "获得其弃置的牌";
+					return "【善谈】:你可以弃置一张牌，令弃置了牌的其他角色获得其弃置的牌";
 				},
 				async content(event, trigger, player) {
 					if (player.countCards("he") <= 0) return;
@@ -65,10 +69,12 @@ skill({
 								cardsList.push(cards);
 							}
 						}
-						targets[0].gain({
-							cards: cardsList[0],
-							animate: "gain2",
-						});
+						for (let i = 0; i < targets.length; i++) {
+							await targets[i].gain({
+								cards: cardsList[i],
+								animate: "gain2",
+							});
+						}
 						player.addTempSkill("shantanmrfz_used", { global: "phaseEnd" });
 					}
 				},

@@ -95,15 +95,6 @@ skill({
 			const cards = event.cards;
 			await player.addShownCards({ cards, gaintag: ["visible_mutuanmrfz"] });
 			await player.draw();
-
-			const skill: Required<Skill> = lib.skill.mutuanmrfz;
-
-			if (!lib.config.autoskilllist.includes("mutuanmrfz") && skill.filter(event, player)) {
-				const next = game.createEvent("mutuanmrfz");
-				next.player = player;
-				next.cards = player.getCards("h").filter(i => skill.filterCard(i));
-				next.setContent(skill.content);
-			}
 		},
 		ai: {
 			order: 13,

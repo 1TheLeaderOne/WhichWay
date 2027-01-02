@@ -124,7 +124,7 @@ skill({
 		 * 发动条件：牌堆有牌可看，且至少存在一名可对其使用【万箭齐发】的其他角色。
 		 */
 		filter(event, player) {
-			if (!get.cards(1).length) return false;
+			if (!get.cards(1, true).length) return false;
 			return game.hasPlayer(current => current !== player && player.canUse("wanjian", current));
 		},
 		async content(event, trigger, player) {
@@ -311,7 +311,7 @@ skill({
 		frequent: true,
 		trigger: { global: "roundStart" },
 		filter(event, player) {
-			return get.cards(1).length > 0;
+			return get.cards(1, true).length > 0;
 		},
 		async content(event, trigger, player) {
 			//已自动放回牌堆顶，这里只是拿引用供玩家观看/挑选

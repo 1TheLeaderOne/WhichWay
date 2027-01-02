@@ -83,7 +83,8 @@ skill({
 			getStorageGuanhuo(player).add(trigger.target);
 			await player.gainPlayerCard({
 				target: trigger.target,
-				position: "h",
+				position: "hej",
+				forced: true,
 				ai(button) {
 					return get.value(button.link);
 				},
@@ -128,20 +129,14 @@ skill({
 		async content(event, trigger, player) {
 			if (trigger.name === "useCard") {
 				const card = trigger.card;
-				getStoragefuguang_suits(player).add(get.suit(trigger.card)!);
+				getStoragefuguang_suits(player).add(get.suit(card)!);
 				if (player.getStat("card")?.[card.name]) {
 					player.getStat("card")[card.name] -= 1;
 				}
-				player.when({ player: "useCardAfter" }).step(async (event, trigger, player) => {
-					if (
-						player.getHistory("sourceDamage", evt => {
-							if (!evt.card) return false;
-							return evt.card === trigger.card;
-						}).length < 1
-					) {
-						player.draw();
-					}
-				});
+				// 本次使用已结算完毕，直接按这张牌是否造成过伤害决定是否摸牌
+				if (player.getHistory("sourceDamage", evt => evt.card === card).length < 1) {
+					await player.draw();
+				}
 				return;
 			}
 			player.storage["fuguangmrfz"]["damaged"] = true;

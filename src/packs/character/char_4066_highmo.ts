@@ -37,7 +37,8 @@ skill({
 		lose: false,
 		delay: false,
 		async content(event, trigger, player) {
-			const { cards, target } = event;
+			const { cards, targets } = event;
+			const target = targets[0];
 
 			await player.give(cards, target);
 

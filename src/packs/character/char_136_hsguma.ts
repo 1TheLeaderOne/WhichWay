@@ -79,7 +79,6 @@ skill({
 						player.logSkill("xinboremrfz", target);
 						player.disableEquip({slots:["equip2"]});
 						player.addSkill("xinboremrfz_handlit");
-						target.addSkill("xinboremrfz_handlit");
 					}
 					player.addSkill("xinboremrfz_losehdlimit");
 					player.removeSkill("xinboremrfz_choose");
