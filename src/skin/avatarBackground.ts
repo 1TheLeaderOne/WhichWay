@@ -1,5 +1,4 @@
 import { createVNode, render } from "vue";
-import { whichWayArknight } from "../arknight/index.ts";
 import { whichWayFile } from "../file.js";
 import { onContent } from "../hooks/index.js";
 import { whichWayAPIOverride } from "../override/index.js";
@@ -7,6 +6,7 @@ import { whichWaySkin } from "./index.ts";
 import PortraitLayers from "./PortraitLayers.vue";
 import { spineWorker } from "./spineWork.js";
 import { getCover, getPosByUrl, resolvePortraitKey, type PortraitCover, type PortraitPos } from "./portraitPos.ts";
+import { isMixedBackgroundEnabled } from "./mixedBackground.ts";
 
 /**
  * 立绘的透明图层处理
@@ -15,7 +15,7 @@ import { getCover, getPosByUrl, resolvePortraitKey, type PortraitCover, type Por
  * （`init/polyfill.ts` 里 `setBackgroundImage([src, lib.characterDefaultPicturePath + sex])`），
  * 明日方舟立绘带透明区域时，透出来的就是本体那张默认武将图。
  *
- * 这里劫持绘制入口，把明日方舟干员的立绘改画进 `PortraitLayers.vue` 的两层子元素里
+ * 这里劫持绘制入口，把**开启混合背景**（`mixedBackground`，见 `mixedBackground.ts`）的武将立绘改画进 `PortraitLayers.vue` 的两层子元素里
  * （外层默认背板 + 裁溢出，内层是一张装着**完整原图**的画布）；其余角色一律走引擎原流程，节点上连子元素都不会多。
  * - 原型级 `HTMLDivElement.prototype.setBackground` / `qhly_origin_setBackground`：覆盖**任何**白名单节点，
  *   包括千幻聆音自己 `ui.create.div()` 出来的卡片容器（见 `installPrototypeRedirect`）
@@ -254,16 +254,15 @@ function disposeUnseenWatch(node: HTMLDivElement) {
 }
 
 /**
- * 只有明日方舟干员才套两层背景。
+ * 只有角色属性 `mixedBackground` 为 true 的武将才套两层背景。
  *
- * `isArknght` 查的是 `vaildArkId`（明日方舟全量干员uid，来自 character_table + patchChars），
- * 而不是「本扩展已实现」的 `exsitArk`：干员id 已与方舟 uid 统一，立绘也按 uid 落盘，
- * 因此判据只需要「这是个方舟干员」。本体武将与其它扩展的角色没有透明图层问题，一律走引擎原流程。
+ * 判据不再直接写死「明日方舟官方干员」：注册阶段会为未显式声明的官方干员自动补
+ * `mixedBackground: true`，非官方角色默认 false、显式写 true 也可启用（见 `mixedBackground.ts`）。
  *
- * 导出给「皮肤位置调整」开发面板复用：那里要按**同一个判据**过滤候选干员，
- * 否则列出来的非方舟角色画不进两层 DOM、也就无从拖拽调位。
+ * 导出给「皮肤位置调整」开发面板与皮肤拖拽复用：所有入口必须按**同一个判据**过滤/判断，
+ * 否则会出现列出来却画不进两层 DOM、或场上节点拖不动的情况。
  */
-export const isArkOperator = (name: any): name is string => typeof name === "string" && whichWayArknight.isArknght(name);
+export { isMixedBackgroundEnabled };
 
 const layersOf = (node: HTMLDivElement) => {
 	const layers = layersMap.get(node);
@@ -274,7 +273,7 @@ const layersOf = (node: HTMLDivElement) => {
 /**
  * 这个节点的立绘是不是由本扩展的两层背景绘制的。
  *
- * 皮肤拖拽用它当「能不能拖」的判据：只有套上两层背景的节点（即明日方舟干员）才有位置设定可言，
+ * 皮肤拖拽用它当「能不能拖」的判据：只有套上两层背景的节点（即开启 mixedBackground 的武将）才有位置设定可言，
  * 走引擎原流程的节点（本体武将、其它扩展角色）身上没有我们的子元素，拖了也没东西可动。
  */
 export function hasPortraitLayers(node?: HTMLElement | null): node is HTMLDivElement {
@@ -283,7 +282,7 @@ export function hasPortraitLayers(node?: HTMLElement | null): node is HTMLDivEle
 
 /**
  * 取节点当前立绘对应的「干员id + 皮肤名」，供拖拽写回配置。
- * 解析不出干员（理论上不该发生：能拖的节点必然画的是方舟立绘）时返回 undefined。
+ * 解析不出干员（理论上不该发生：能拖的节点必然画的是已开启混合背景的武将立绘）时返回 undefined。
  */
 export function getPortraitKey(node: HTMLDivElement) {
 	const layers = layersOf(node);
@@ -684,7 +683,7 @@ let setBackgroundDepth = 0;
  * 不放行的话，干员在选将界面会被我们画成「当前皮肤」，那个设置看起来完全不生效。
  *
  * 判据必须与千幻逐字对齐，否则会出现「设置开着但某些格子仍是皮肤」的半生效状态。
- * 不要求 `isArkOperator`：本体武将、其它扩展角色也可能挂在同一个选将按钮上。
+ * 不要求 `isMixedBackgroundEnabled`：本体武将、其它扩展角色也可能挂在同一个选将按钮上。
  */
 function yieldToQhlyOriginButton(node: HTMLElement): boolean {
 	const config = (lib.config ?? {}) as any;
@@ -719,7 +718,7 @@ function installPrototypeRedirect() {
 		//千幻的「经典形象」预览格、引擎「更改皮肤」里的经典按钮都靠它要原图。
 		//不认它的话，这些位置会被画成「当前选中的皮肤」—— 即「设了皮肤后经典形象显示成该皮肤」。
 		const forceClassic = ext === "noskin";
-		if (setBackgroundDepth === 0 && type === "character" && isArkOperator(name) && isPortraitNode(this)) {
+		if (setBackgroundDepth === 0 && type === "character" && isMixedBackgroundEnabled(name) && isPortraitNode(this)) {
 			//「选将界面显示原皮」：**仍然由我们画**，只是把图换成立绘（`forceClassic`）。
 			//
 			// ⚠️ 不能像以前那样 `return engineSetBackground(...)` 把节点交回去：
@@ -754,7 +753,7 @@ function installPrototypeRedirect() {
 	proto.setBackground = gateSetBackground;
 	//千幻的「按原样画」入口也接到同一个 gate 上；非白名单节点直接走引擎原版，不经过千幻的包装层
 	proto.qhly_origin_setBackground = function (this: HTMLDivElement, name: any, type: any, ext: any, subfolder: any) {
-		if (type === "character" && isArkOperator(name) && isPortraitNode(this)) {
+		if (type === "character" && isMixedBackgroundEnabled(name) && isPortraitNode(this)) {
 			//「选将界面显示原皮」/ `noskin`：由我们画立绘（两层结构照旧，只换图）。
 			//同样**不能**交回 `engineSetBackground` —— 那会写回 `[立绘, default_silhouette_*]` 两层。
 			const showOrigin = ext === "noskin" || yieldToQhlyOriginButton(this);
@@ -770,18 +769,16 @@ function installPrototypeRedirect() {
 }
 
 /**
- * 这张图是不是「某位**官方**方舟干员的立绘/皮肤」——`setBackgroundImage` 要不要接管的判据。
+ * 这张图是不是「某位**开启混合背景**的武将的立绘/皮肤」——`setBackgroundImage` 要不要接管的判据。
  *
  * 为什么要这道判据（而不是「白名单节点就接管」）：`setBackgroundImage` 的调用方远多于
  * `setBackground`，绝大多数只想贴一张单层装饰图 —— 游戏背景、千幻的装饰底板、边框、角标…
  * 它们同样可能挂在白名单节点上（或压根不在），一律接管会把两层 DOM 铺到不该铺的地方。
  *
- * 判据复用 `resolvePortraitKey`（它内部只认 `whichWayArknight.isArknght()`，即
- * `character_table` + `patchChars` 里的官方 uid），因此：
- * - 官方干员的立绘/皮肤目录路径 ⇒ true；
- * - **本扩展自造 id**（`acemrfz`、`plot_keluxiermrfz`…）⇒ false：它们没有官方立绘，
- *   也就没有「透明区透出保底图」的问题，本来就不需要两层绘制；
- * - 本体武将 `image/skin/…`、千幻自带皮肤包 `sanguoskin/…`、各种装饰图 ⇒ false。
+ * 判据复用 `resolvePortraitKey`（它内部只认 `isMixedBackgroundEnabled()`），因此：
+ * - 开启混合背景的武将（官方干员默认开启，或自定义角色显式 `mixedBackground: true`）的立绘/皮肤目录路径 ⇒ true；
+ * - 未开启混合背景的角色（本体武将、其它扩展角色、`mixedBackground: false` 的武将）⇒ false；
+ * - 千幻自带皮肤包 `sanguoskin/…`、各种装饰图 ⇒ false。
  *
  * 数组入参直接判 false：那是引擎 `setBackground(name, "character")` 内部拼好的
  * `[立绘, 保底图]`，应该交给 `setBackground` 那条 gate 处理，这里再接管会重复绘制。
@@ -804,7 +801,7 @@ function isOperatorImage(img: unknown): boolean {
  * 我们的两层背景是**子元素**、会盖在节点自身背景之上，所以不跟着同步就会一直显示旧图
  * （表现为「换了皮肤没反应」或「出框图不生效」）。
  *
- * 接管条件是「白名单节点 + 图确实是官方干员的立绘/皮肤」（见 `isOperatorImage`），
+ * 接管条件是「白名单节点 + 图确实是开启混合背景武将的立绘/皮肤」（见 `isOperatorImage`），
  * 因此装饰图、背景图一律原样透传，不扩大接管面。
  */
 function installPrototypeBackgroundImageRedirect() {
@@ -1140,7 +1137,7 @@ onContent({
 				//按钮节点是在预设内部建的，before 拿不到，只能画完再补：用 link 而不是入参 item，
 				//因为 characterx 会在内部把 item 换成 lib.characterReplace 里的随机一个
 				const name = result?.link;
-				if (!isArkOperator(name)) return;
+				if (!isMixedBackgroundEnabled(name)) return;
 				//⚠️ 这条路径**不经过** `setBackground` / `setBackgroundImage` 的 gate，它是直接调
 				//`paintPortrait` 的，所以「显示原皮」的判断要在这里再做一次 —— 但**仍然由我们画**，
 				//只是把图换成立绘（`showOrigin`）。不能 `dispose()` 后交给引擎：

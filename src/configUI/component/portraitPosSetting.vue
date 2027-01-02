@@ -89,7 +89,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { whichWayFile } from "../../file.js";
 import { whichWaySkin } from "../../skin/index.ts";
-import { mountPortrait, isArkOperator } from "../../skin/avatarBackground.js";
+import { mountPortrait, isMixedBackgroundEnabled } from "../../skin/avatarBackground.js";
 import { enablePortraitDrag } from "../../skin/portraitDrag.js";
 import { serializePosFile, DEFAULT_PORTRAIT_SCALE, DEFAULT_SKIN_NAME } from "../../skin/portraitPos.js";
 import { whichWayToast } from "../../toast/index.ts";
@@ -97,13 +97,14 @@ import { charDisplayName } from "../charSearch.js";
 import CharPicker from "./charPicker.vue";
 
 /**
- * 候选：全部驶舰之向干员里**能被调整的**那部分。
+ * 候选：全部驶舰之向干员里**开启了混合背景（`mixedBackground`）的**那部分。
  *
- * 判据与绘制侧共用 `avatarBackground.ts` 的 `isArkOperator`：只有明日方舟实装干员才套两层背景，
- * 也就只有他们有位置设定可言。列进非方舟角色会白选一个（画是画得出来，但游戏里那个角色走引擎原流程，
- * 调了 pos 也不会有效果），所以压根不进列表。
+ * 判据与绘制侧共用 `avatarBackground.ts` 的 `isMixedBackgroundEnabled`：只有开启混合背景的武将
+ * 才套两层背景，也就只有他们有位置设定可言。官方干员默认开启，自定义角色显式写
+ * `mixedBackground: true` 也会进入列表；未开启的角色在游戏里走引擎原流程，调了 pos 也不会有效果，
+ * 所以不进列表。
  */
-const names = computed(() => window.whichWaySave?.allCharacters?.filter(isArkOperator) ?? []);
+const names = computed(() => window.whichWaySave?.allCharacters?.filter(isMixedBackgroundEnabled) ?? []);
 const selected = ref(names.value[0] || "");
 /** 当前搜索结果的干员列表（轮切按它走，而不是按全量表） */
 const candidates = ref([]);

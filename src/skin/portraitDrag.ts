@@ -6,9 +6,10 @@ import { clampOffset, flushSave, getPos, restorePos, setPos, snapshotPos, type P
 /**
  * 皮肤拖拽：用鼠标/手指直接调整干员立绘（含皮肤）的位置与大小
  *
- * 只能拖「明日方舟干员」的头像节点：判据是 `hasPortraitLayers`（即这块立绘由 `avatarBackground.ts`
- * 的两层背景绘制）。本体武将与其它扩展的角色走引擎原流程，节点上没有我们的子元素，也就没有可移动的东西，
- * 所以「仅对明日方舟干员有效」不需要额外判断角色表，天然成立。
+ * 只能拖「开启混合背景（`mixedBackground`）的武将」的头像节点：判据是 `hasPortraitLayers`
+ * （即这块立绘由 `avatarBackground.ts` 的两层背景绘制）。官方干员默认开启，自定义角色显式
+ * `mixedBackground: true` 也可拖；未开启的本体武将、其它扩展角色走引擎原流程，节点上没有我们的
+ * 子元素，也就没有可移动的东西，所以「仅对开启混合背景的武将有效」天然成立。
  *
  * 改的是 `pos.json` 里的偏移比例与倍率（`PortraitPos`），不是某个 CSS 属性：写完之后由
  * `repaintPortrait` 重绘内层那张完整原图画布。拖到边界时 `clampOffset` 会把值停在**原图自己的边缘**
@@ -306,7 +307,7 @@ function startPortraitDragging() {
 		whichWayToast.showToast(
 			dynamicCount
 				? `[驶舰之向] 场上 ${dynamicCount} 个立绘都在播动皮：动皮优先，请用「动皮拖拽」调位置`
-				: "[驶舰之向] 场上没有可拖拽的明日方舟立绘（只有本扩展绘制的干员立绘能调位置）",
+				: "[驶舰之向] 场上没有可拖拽的混合背景立绘（只有开启 mixedBackground 的武将立绘能调位置）",
 			4000
 		);
 		return;
@@ -322,7 +323,7 @@ function startPortraitDragging() {
 	if (teardownMap.size === 0) {
 		teardownMap = void 0;
 		snapshot = void 0;
-		whichWayToast.showToast("[驶舰之向] 场上没有可拖拽的明日方舟立绘", 4000);
+		whichWayToast.showToast("[驶舰之向] 场上没有可拖拽的混合背景立绘", 4000);
 		return;
 	}
 

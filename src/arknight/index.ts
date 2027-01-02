@@ -556,6 +556,15 @@ class WhichWayArknight {
 		//明日方舟uid：声明优先，缺省时按角色id反查（id 已与明日方舟统一，恒等映射即自身）
 		arknight.charId ??= (this.shcema.transfer(config.charId!, "character", "whichWayUID") as string) || "";
 
+		//混合背景开关：顶层 char.mixedBackground 优先，whichWay.mixedBackground 作为兼容别名。
+		//显式声明（含显式 false）一律保留；未声明时明日方舟官方角色默认启用，其余角色默认关闭。
+		const declaredMixedBackground =
+			typeof char.mixedBackground === "boolean" ? char.mixedBackground : typeof config.mixedBackground === "boolean" ? config.mixedBackground : void 0;
+		const official = (!!arknight.charId && this.isArknght(arknight.charId)) || (typeof config.charId === "string" && this.isArknght(config.charId));
+		const mixedBackground = declaredMixedBackground ?? official;
+		char.mixedBackground = mixedBackground;
+		config.mixedBackground = mixedBackground;
+
 		//阵营：缺省时按真实势力（reallyGroup）映射
 		arknight.camp ??= (this.getCamp(char) as string) ?? "";
 

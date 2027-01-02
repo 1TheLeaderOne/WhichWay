@@ -42,6 +42,17 @@ declare type WhichWayCharConfig = {
 	linkage?: boolean;
 
 	/**
+	 * 是否启用混合背景（自动两层背景：外层默认背板 + 内层装着完整原图/皮肤的裁切画布）
+	 *
+	 * 等价于角色顶层的 `mixedBackground`（顶层声明优先），默认 `false`：
+	 * - 普通 / 自定义 / 其它扩展角色缺省走引擎原流程；
+	 * - 明日方舟官方角色在注册时（`initCharArknight`）若未显式声明会自动补 `true`；
+	 * - 显式写 `false` 可关闭官方角色的混合背景，显式写 `true` 可让非官方角色启用；
+	 * - 皮肤拖拽与「皮肤位置调整」只对启用混合背景的武将生效。
+	 */
+	mixedBackground?: boolean;
+
+	/**
 	 * 死亡音频相关
 	 *
 	 * 运行期由音频模块（`whichWayAudio.initDieAudio`）在「本地缺少阵亡语音 + 明日方舟干员」时挂载；
@@ -331,6 +342,16 @@ declare interface WhichWayCharacter extends WhichWayCharacterPrototype {
 	pack?: WhichWayCharacterPackNames;
 
 	/**
+	 * 是否启用混合背景（自动两层背景：外层默认背板 + 内层装着完整原图/皮肤的裁切画布）
+	 *
+	 * 默认 `false`；明日方舟官方角色在注册时若**没有显式声明**这个 key，会自动补成 `true`；
+	 * 显式写 `false` 可关闭官方角色的混合背景，显式写 `true` 可让非官方角色启用。
+	 * 也可写在 `whichWay.mixedBackground`（兼容别名，顶层优先）。
+	 * 它是两层背景绘制、场上「皮肤拖拽」与设置页「皮肤位置调整」共用的唯一判据。
+	 */
+	mixedBackground?: boolean;
+
+	/**
 	 * 技能代码是否由AI生成,当此项不存在时默认为不是由AI生成的
 	 * 填AI的名称,会在驶舰之向武将卡界面展示
 	 */
@@ -338,7 +359,9 @@ declare interface WhichWayCharacter extends WhichWayCharacterPrototype {
 }
 
 /**
- * 注册完成后的驶舰之向角色数据：`whichWay` 与 `pack` 必定存在。
+ * 注册完成后的驶舰之向角色数据：`whichWay` 与 `pack` 必定存在；
+ * `mixedBackground` 在完整注册流程（`initCharConfig` → `initCharArknight`）后必定被补全为布尔值
+ * （明日方舟官方角色未显式声明时为 `true`，其余为 `false`）。
  *
  * 由 `initCharConfig()` 产出，注册流程（`packs/index.ts`）与依赖补全结果的模块使用。
  */

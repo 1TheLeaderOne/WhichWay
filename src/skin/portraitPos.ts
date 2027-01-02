@@ -1,6 +1,6 @@
-import { whichWayArknight } from "../arknight/index.js";
 import { whichWayFile } from "../file.js";
 import { whichWayUtil } from "../utill.js";
+import { isMixedBackgroundEnabled } from "./mixedBackground.ts";
 
 /**
  * 干员立绘的「位置/大小」设定（皮肤拖拽功能的数据层）
@@ -112,7 +112,9 @@ function clampFinite(value: unknown, fallback: number): number {
  * 两种落盘形态：
  * - `…/illustration/skin/{干员id}/{皮肤文件名}.png` ⇒ 皮肤名取文件名去扩展名
  * - `…/illustration/character/{干员id}.png` ⇒ 视为「经典形象」
- * 其它（本体保底图、其它扩展的图、`db:` 之类）返回 undefined，即不参与拖拽设定。
+ * 只认「开启了混合背景的武将」（`isMixedBackgroundEnabled`）：官方干员默认开启，
+ * 自定义角色显式 `mixedBackground: true` 也参与；其它（本体保底图、未开启角色的图、`db:` 之类）
+ * 返回 undefined，即不参与拖拽设定。
  *
  * 之所以从 url 反解而不是直接取干员名：绘制入口之一（`setBackgroundImage` 的重定向）只有图片路径、
  * 没有角色名，两条入口用同一套解析才能保证读到同一条配置。
@@ -143,9 +145,9 @@ export function resolvePortraitKey(url: string): { charId: string; skin: string 
 	const fileName = whichWayFile.removeExt(file);
 
 	//皮肤目录形态：上一级目录名就是干员id
-	if (whichWayArknight.isArknght(parent)) return { charId: parent, skin: fileName };
+	if (isMixedBackgroundEnabled(parent)) return { charId: parent, skin: fileName };
 	//立绘形态：文件名就是干员id
-	if (whichWayArknight.isArknght(fileName)) return { charId: fileName, skin: DEFAULT_SKIN_NAME };
+	if (isMixedBackgroundEnabled(fileName)) return { charId: fileName, skin: DEFAULT_SKIN_NAME };
 }
 
 /**

@@ -299,7 +299,7 @@ skill({
 
 > ⚠️ 性能红线：干员/卡牌模块的**顶层只允许调用 packHooks 的注册函数（`character()` / `skill()` / `translate()` / `characterTitle()` / `characterIntro()` / `card()` 等）做缓冲**，不得调用其它有副作用的 API、也不要读 `window.whichWaySave` 里由武将包填充的内容（如 `allCharacters`）——它们在 `register()` 之前就可能被执行。落库统一由 `onBeforeInit`（`pendingRun` 刷新）完成。
 
-`character()` 注册的角色会自动：补全立绘路径（`illu:character/{name}`，png 优先、无 png 用 jpg，由 `whichWayFile.initCharacterPortraitIndex()` 启动期扫目录建索引）、初始化 `char.whichWay` 配置、按 `pack` 字段放入对应星级包、登记进 `allCharacters`、绑定明日方舟数据（阵营/语音/tag）、处理势力与设计者。
+`character()` 注册的角色会自动：补全立绘路径（`illu:character/{name}`，png 优先、无 png 用 jpg，由 `whichWayFile.initCharacterPortraitIndex()` 启动期扫目录建索引）、初始化 `char.whichWay` 配置、按 `pack` 字段放入对应星级包、登记进 `allCharacters`、绑定明日方舟数据（阵营/语音/tag）、处理势力与设计者，并按 `mixedBackground` 规则补全混合背景开关（见下文「立绘混合背景」）。
 
 ### 旧式（src/character/packs/）
 
@@ -351,8 +351,19 @@ skill({
   - ⚠️ **新增对这三张表的字段读取时，必须三处同步**：`slimArknightData()` 白名单、`typings/arknight.d.ts` 的 `*Slim` 类型、`WhichWayArknight.slimCacheSchema`（+1 让老缓存失效）。只改读取代码会导致精简缓存静默缺字段。
   - `handbook_team_table` 零运行时引用，既在 `loadSkipFiles` 里跳过读取，也不进精简缓存。
 - `whichWayArknight` 提供：干员 id 映射（驶舰之向 ↔ 明日方舟）、阵营查询、语音语言查询、干员 tag 查询等。
-- `char.whichWay`（{@link WhichWayCharConfig}）的**每个字段都可由武将包自定义**：`supportingEquipment` / `designer` / `reallyGroup` / `charId` / `linkage` / `dieAudio` / `arknight.*`。声明过的一律保留（含显式 `false`、空数组），只补 `undefined` 的字段 —— 角色自身字段由 `initCharConfig`（`src/packs/base/extCharConfig.ts`）规整，明日方舟数据由 `initCharArknight`（`src/arknight/index.ts`）补全；`supportingEquipment` / `linkage` 缺省时分别按 tag「支援机器」与配音语言里的 `LINKAGE` 推导。
+- `char.whichWay`（{@link WhichWayCharConfig}）的**每个字段都可由武将包自定义**：`supportingEquipment` / `designer` / `reallyGroup` / `charId` / `linkage` / `mixedBackground` / `dieAudio` / `arknight.*`。声明过的一律保留（含显式 `false`、空数组），只补 `undefined` 的字段 —— 角色自身字段由 `initCharConfig`（`src/packs/base/extCharConfig.ts`）规整，明日方舟数据由 `initCharArknight`（`src/arknight/index.ts`）补全；`supportingEquipment` / `linkage` 缺省时分别按 tag「支援机器」与配音语言里的 `LINKAGE` 推导；`mixedBackground` 缺省时按是否为明日方舟官方干员推导。
 - 每个干员注册后自动绑定 `char.whichWay.arknight`（`charId` / `camp` / `avaiableLangs` / `tags`）。
+
+### 立绘混合背景（`mixedBackground`）
+
+- 两层背景（`src/skin/avatarBackground.ts`：外层扩展默认背板 + 内层装着完整原图/皮肤的裁切画布）**不再写死只对明日方舟官方干员生效**，而是由角色属性 `mixedBackground` 决定。
+- 声明位置：角色顶层 `character("id", { ..., mixedBackground: true | false })`；`char.whichWay.mixedBackground` 是兼容别名（顶层优先）。两者都会被规整到顶层 `char.mixedBackground` 与 `char.whichWay.mixedBackground`。
+- 默认值：所有角色默认 `false`。**明日方舟官方角色**在注册阶段 `initCharArknight` 里若发现没有显式声明这个 key，会自动补 `mixedBackground: true`；显式写 `false` 可关闭；非官方角色显式写 `true` 可启用。
+- 运行时统一判据：`isMixedBackgroundEnabled(name)`（`src/skin/mixedBackground.ts`，`avatarBackground.ts` 也重新导出）。以下所有入口共用它，**不要再直接用 `whichWayArknight.isArknght` 判断是否绘制/调位**：
+  - 原型级 `setBackground` / `qhly_origin_setBackground` / `setBackgroundImage` 的接管门控；
+  - `ui.create.buttonPresets.character` 的绘制钩子；
+  - `resolvePortraitKey`（`src/skin/portraitPos.ts`）—— 从立绘/皮肤 url 反解「武将id + 皮肤名」时也只认开启混合背景的武将，因此 `pos.json` 与拖拽对自定义角色同样生效；
+  - 场上「皮肤拖拽」（`src/skin/portraitDrag.ts`，节点上有两层背景即 `hasPortraitLayers` 才可拖）与设置页「皮肤位置调整」开发面板（`src/configUI/component/portraitPosSetting.vue` 的候选列表按该判据过滤，不再只列官方干员）。
 
 ## 语音 / 皮肤 / 模组
 
@@ -360,7 +371,7 @@ skill({
 - ⛔ **不要移除 `game.playAudio` 的 onError 熔断钩子**（`src/audio/index.ts` 的 `override()` 末尾）：引擎 `game.tryAudio` 里 `refresh` 只由 `onCanPlay` 置真且**永不复位**，一旦某条音频成功加载过，之后**任何一次** `onError` 都会让它把候选列表重新填满再随机播一条 ⇒ 「一句配音播完又随机播另一句、永不停止」，且**候选只剩一条也会循环**（单条反复失败同样成立）。唯一出口就是 `game.playAudio` 的 `onError`，所以扩展在那里把错误回调换成 `wrapSkillAudioError`（默认 0 次重试：失败即静默并打印一次详情）。`skillAudioErrorRetry` 保留为可调常量，改 1 即"失败后允许重试一次"。
 - 该熔断只作用于**扩展自己的语音**：`isOwnAudioPath()` 会归一化 `ext:WhichWay/…`、`extension/WhichWay/…`、`../extension/WhichWay/…` 与带资源前缀的形态后再判定；背景乐、本体音效、其它扩展的音频一律透传。**该钩子必须是同步函数**（`appendHook` 的同步包装层用 `beforeResult === false` / 数组替换参数，async 会让两种语义同时失效）。
 - 交回引擎的本地候选由 `filterExistingAudio()` 收成**一条**（优先挑磁盘存在项），阵亡语音的 `char.dieAudios` 必须写成 `ext:WhichWay/audio/{语言}/die/{干员}.mp3` 形态——`game.playAudio` 只认 `blob:/data:/ext:/db:`，其它写法会被前置 `audio/` 导致必然 404。
-- 皮肤（`src/skin/`）：静态皮肤存 `image/illustration/skin/`，动态皮肤走 `dynamicSkin/` + spine（`lib/spine-player.js`）；有皮肤冲突检测与皮肤数据自动更新（磁盘扫描缓存到 `json/cache/skin.json`，按扩展版本号失效——立绘/皮肤目录迁移不会自动让旧缓存重建，需要重扫磁盘时删除该文件）。
+- 皮肤（`src/skin/`）：静态皮肤存 `image/illustration/skin/`，动态皮肤走 `dynamicSkin/` + spine（`lib/spine-player.js`）；两层混合背景由角色属性 `mixedBackground` 开关（见「立绘混合背景」）；有皮肤冲突检测与皮肤数据自动更新（磁盘扫描缓存到 `json/cache/skin.json`，按扩展版本号失效——立绘/皮肤目录迁移不会自动让旧缓存重建，需要重扫磁盘时删除该文件）。
 - 干员模组（`src/modules/`）：数据在 `src/modules/data.js`，对应 `image/modules/` 下的证章图片。
 
 ## 技能 / 卡牌语法
@@ -424,7 +435,7 @@ if (result.bool) {
 
 ## 类型系统（typings/）
 
-- `typings/` 下提供全局类型声明：`WhichWayCharacter`（**声明态**：武将包里写的角色数据，`whichWay` / `pack` / `designer` 均可缺省）/ `WhichWayCharacterInitialized`（`initCharConfig()` 之后的初始化态，`whichWay` / `pack` 必定存在）/ `WhichWayCharConfig`（`char.whichWay`，声明时每个字段都可自定义）/ `ExtendedSkill` / `WhichWay`（window）/ `whichWayConfig` / 钩子注册类型 / `ChooseFakeCardParams`·`ChooseFakeCardResult`（`player.chooseFakeCard()`）/ `ChooseTargetControlParams`·`ChooseTargetControlResult`（`player.chooseTargetControl()`）等，编写 TS 时可直接使用。
+- `typings/` 下提供全局类型声明：`WhichWayCharacter`（**声明态**：武将包里写的角色数据，`whichWay` / `pack` / `designer` / `mixedBackground` 均可缺省）/ `WhichWayCharacterInitialized`（`initCharConfig()` 之后的初始化态，`whichWay` / `pack` 必定存在）/ `WhichWayCharConfig`（`char.whichWay`，声明时每个字段都可自定义；含 `mixedBackground` 兼容别名）/ `ExtendedSkill` / `WhichWay`（window）/ `whichWayConfig` / 钩子注册类型 / `ChooseFakeCardParams`·`ChooseFakeCardResult`（`player.chooseFakeCard()`）/ `ChooseTargetControlParams`·`ChooseTargetControlResult`（`player.chooseTargetControl()`）等，编写 TS 时可直接使用。
 - `typings/noname/` 下是对 noname 本体接口的模块增强，与 `src/nonameEx/` 的目录一一对应：`Game.d.ts`（对应 `nonameEx/game/`）、`Get.d.ts`（对应 `nonameEx/get/`）、`Card.d.ts` / `Player.d.ts` / `GameEvent.d.ts`（对应 `nonameEx/library/element/`）。`nonameEx/library/element/content.js` 里的 content 函数**不需要**声明：本体的 `lib.element.content` 本身就是 `Record<string, ContentFuncByAll | ContentFuncsByAll>`，任何键都能通过。
 - ⚠️ 给 `nonameEx/` 下的类新增方法后，记得在对应的 `typings/noname/*.d.ts` 里补声明，否则调用处只能拿到 `any`（`content.js` 除外，见上一条）。`typings/extNonameClass/` 是早期的同类模块增强目录（如 `Character.whichWay`），新声明请统一放 `typings/noname/`。
 - ⚠️ **凡是为无名杀类（Player / Card / GameEvent / Game / Get / 内置原型等）新增的扩展函数，都必须在 `typings/noname/` 下对应文件里写类型声明并配 JSDoc 注释**：`player.js` → `Player.d.ts`、`card.js` → `Card.d.ts`、`gameEvent.js` → `GameEvent.d.ts`、`game/index.js` → `Game.d.ts`、`get/index.js` → `Get.d.ts`、`jsExt/ArrayExt.js`·`jsExt/HTMLDivElementExt.js` → `typings/js.d.ts`。注释要写清"做什么、参数含义、返回值形态、注意事项/已知限制"，参数与结果复杂时提供 `@example` 与独立类型别名（如 `ChooseTargetControlParams` / `ChooseTargetControlResult`）。新增后可用"源码方法名 vs typings 文件名"逐条对账命令自查漏项。
