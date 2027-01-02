@@ -1,9 +1,9 @@
-import { defineComponent as oe, ref as m, computed as w, watch as ae, onBeforeUnmount as le, openBlock as E, createElementBlock as $, normalizeStyle as C, normalizeClass as bt, Fragment as he, createElementVNode as y, createCommentVNode as I, toDisplayString as K, createTextVNode as St, nextTick as ht, createApp as ue, reactive as ce } from "vue";
-import { whichWayFile as Z } from "./file.js";
-import { onSetDev as fe } from "./hooks.js";
-import { _ as de } from "./_plugin-vue_export-helper.js";
-const Mt = { x: 0, y: 0, width: 0, height: 0 };
-function Dt() {
+import { defineComponent as ae, ref as m, computed as w, watch as le, onBeforeUnmount as he, openBlock as E, createElementBlock as P, normalizeStyle as $, normalizeClass as St, Fragment as ue, createElementVNode as y, createCommentVNode as _, toDisplayString as Z, createTextVNode as Mt, nextTick as ct, createApp as ce, reactive as fe } from "vue";
+import { whichWayFile as Q } from "./file.js";
+import { onSetDev as de } from "./hooks.js";
+import { _ as pe } from "./_plugin-vue_export-helper.js";
+const Wt = { x: 0, y: 0, width: 0, height: 0 };
+function jt() {
   return typeof window > "u" ? { width: 0, height: 0 } : {
     width: window.innerWidth || document.documentElement?.clientWidth || 0,
     height: window.innerHeight || document.documentElement?.clientHeight || 0
@@ -23,7 +23,7 @@ function O(e) {
   const t = e, i = typeof t.width == "number", n = typeof t.height == "number", s = typeof t.x == "number" || typeof t.left == "number", a = typeof t.y == "number" || typeof t.top == "number";
   return i && n && s && a;
 }
-function P(e) {
+function C(e) {
   const t = e, i = typeof t.x == "number" ? t.x : typeof t.left == "number" ? t.left : 0, n = typeof t.y == "number" ? t.y : typeof t.top == "number" ? t.top : 0, s = typeof t.width == "number" ? t.width : 0, a = typeof t.height == "number" ? t.height : 0;
   return {
     x: Number.isFinite(i) ? i : 0,
@@ -32,10 +32,10 @@ function P(e) {
     height: Number.isFinite(a) ? Math.max(0, a) : 0
   };
 }
-function Gt(e) {
-  return P(e.getBoundingClientRect());
+function Jt(e) {
+  return C(e.getBoundingClientRect());
 }
-function Jt(e, t) {
+function Kt(e, t) {
   return t ? {
     x: e.x - t,
     y: e.y - t,
@@ -43,17 +43,17 @@ function Jt(e, t) {
     height: e.height + t * 2
   } : { ...e };
 }
-function pe(e, t) {
+function ge(e, t) {
   const i = Math.max(0, Math.min(t.width, e.x)), n = Math.max(0, Math.min(t.height, e.y)), s = Math.max(i, Math.min(t.width, e.x + e.width)), a = Math.max(n, Math.min(t.height, e.y + e.height));
   return { x: i, y: n, width: s - i, height: a - n };
 }
-function ge(e, t, i = 0.5) {
+function we(e, t, i = 0.5) {
   return e === t ? !0 : !e || !t ? !1 : Math.abs(e.x - t.x) <= i && Math.abs(e.y - t.y) <= i && Math.abs(e.width - t.width) <= i && Math.abs(e.height - t.height) <= i;
 }
-function we(e, t, i) {
+function me(e, t, i) {
   return e >= i.x && e <= i.x + i.width && t >= i.y && t <= i.y + i.height;
 }
-function jt(e, t = 0, i) {
+function Yt(e, t = 0, i) {
   let n = !1;
   const s = () => {
     try {
@@ -76,12 +76,12 @@ function jt(e, t = 0, i) {
     }, 50), p = window.setTimeout(() => F(null), t);
   });
 }
-function me(e, t) {
+function ye(e, t) {
   if (!$t(e)) return;
   const i = e;
   typeof i.padding == "number" && Number.isFinite(i.padding) && (t.padding = Math.max(0, i.padding)), typeof i.radius == "number" && Number.isFinite(i.radius) && (t.radius = Math.max(0, i.radius)), typeof i.follow == "boolean" && (t.follow = i.follow);
 }
-async function ye(e, t = {}) {
+async function ve(e, t = {}) {
   if (e == null) return null;
   const i = {
     padding: t.defaultPadding ?? 8,
@@ -97,22 +97,22 @@ async function ye(e, t = {}) {
     }
   let s = null, a = null, h = !1;
   if (typeof n == "string") {
-    if (s = await jt(n, t.waitFor ?? 0, t.signal), h = !0, !s)
+    if (s = await Yt(n, t.waitFor ?? 0, t.signal), h = !0, !s)
       return console.warn(`[WhichWayHelper] 未找到高亮元素：${n}`), null;
   } else if (k(n))
     s = n, h = !0;
   else if (H(n) || O(n))
-    a = P(n);
+    a = C(n);
   else if ($t(n)) {
-    me(n, i);
+    ye(n, i);
     const l = n;
     if (typeof l.selector == "string" && l.selector) {
-      if (s = await jt(l.selector, t.waitFor ?? 0, t.signal), h = !0, !s)
+      if (s = await Yt(l.selector, t.waitFor ?? 0, t.signal), h = !0, !s)
         return console.warn(`[WhichWayHelper] 未找到高亮元素：${l.selector}`), null;
     } else if (k(l.element))
       s = l.element, h = !0;
     else if (l.rect && (H(l.rect) || O(l.rect)))
-      a = P(l.rect);
+      a = C(l.rect);
     else
       return console.warn("[WhichWayHelper] 无法识别的 highlight 配置", n), null;
   } else
@@ -120,26 +120,26 @@ async function ye(e, t = {}) {
   if (s) {
     if (!s.isConnected)
       return console.warn("[WhichWayHelper] 高亮元素不在文档中", s), null;
-    a = Gt(s);
+    a = Jt(s);
   }
   return a ? {
     element: h ? s : null,
-    rect: Jt(a, i.padding),
+    rect: Kt(a, i.padding),
     padding: i.padding,
     radius: i.radius,
     follow: i.follow
   } : null;
 }
-function ve(e, t) {
+function xe(e, t) {
   const i = () => ({
     top: { x: 0, y: 0, width: t.width, height: t.height },
-    bottom: { ...Mt },
-    left: { ...Mt },
-    right: { ...Mt },
+    bottom: { ...Wt },
+    left: { ...Wt },
+    right: { ...Wt },
     hole: null
   });
   if (!e || e.width <= 0 || e.height <= 0) return i();
-  const n = pe(e, t);
+  const n = ge(e, t);
   if (n.width <= 0 || n.height <= 0) return i();
   const s = Math.ceil(n.y), a = Math.floor(n.y + n.height), h = Math.ceil(n.x), l = Math.floor(n.x + n.width);
   return {
@@ -150,7 +150,7 @@ function ve(e, t) {
     hole: n
   };
 }
-function Kt(e, t, i = 0) {
+function Zt(e, t, i = 0) {
   if (e == null) return {};
   if (typeof e == "string") return { preset: e };
   if (typeof e == "function") {
@@ -158,14 +158,14 @@ function Kt(e, t, i = 0) {
       return console.warn("[WhichWayHelper] position 函数递归层级过深，已忽略"), {};
     try {
       const n = e(t);
-      return Kt(n, t, i + 1);
+      return Zt(n, t, i + 1);
     } catch (n) {
       return console.warn("[WhichWayHelper] position 解析函数抛错", n), {};
     }
   }
   return typeof e == "object" ? { options: e } : {};
 }
-function Yt(e, t, i) {
+function Xt(e, t, i) {
   if (e === "top" || e === "bottom" || e === "left" || e === "right" || e === "center")
     switch (e) {
       case "top":
@@ -185,63 +185,63 @@ function Yt(e, t, i) {
     y: a ? 0 : h ? i.height - t.height : (i.height - t.height) / 2
   };
 }
-function ut(e, t, i, n, s) {
+function ft(e, t, i, n, s) {
   return s === "start" ? i : s === "end" ? i + n - t : i + (n - t) / 2;
 }
-function Xt(e, t, i, n, s) {
+function Bt(e, t, i, n, s) {
   switch (e) {
     case "right":
-      return { x: t.x + t.width + n, y: ut(0, i.height, t.y, t.height, s) };
+      return { x: t.x + t.width + n, y: ft(0, i.height, t.y, t.height, s) };
     case "left":
-      return { x: t.x - i.width - n, y: ut(0, i.height, t.y, t.height, s) };
+      return { x: t.x - i.width - n, y: ft(0, i.height, t.y, t.height, s) };
     case "bottom":
-      return { x: ut(0, i.width, t.x, t.width, s), y: t.y + t.height + n };
+      return { x: ft(0, i.width, t.x, t.width, s), y: t.y + t.height + n };
     case "top":
-      return { x: ut(0, i.width, t.x, t.width, s), y: t.y - i.height - n };
+      return { x: ft(0, i.width, t.x, t.width, s), y: t.y - i.height - n };
   }
 }
-function Bt(e, t, i, n) {
+function Vt(e, t, i, n) {
   return Math.max(0, n - e.x) + Math.max(0, e.x + t.width - (i.width - n)) + Math.max(0, n - e.y) + Math.max(0, e.y + t.height - (i.height - n));
 }
-function xe(e, t, i, n) {
+function be(e, t, i, n) {
   return e.x >= n && e.y >= n && e.x + t.width <= i.width - n && e.y + t.height <= i.height - n;
 }
-function be(e, t, i, n) {
+function Se(e, t, i, n) {
   const s = Math.max(0, i.width - t.width), a = Math.max(0, i.height - t.height), h = Math.min(n, s), l = Math.min(n, a), f = Math.max(h, s - n), p = Math.max(l, a - n);
   return {
     x: Math.min(Math.max(e.x, h), f),
     y: Math.min(Math.max(e.y, l), p)
   };
 }
-function Se(e) {
+function Me(e) {
   const { position: t, rect: i, viewport: n, guide: s, dialog: a, style: h, step: l, index: f, total: p } = e, v = Math.max(0, h.viewportPadding), x = {
     x: (n.width - s.width) / 2,
     y: (n.height - s.height) / 2
-  }, F = { step: l, index: f, total: p, rect: i, viewport: n, guide: s, dialog: a, defaultPoint: x }, { preset: M, options: _ } = Kt(t, F), d = _ ?? {}, b = typeof d.gap == "number" && Number.isFinite(d.gap) ? d.gap : 20, U = d.align === "start" || d.align === "end" ? d.align : "center", et = typeof d.offsetX == "number" && Number.isFinite(d.offsetX) ? d.offsetX : 0, it = typeof d.offsetY == "number" && Number.isFinite(d.offsetY) ? d.offsetY : 0, dt = d.clamp !== !1;
+  }, F = { step: l, index: f, total: p, rect: i, viewport: n, guide: s, dialog: a, defaultPoint: x }, { preset: M, options: D } = Zt(t, F), d = D ?? {}, b = typeof d.gap == "number" && Number.isFinite(d.gap) ? d.gap : 20, U = d.align === "start" || d.align === "end" ? d.align : "center", it = typeof d.offsetX == "number" && Number.isFinite(d.offsetX) ? d.offsetX : 0, nt = typeof d.offsetY == "number" && Number.isFinite(d.offsetY) ? d.offsetY : 0, gt = d.clamp !== !1;
   let R, T, S;
   if (typeof d.x == "number" && typeof d.y == "number")
     S = { x: d.x, y: d.y }, T = "absolute";
   else if (M)
-    S = Yt(M, s, n), T = "anchor";
+    S = Xt(M, s, n), T = "anchor";
   else if (d.anchor)
-    S = Yt(d.anchor, s, n), T = "anchor";
+    S = Xt(d.anchor, s, n), T = "anchor";
   else if (i) {
     const q = d.placement ?? "auto";
     if (q === "auto") {
-      const z = ["right", "left", "bottom", "top"].map((A) => ({ side: A, point: Xt(A, i, s, b, U) })), rt = z.find((A) => xe(A.point, s, n, v)) ?? z.reduce((A, st) => Bt(st.point, s, n, v) < Bt(A.point, s, n, v) ? st : A, z[0]);
-      S = rt.point, T = rt.side;
+      const z = ["right", "left", "bottom", "top"].map((A) => ({ side: A, point: Bt(A, i, s, b, U) })), st = z.find((A) => be(A.point, s, n, v)) ?? z.reduce((A, ot) => Vt(ot.point, s, n, v) < Vt(A.point, s, n, v) ? ot : A, z[0]);
+      S = st.point, T = st.side;
     } else
-      S = Xt(q, i, s, b, U), T = q;
+      S = Bt(q, i, s, b, U), T = q;
   } else
     S = x, T = "center";
-  R = dt ? be(S, s, n, v) : { ...S }, R.x += et, R.y += it;
-  const nt = Math.abs(R.x - S.x - et) > 0.5 || Math.abs(R.y - S.y - it) > 0.5;
-  return { x: R.x, y: R.y, placement: T, clamped: nt };
+  R = gt ? Se(S, s, n, v) : { ...S }, R.x += it, R.y += nt;
+  const rt = Math.abs(R.x - S.x - it) > 0.5 || Math.abs(R.y - S.y - nt) > 0.5;
+  return { x: R.x, y: R.y, placement: T, clamped: rt };
 }
-const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], He = { class: "wwh-dialog-content" }, Fe = {
+const We = ["aria-label"], ke = { class: "wwh-portrait" }, He = ["src", "alt"], Fe = { class: "wwh-dialog-content" }, Ee = {
   key: 0,
   class: "wwh-title"
-}, Ee = {
+}, Pe = {
   class: "wwh-text",
   "aria-live": "polite"
 }, $e = {
@@ -250,13 +250,13 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
 }, Ce = {
   key: 0,
   class: "wwh-progress"
-}, Pe = {
+}, Re = {
   key: 1,
   class: "wwh-preview-badge"
-}, Re = {
+}, Te = {
   key: 2,
   class: "wwh-hint"
-}, Te = /* @__PURE__ */ oe({
+}, Ae = /* @__PURE__ */ ae({
   __name: "GuideOverlay",
   props: {
     state: {},
@@ -267,16 +267,16 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
     resolveImage: { type: Function }
   },
   setup(e) {
-    const t = e, i = m(null), n = m(null), s = m(null), a = m(!1), h = m({ width: 0, height: 0 }), l = m(null), f = m(null), p = m({ width: 0, height: 0 }), v = m({ width: 0, height: 0 }), x = m(null), F = m(8), M = m(8), _ = m(!0), d = m(!0), b = m("any");
+    const t = e, i = m(null), n = m(null), s = m(null), a = m(!1), h = m({ width: 0, height: 0 }), l = m(null), f = m(null), p = m({ width: 0, height: 0 }), v = m({ width: 0, height: 0 }), x = m(null), F = m(8), M = m(8), D = m(!0), d = m(!0), b = m("any");
     w(() => t.state.step), w(() => t.state.style);
     const U = w(() => {
       const r = l.value;
       return !!r && r.width > 0 && r.height > 0;
-    }), et = w(() => U.value && (!x.value || !d.value)), it = w(() => ve(l.value, h.value)), dt = w(() => String(t.state.index) + "-" + (t.state.step?.id ?? "")), R = w(() => String(t.state.index + 1).padStart(2, "0")), T = w(() => String(t.state.total).padStart(2, "0")), S = w(() => t.state.style.showProgress && t.state.total > 1), nt = w(() => t.state.style.showHint), q = w(() => S.value || nt.value || t.state.preview), Ct = w(() => b.value === "highlight" ? "点击高亮区域继续" : "点击任意位置继续"), z = w(() => {
+    }), it = w(() => U.value && (!x.value || !d.value)), nt = w(() => xe(l.value, h.value)), gt = w(() => String(t.state.index) + "-" + (t.state.step?.id ?? "")), R = w(() => String(t.state.index + 1).padStart(2, "0")), T = w(() => String(t.state.total).padStart(2, "0")), S = w(() => t.state.style.showProgress && t.state.total > 1), rt = w(() => t.state.style.showHint), q = w(() => S.value || rt.value || t.state.preview), Ct = w(() => b.value === "highlight" ? "点击高亮区域继续" : "点击任意位置继续"), z = w(() => {
       let r = t.state.assets.defaultPortrait, o = t.state.step?.title || "新手帮助", u = t.state.style.portraitFit;
       const g = t.state.step?.portrait;
       return typeof g == "string" ? g && (r = g) : g && (g.src && (r = g.src), g.alt && (o = g.alt), g.fit && (u = g.fit)), { src: r, alt: o, fit: u };
-    }), Pt = w(() => Qt(z.value.src)), rt = w(() => {
+    }), Rt = w(() => te(z.value.src)), st = w(() => {
       const r = t.state.style, o = {
         "--wwh-z-index": String(r.zIndex),
         "--wwh-mask-color": r.maskColor,
@@ -300,7 +300,7 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
       left: (f.value?.x ?? -1e4) + "px",
       top: (f.value?.y ?? -1e4) + "px",
       visibility: a.value ? "visible" : "hidden"
-    })), st = w(() => {
+    })), ot = w(() => {
       const r = l.value;
       return r ? {
         left: r.x + "px",
@@ -309,7 +309,7 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         height: r.height + "px",
         borderRadius: M.value + "px"
       } : { display: "none" };
-    }), Zt = w(() => {
+    }), Qt = w(() => {
       const r = l.value;
       return r ? {
         left: r.x + "px",
@@ -321,7 +321,7 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
     });
     function G(r) {
       let o;
-      return r === "full" ? o = { x: 0, y: 0, width: h.value.width, height: h.value.height } : o = it.value[r], {
+      return r === "full" ? o = { x: 0, y: 0, width: h.value.width, height: h.value.height } : o = nt.value[r], {
         left: o.x + "px",
         top: o.y + "px",
         width: o.width + "px",
@@ -330,7 +330,7 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         opacity: String(t.state.style.maskOpacity)
       };
     }
-    function Qt(r) {
+    function te(r) {
       if (!r) return t.state.assets.defaultPortrait;
       try {
         return t.resolveImage?.(r) || r;
@@ -338,25 +338,25 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         return console.warn("[WhichWayHelper] 解析人物图路径失败", o), r;
       }
     }
-    function pt() {
+    function wt() {
       return new Promise((r) => window.requestAnimationFrame(() => r()));
     }
-    function Rt(r) {
+    function Tt(r) {
       const o = ":" + t.state.style.highlightPadding + ":" + t.state.style.highlightRadius;
       if (!r) return "none" + o;
       if (typeof r == "string") return "selector:" + r + o;
       if (typeof r == "function" || k(r)) return null;
-      if (H(r) || O(r)) return "rect:" + JSON.stringify(P(r)) + o;
+      if (H(r) || O(r)) return "rect:" + JSON.stringify(C(r)) + o;
       if (typeof r == "object") {
         const u = r;
         if (typeof u.selector == "string")
           return "selector:" + u.selector + ":" + String(u.padding ?? "") + ":" + String(u.radius ?? "") + ":" + String(u.follow ?? "");
         if (u.rect && (H(u.rect) || O(u.rect)))
-          return "rect:" + JSON.stringify(P(u.rect)) + ":" + String(u.padding ?? "") + ":" + String(u.radius ?? "") + ":" + String(u.follow ?? "");
+          return "rect:" + JSON.stringify(C(u.rect)) + ":" + String(u.padding ?? "") + ":" + String(u.radius ?? "") + ":" + String(u.follow ?? "");
       }
       return null;
     }
-    function Tt() {
+    function At() {
       const r = x.value, o = l.value;
       if (!r || !o) {
         d.value = !0;
@@ -366,43 +366,43 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         d.value = !1;
         return;
       }
-      const u = Math.min(Math.max(0, o.x + o.width / 2), Math.max(0, window.innerWidth - 1)), g = Math.min(Math.max(0, o.y + o.height / 2), Math.max(0, window.innerHeight - 1)), xt = (typeof document.elementsFromPoint == "function" ? document.elementsFromPoint(u, g) : [document.elementFromPoint(u, g)].filter(Boolean)).find((se) => !i.value?.contains(se));
-      d.value = !!xt && (xt === r || r.contains(xt));
+      const u = Math.min(Math.max(0, o.x + o.width / 2), Math.max(0, window.innerWidth - 1)), g = Math.min(Math.max(0, o.y + o.height / 2), Math.max(0, window.innerHeight - 1)), bt = (typeof document.elementsFromPoint == "function" ? document.elementsFromPoint(u, g) : [document.elementFromPoint(u, g)].filter(Boolean)).find((oe) => !i.value?.contains(oe));
+      d.value = !!bt && (bt === r || r.contains(bt));
     }
-    let D = null, L = null, j = 0, gt = !1, W = 0, Y = null, ot = null, at = null, wt = !1, mt = -1, yt = null;
-    function lt() {
-      D === null && (D = window.setTimeout(() => {
-        D = null, t.state.visible && a.value && t.advance();
+    let j = null, L = null, Y = 0, J = !1, at = !1, W = 0, X = null, lt = null, ht = null, mt = !1, yt = -1, vt = null;
+    function ut() {
+      j === null && (j = window.setTimeout(() => {
+        j = null, t.state.visible && a.value && t.advance();
       }, 0));
     }
-    function At() {
+    function Ot() {
       const r = n.value;
       r && (r.classList.remove("wwh-nudge"), r.offsetWidth, r.classList.add("wwh-nudge"), L !== null && window.clearTimeout(L), L = window.setTimeout(() => {
         L = null, r.classList.remove("wwh-nudge");
       }, 380));
     }
-    function J(r) {
+    function K(r) {
       if (r.stopPropagation(), !!a.value) {
         if (b.value === "highlight") {
-          At();
+          Ot();
           return;
         }
-        lt();
-      }
-    }
-    function te(r) {
-      if (r.stopPropagation(), !!a.value) {
-        if (b.value === "highlight") {
-          At();
-          return;
-        }
-        lt();
+        ut();
       }
     }
     function ee(r) {
-      r.stopPropagation(), a.value && lt();
+      if (r.stopPropagation(), !!a.value) {
+        if (b.value === "highlight") {
+          Ot();
+          return;
+        }
+        ut();
+      }
     }
-    function Ot(r) {
+    function ie(r) {
+      r.stopPropagation(), a.value && ut();
+    }
+    function Nt(r) {
       if (!t.state.visible || !a.value) return;
       const o = r.target;
       if (!(o && i.value?.contains(o)) && !(o instanceof Element && o.closest("[data-wwh-ignore]"))) {
@@ -412,36 +412,36 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
             if (!(o instanceof Node) || !u.contains(o)) return;
           } else {
             const g = l.value;
-            if (!g || !we(r.clientX, r.clientY, g)) return;
+            if (!g || !me(r.clientX, r.clientY, g)) return;
           }
         }
-        lt();
+        ut();
       }
     }
-    function Nt(r) {
+    function zt(r) {
       r.key !== "Escape" || !t.state.escapable || (r.preventDefault(), r.stopPropagation(), t.abort("escape"));
     }
-    function ie() {
-      window.addEventListener("click", Ot, !0), document.addEventListener("keydown", Nt, !0), window.addEventListener("resize", X), _.value && window.addEventListener("scroll", X, !0);
+    function ne() {
+      window.addEventListener("click", Nt, !0), document.addEventListener("keydown", zt, !0), window.addEventListener("resize", I), D.value && window.addEventListener("scroll", I, !0);
       const r = x.value;
-      r && typeof ResizeObserver < "u" && (ot = new ResizeObserver(X), ot.observe(r));
+      r && typeof ResizeObserver < "u" && (lt = new ResizeObserver(I), lt.observe(r));
       const o = n.value;
-      o && typeof ResizeObserver < "u" && (at = new ResizeObserver(X), at.observe(o));
+      o && typeof ResizeObserver < "u" && (ht = new ResizeObserver(I), ht.observe(o));
     }
-    function zt() {
-      window.removeEventListener("click", Ot, !0), document.removeEventListener("keydown", Nt, !0), window.removeEventListener("resize", X), window.removeEventListener("scroll", X, !0), ot?.disconnect(), ot = null, at?.disconnect(), at = null, j && window.cancelAnimationFrame(j), j = 0, D !== null && window.clearTimeout(D), D = null, L !== null && window.clearTimeout(L), L = null;
+    function Lt() {
+      window.removeEventListener("click", Nt, !0), document.removeEventListener("keydown", zt, !0), window.removeEventListener("resize", I), window.removeEventListener("scroll", I, !0), lt?.disconnect(), lt = null, ht?.disconnect(), ht = null, Y && window.cancelAnimationFrame(Y), Y = 0, j !== null && window.clearTimeout(j), j = null, L !== null && window.clearTimeout(L), L = null;
     }
-    function vt() {
+    function xt() {
       const r = n.value;
       if (!r) return !1;
       p.value = { width: r.offsetWidth, height: r.offsetHeight };
       const o = s.value;
       return v.value = o ? { width: o.offsetWidth, height: o.offsetHeight } : { ...p.value }, p.value.width > 0 && p.value.height > 0;
     }
-    function Lt() {
+    function It() {
       const r = t.state.step;
       if (!r || !n.value) return !1;
-      const o = Se({
+      const o = Me({
         position: r.position,
         rect: l.value,
         viewport: h.value,
@@ -454,7 +454,7 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
       });
       return f.value = { x: o.x, y: o.y }, !0;
     }
-    function ne() {
+    function re() {
       const r = t.state.step;
       return !r || !f.value ? null : {
         step: r,
@@ -466,138 +466,146 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         dialog: { ...v.value }
       };
     }
-    function It(r) {
-      const o = ne();
+    function _t(r) {
+      const o = re();
       o && (r === "ready" ? t.notifyReady(o) : t.notifyLayout(o));
     }
-    function X() {
-      j || (j = window.requestAnimationFrame(() => {
-        j = 0, _t();
-      }));
-    }
-    async function _t() {
-      if (gt || !t.state.visible || !a.value || !t.state.step) return;
-      const r = W;
-      gt = !0;
-      try {
-        const o = t.state.step;
-        o && (b.value = o.advanceOn === "highlight" && (x.value || l.value) ? "highlight" : "any"), h.value = Dt();
-        const u = x.value;
-        if (u && _.value)
-          if (u.isConnected) {
-            const g = Jt(Gt(u), F.value);
-            ge(g, l.value) || (l.value = g);
-          } else wt || (wt = !0, console.warn("[WhichWayHelper] 高亮目标已从文档中移除，保留最后一次位置"));
-        if (await ht(), r !== W || !t.state.visible || !a.value || (Tt(), !vt()) || (Lt(), await ht(), r !== W)) return;
-        It("layout");
-      } finally {
-        gt = !1;
-      }
-    }
-    async function re() {
-      const r = ++W;
-      zt(), Y?.abort(), Y = null, a.value = !1, f.value = null, l.value = null, x.value = null, b.value = "any", F.value = t.state.style.highlightPadding, M.value = t.state.style.highlightRadius, _.value = !0, d.value = !0, wt = !1, h.value = Dt();
-      const o = t.state.step;
-      if (!t.state.visible || !o) {
-        mt = -1, yt = null;
+    function I() {
+      if (Y || J) {
+        J && (at = !0);
         return;
       }
-      if (mt = t.state.index, yt = Rt(o.highlight), Y = new AbortController(), await pt(), r !== W) return;
+      Y = window.requestAnimationFrame(() => {
+        Y = 0, Dt();
+      });
+    }
+    async function Dt() {
+      if (J) {
+        at = !0;
+        return;
+      }
+      if (!t.state.visible || !a.value || !t.state.step) return;
+      const r = W;
+      J = !0;
+      try {
+        const o = t.state.step;
+        o && (b.value = o.advanceOn === "highlight" && (x.value || l.value) ? "highlight" : "any"), h.value = jt();
+        const u = x.value;
+        if (u && D.value)
+          if (u.isConnected) {
+            const g = Kt(Jt(u), F.value);
+            we(g, l.value) || (l.value = g);
+          } else mt || (mt = !0, console.warn("[WhichWayHelper] 高亮目标已从文档中移除，保留最后一次位置"));
+        if (await ct(), r !== W || !t.state.visible || !a.value || (At(), !xt()) || (It(), await ct(), r !== W)) return;
+        _t("layout");
+      } finally {
+        J = !1, at && (at = !1, I());
+      }
+    }
+    async function se() {
+      const r = ++W;
+      Lt(), X?.abort(), X = null, a.value = !1, f.value = null, l.value = null, x.value = null, b.value = "any", F.value = t.state.style.highlightPadding, M.value = t.state.style.highlightRadius, D.value = !0, d.value = !0, mt = !1, h.value = jt();
+      const o = t.state.step;
+      if (!t.state.visible || !o) {
+        yt = -1, vt = null;
+        return;
+      }
+      if (yt = t.state.index, vt = Tt(o.highlight), X = new AbortController(), await wt(), r !== W) return;
       let u = null;
       if (o.highlight)
         try {
-          u = await ye(o.highlight, {
+          u = await ve(o.highlight, {
             waitFor: o.waitFor ?? 0,
-            signal: Y.signal,
+            signal: X.signal,
             defaultPadding: t.state.style.highlightPadding,
             defaultRadius: t.state.style.highlightRadius
           });
         } catch (g) {
           console.warn("[WhichWayHelper] 解析高亮目标失败", g), u = null;
         }
-      r === W && (o.highlight && !u ? (console.warn("[WhichWayHelper] 第 " + (t.state.index + 1) + " 步高亮目标未找到，本步降级为全屏遮罩"), b.value = "any") : b.value = o.advanceOn === "highlight" ? "highlight" : "any", l.value = u?.rect ?? null, x.value = u?.element ?? null, F.value = u?.padding ?? t.state.style.highlightPadding, M.value = u?.radius ?? t.state.style.highlightRadius, _.value = u?.follow ?? !0, await ht(), r === W && (Tt(), !(!n.value && (await pt(), r !== W)) && n.value && (!vt() && (await pt(), r !== W || !vt()) || (Lt(), await ht(), r === W && (a.value = !0, ie(), It("ready"))))));
+      r === W && (o.highlight && !u ? (console.warn("[WhichWayHelper] 第 " + (t.state.index + 1) + " 步高亮目标未找到，本步降级为全屏遮罩"), b.value = "any") : b.value = o.advanceOn === "highlight" ? "highlight" : "any", l.value = u?.rect ?? null, x.value = u?.element ?? null, F.value = u?.padding ?? t.state.style.highlightPadding, M.value = u?.radius ?? t.state.style.highlightRadius, D.value = u?.follow ?? !0, await ct(), r === W && (At(), !(!n.value && (await wt(), r !== W)) && n.value && (!xt() && (await wt(), r !== W || !xt()) || (It(), await ct(), r === W && (a.value = !0, ne(), _t("ready"))))));
     }
-    return ae(
+    return le(
       () => [t.state.visible, t.state.step, t.state.index, t.state.total, t.state.style, t.state.escapable],
       () => {
         const r = t.state.step;
         if (t.state.visible && a.value && r) {
-          const o = Rt(r.highlight);
-          if (o !== null && o === yt && t.state.index === mt && (!r.highlight || l.value)) {
-            _t();
+          const o = Tt(r.highlight);
+          if (o !== null && o === vt && t.state.index === yt && (!r.highlight || l.value)) {
+            Dt();
             return;
           }
         }
-        re();
+        se();
       },
       { deep: !0, immediate: !0 }
-    ), le(() => {
-      W++, Y?.abort(), Y = null, zt();
-    }), (r, o) => e.state.visible && e.state.step ? (E(), $("div", {
+    ), he(() => {
+      W++, X?.abort(), X = null, Lt();
+    }), (r, o) => e.state.visible && e.state.step ? (E(), P("div", {
       key: 0,
       ref_key: "rootEl",
       ref: i,
-      class: bt(["wwh-root", { "wwh-no-animation": !e.state.style.animation, "wwh-highlight-only": b.value === "highlight" }]),
-      style: C(rt.value),
+      class: St(["wwh-root", { "wwh-no-animation": !e.state.style.animation, "wwh-highlight-only": b.value === "highlight" }]),
+      style: $(st.value),
       role: "dialog",
       "aria-modal": "true",
       "aria-label": e.state.step.title || "新手帮助"
     }, [
-      U.value ? (E(), $(he, { key: 0 }, [
+      U.value ? (E(), P(ue, { key: 0 }, [
         y("div", {
           class: "wwh-mask wwh-mask-top",
-          style: C(G("top")),
-          onClick: J
+          style: $(G("top")),
+          onClick: K
         }, null, 4),
         y("div", {
           class: "wwh-mask wwh-mask-bottom",
-          style: C(G("bottom")),
-          onClick: J
+          style: $(G("bottom")),
+          onClick: K
         }, null, 4),
         y("div", {
           class: "wwh-mask wwh-mask-left",
-          style: C(G("left")),
-          onClick: J
+          style: $(G("left")),
+          onClick: K
         }, null, 4),
         y("div", {
           class: "wwh-mask wwh-mask-right",
-          style: C(G("right")),
-          onClick: J
+          style: $(G("right")),
+          onClick: K
         }, null, 4),
         y("div", {
           class: "wwh-spot",
-          style: C(st.value),
+          style: $(ot.value),
           "aria-hidden": "true"
         }, null, 4),
-        et.value ? (E(), $("div", {
+        it.value ? (E(), P("div", {
           key: 0,
           class: "wwh-catcher",
-          style: C(Zt.value),
+          style: $(Qt.value),
           "aria-hidden": "true",
-          onClick: ee
-        }, null, 4)) : I("", !0)
-      ], 64)) : (E(), $("div", {
+          onClick: ie
+        }, null, 4)) : _("", !0)
+      ], 64)) : (E(), P("div", {
         key: 1,
         class: "wwh-mask wwh-mask-full",
-        style: C(G("full")),
-        onClick: J
+        style: $(G("full")),
+        onClick: K
       }, null, 4)),
-      (E(), $("div", {
-        key: dt.value,
+      (E(), P("div", {
+        key: gt.value,
         ref_key: "guideEl",
         ref: n,
-        class: bt(["wwh-guide", { "is-ready": a.value }]),
-        style: C(A.value),
-        onClick: te
+        class: St(["wwh-guide", { "is-ready": a.value }]),
+        style: $(A.value),
+        onClick: ee
       }, [
-        y("div", We, [
+        y("div", ke, [
           y("img", {
             class: "wwh-portrait-img",
-            src: Pt.value,
+            src: Rt.value,
             alt: z.value.alt,
-            style: C({ objectFit: z.value.fit }),
+            style: $({ objectFit: z.value.fit }),
             draggable: "false"
-          }, null, 12, ke),
+          }, null, 12, He),
           o[0] || (o[0] = y("div", {
             class: "wwh-portrait-vignette",
             "aria-hidden": "true"
@@ -610,33 +618,33 @@ const Me = ["aria-label"], We = { class: "wwh-portrait" }, ke = ["src", "alt"], 
         y("div", {
           ref_key: "dialogEl",
           ref: s,
-          class: bt(["wwh-dialog", { "wwh-dialog-clickable": b.value === "any" }])
+          class: St(["wwh-dialog", { "wwh-dialog-clickable": b.value === "any" }])
         }, [
           o[4] || (o[4] = y("div", {
             class: "wwh-dialog-texture",
             "aria-hidden": "true"
           }, null, -1)),
-          y("div", He, [
-            e.state.step.title ? (E(), $("div", Fe, K(e.state.step.title), 1)) : I("", !0),
-            y("div", Ee, K(e.state.step.text), 1),
-            q.value ? (E(), $("div", $e, [
-              S.value ? (E(), $("span", Ce, [
-                St(K(R.value), 1),
+          y("div", Fe, [
+            e.state.step.title ? (E(), P("div", Ee, Z(e.state.step.title), 1)) : _("", !0),
+            y("div", Pe, Z(e.state.step.text), 1),
+            q.value ? (E(), P("div", $e, [
+              S.value ? (E(), P("span", Ce, [
+                Mt(Z(R.value), 1),
                 o[2] || (o[2] = y("span", { class: "wwh-progress-divider" }, "/", -1)),
-                St(K(T.value), 1)
-              ])) : I("", !0),
-              e.state.preview ? (E(), $("span", Pe, "预览")) : I("", !0),
-              nt.value ? (E(), $("span", Re, [
-                St(K(Ct.value), 1),
+                Mt(Z(T.value), 1)
+              ])) : _("", !0),
+              e.state.preview ? (E(), P("span", Re, "预览")) : _("", !0),
+              rt.value ? (E(), P("span", Te, [
+                Mt(Z(Ct.value), 1),
                 o[3] || (o[3] = y("span", { class: "wwh-chevron" }, "›", -1))
-              ])) : I("", !0)
-            ])) : I("", !0)
+              ])) : _("", !0)
+            ])) : _("", !0)
           ])
         ], 2)
       ], 6))
-    ], 14, Me)) : I("", !0);
+    ], 14, We)) : _("", !0);
   }
-}), Ae = /* @__PURE__ */ de(Te, [["__scopeId", "data-v-3a0ba517"]]), Vt = /* @__PURE__ */ new Set(["center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"]), Oe = /* @__PURE__ */ new Set(["auto", "top", "bottom", "left", "right"]), Ne = /* @__PURE__ */ new Set(["start", "center", "end"]);
+}), Oe = /* @__PURE__ */ pe(Ae, [["__scopeId", "data-v-7d27905a"]]), Ut = /* @__PURE__ */ new Set(["center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"]), Ne = /* @__PURE__ */ new Set(["auto", "top", "bottom", "left", "right"]), ze = /* @__PURE__ */ new Set(["start", "center", "end"]);
 class N extends Error {
   errors;
   constructor(t) {
@@ -645,29 +653,29 @@ ${t.map((i) => `  - ${i}`).join(`
 `)}`), this.name = "HelperValidationError", this.errors = t;
   }
 }
-function tt(e) {
+function et(e) {
   return !!e && typeof e == "object" && !k(e) && !H(e);
 }
-function ze(e) {
+function Le(e) {
   if (e != null) {
     if (typeof e == "string" || typeof e == "function" || k(e)) return e;
-    if (H(e) || O(e)) return P(e);
-    if (tt(e)) {
+    if (H(e) || O(e)) return C(e);
+    if (et(e)) {
       const t = { ...e };
-      return t.rect && (H(t.rect) || O(t.rect)) && (t.rect = P(t.rect)), t;
+      return t.rect && (H(t.rect) || O(t.rect)) && (t.rect = C(t.rect)), t;
     }
     return e;
   }
 }
 function B(e) {
   const t = { ...e };
-  return e.portrait && typeof e.portrait == "object" && (t.portrait = { ...e.portrait }), e.style && (t.style = { ...e.style }), e.data && (t.data = { ...e.data }), e.highlight && (t.highlight = ze(e.highlight)), e.position && typeof e.position == "object" && (t.position = { ...e.position }), t;
+  return e.portrait && typeof e.portrait == "object" && (t.portrait = { ...e.portrait }), e.style && (t.style = { ...e.style }), e.data && (t.data = { ...e.data }), e.highlight && (t.highlight = Le(e.highlight)), e.position && typeof e.position == "object" && (t.position = { ...e.position }), t;
 }
 function V(e) {
   const t = { ...e, steps: e.steps.map(B) };
   return e.style && (t.style = { ...e.style }), t;
 }
-function Ut(e) {
+function qt(e) {
   if (Array.isArray(e)) return { steps: e };
   if (!e || typeof e != "object")
     throw new TypeError("[WhichWayHelper] 提示链必须是 HelperChain、HelperStep[] 或 HelperStep");
@@ -675,7 +683,7 @@ function Ut(e) {
   if (typeof e.text == "string") return { steps: [e] };
   throw new TypeError("[WhichWayHelper] 提示链必须是 HelperChain、HelperStep[] 或 HelperStep");
 }
-function Le(e, t, i) {
+function Ie(e, t, i) {
   if (e == null) return;
   if (typeof e == "string") {
     e.trim() || t.push(`${i}：selector 不能为空`);
@@ -683,11 +691,11 @@ function Le(e, t, i) {
   }
   if (typeof e == "function" || k(e)) return;
   if (H(e) || O(e)) {
-    const s = P(e);
+    const s = C(e);
     (!Number.isFinite(s.width) || !Number.isFinite(s.height)) && t.push(`${i}：矩形 width / height 必须是有限数字`);
     return;
   }
-  if (!tt(e)) {
+  if (!et(e)) {
     t.push(`${i}：无法识别的 highlight 配置`);
     return;
   }
@@ -698,32 +706,32 @@ function Le(e, t, i) {
   }
   if (!k(e.element)) {
     if (e.rect && (H(e.rect) || O(e.rect))) {
-      const s = P(e.rect);
+      const s = C(e.rect);
       (!Number.isFinite(s.width) || !Number.isFinite(s.height)) && t.push(`${i}：矩形 width / height 必须是有限数字`);
       return;
     }
     t.push(`${i}：必须提供 selector / element / rect 之一`);
   }
 }
-function Ie(e, t, i) {
+function _e(e, t, i) {
   if (e == null) return;
   if (typeof e == "string") {
-    Vt.has(e) || t.push(`${i}：未知的位置预设 "${e}"`);
+    Ut.has(e) || t.push(`${i}：未知的位置预设 "${e}"`);
     return;
   }
   if (typeof e == "function") return;
-  if (!tt(e)) {
+  if (!et(e)) {
     t.push(`${i}：position 必须是预设字符串、对象或函数`);
     return;
   }
   const n = e, s = n.x !== void 0, a = n.y !== void 0;
-  s !== a && t.push(`${i}：x 与 y 必须同时提供`), s && (typeof n.x != "number" || !Number.isFinite(n.x)) && t.push(`${i}：x 必须是有限数字`), a && (typeof n.y != "number" || !Number.isFinite(n.y)) && t.push(`${i}：y 必须是有限数字`), n.anchor !== void 0 && !Vt.has(n.anchor) && t.push(`${i}：未知的 anchor "${n.anchor}"`), n.placement !== void 0 && !Oe.has(n.placement) && t.push(`${i}：未知的 placement "${n.placement}"`), n.align !== void 0 && !Ne.has(n.align) && t.push(`${i}：未知的 align "${n.align}"`), n.gap !== void 0 && (typeof n.gap != "number" || !Number.isFinite(n.gap)) && t.push(`${i}：gap 必须是有限数字`), n.offsetX !== void 0 && (typeof n.offsetX != "number" || !Number.isFinite(n.offsetX)) && t.push(`${i}：offsetX 必须是有限数字`), n.offsetY !== void 0 && (typeof n.offsetY != "number" || !Number.isFinite(n.offsetY)) && t.push(`${i}：offsetY 必须是有限数字`), n.clamp !== void 0 && typeof n.clamp != "boolean" && t.push(`${i}：clamp 必须是布尔值`);
+  s !== a && t.push(`${i}：x 与 y 必须同时提供`), s && (typeof n.x != "number" || !Number.isFinite(n.x)) && t.push(`${i}：x 必须是有限数字`), a && (typeof n.y != "number" || !Number.isFinite(n.y)) && t.push(`${i}：y 必须是有限数字`), n.anchor !== void 0 && !Ut.has(n.anchor) && t.push(`${i}：未知的 anchor "${n.anchor}"`), n.placement !== void 0 && !Ne.has(n.placement) && t.push(`${i}：未知的 placement "${n.placement}"`), n.align !== void 0 && !ze.has(n.align) && t.push(`${i}：未知的 align "${n.align}"`), n.gap !== void 0 && (typeof n.gap != "number" || !Number.isFinite(n.gap)) && t.push(`${i}：gap 必须是有限数字`), n.offsetX !== void 0 && (typeof n.offsetX != "number" || !Number.isFinite(n.offsetX)) && t.push(`${i}：offsetX 必须是有限数字`), n.offsetY !== void 0 && (typeof n.offsetY != "number" || !Number.isFinite(n.offsetY)) && t.push(`${i}：offsetY 必须是有限数字`), n.clamp !== void 0 && typeof n.clamp != "boolean" && t.push(`${i}：clamp 必须是布尔值`);
 }
-function ct(e, t) {
+function dt(e, t) {
   const i = [], n = `第 ${t + 1} 步`;
-  return !e || typeof e != "object" ? (i.push(`${n}：步骤必须是对象`), i) : (typeof e.text != "string" && i.push(`${n}：text 必须是字符串`), e.id !== void 0 && typeof e.id != "string" && i.push(`${n}：id 必须是字符串`), e.title !== void 0 && typeof e.title != "string" && i.push(`${n}：title 必须是字符串`), e.advanceOn !== void 0 && e.advanceOn !== "any" && e.advanceOn !== "highlight" && i.push(`${n}：advanceOn 只能是 "any" 或 "highlight"`), e.advanceOn === "highlight" && (e.highlight === void 0 || e.highlight === null) && i.push(`${n}：advanceOn 为 "highlight" 时必须提供 highlight`), e.waitFor !== void 0 && (typeof e.waitFor != "number" || !Number.isFinite(e.waitFor) || e.waitFor < 0) && i.push(`${n}：waitFor 必须是非负数字`), e.portrait !== void 0 && typeof e.portrait != "string" && !tt(e.portrait) && i.push(`${n}：portrait 必须是字符串或 { src, alt, fit } 对象`), e.portrait && typeof e.portrait == "object" && e.portrait.fit !== void 0 && e.portrait.fit !== "cover" && e.portrait.fit !== "contain" && i.push(`${n}：portrait.fit 只能是 "cover" 或 "contain"`), Le(e.highlight, i, `${n}：highlight`), Ie(e.position, i, `${n}：position`), i);
+  return !e || typeof e != "object" ? (i.push(`${n}：步骤必须是对象`), i) : (typeof e.text != "string" && i.push(`${n}：text 必须是字符串`), e.id !== void 0 && typeof e.id != "string" && i.push(`${n}：id 必须是字符串`), e.title !== void 0 && typeof e.title != "string" && i.push(`${n}：title 必须是字符串`), e.advanceOn !== void 0 && e.advanceOn !== "any" && e.advanceOn !== "highlight" && i.push(`${n}：advanceOn 只能是 "any" 或 "highlight"`), e.advanceOn === "highlight" && (e.highlight === void 0 || e.highlight === null) && i.push(`${n}：advanceOn 为 "highlight" 时必须提供 highlight`), e.waitFor !== void 0 && (typeof e.waitFor != "number" || !Number.isFinite(e.waitFor) || e.waitFor < 0) && i.push(`${n}：waitFor 必须是非负数字`), e.portrait !== void 0 && typeof e.portrait != "string" && !et(e.portrait) && i.push(`${n}：portrait 必须是字符串或 { src, alt, fit } 对象`), e.portrait && typeof e.portrait == "object" && e.portrait.fit !== void 0 && e.portrait.fit !== "cover" && e.portrait.fit !== "contain" && i.push(`${n}：portrait.fit 只能是 "cover" 或 "contain"`), Ie(e.highlight, i, `${n}：highlight`), _e(e.position, i, `${n}：position`), i);
 }
-function Q(e) {
+function tt(e) {
   const t = [];
   if (!e || typeof e != "object") return ["提示链必须是对象"];
   if (!Array.isArray(e.steps) || e.steps.length === 0)
@@ -731,14 +739,14 @@ function Q(e) {
   e.id !== void 0 && typeof e.id != "string" && t.push("id 必须是字符串"), e.name !== void 0 && typeof e.name != "string" && t.push("name 必须是字符串"), e.closeOnFinish !== void 0 && typeof e.closeOnFinish != "boolean" && t.push("closeOnFinish 必须是布尔值"), e.escapable !== void 0 && typeof e.escapable != "boolean" && t.push("escapable 必须是布尔值");
   const i = /* @__PURE__ */ new Set();
   return e.steps.forEach((n, s) => {
-    t.push(...ct(n, s)), n && typeof n.id == "string" && n.id && (i.has(n.id) && t.push(`第 ${s + 1} 步：id "${n.id}" 重复`), i.add(n.id));
+    t.push(...dt(n, s)), n && typeof n.id == "string" && n.id && (i.has(n.id) && t.push(`第 ${s + 1} 步：id "${n.id}" 重复`), i.add(n.id));
   }), t;
 }
-function _e(e) {
-  const t = Q(e);
+function De(e) {
+  const t = tt(e);
   if (t.length) throw new N(t);
 }
-function qt(e) {
+function Gt(e) {
   const t = e.id;
   if (!t) return null;
   try {
@@ -747,7 +755,7 @@ function qt(e) {
   }
   return /^[A-Za-z][\w-]*$/.test(t) ? `#${t}` : null;
 }
-function kt(e, t, i, n) {
+function Ht(e, t, i, n) {
   if (e === null) return null;
   if (typeof e == "string" || typeof e == "number" || typeof e == "boolean") return e;
   if (typeof e == "function") {
@@ -759,7 +767,7 @@ function kt(e, t, i, n) {
     return;
   }
   if (typeof e != "object") return;
-  if (H(e) || O(e)) return P(e);
+  if (H(e) || O(e)) return C(e);
   if (n.has(e)) {
     t.push(`${i} 存在循环引用，导出时已丢弃`);
     return;
@@ -767,27 +775,27 @@ function kt(e, t, i, n) {
   if (n.add(e), Array.isArray(e)) {
     const a = [];
     return e.forEach((h, l) => {
-      const f = kt(h, t, `${i}[${l}]`, n);
+      const f = Ht(h, t, `${i}[${l}]`, n);
       f !== void 0 && a.push(f);
-    }), a;
+    }), n.delete(e), a;
   }
   const s = {};
   for (const [a, h] of Object.entries(e)) {
-    const l = kt(h, t, `${i}.${a}`, n);
+    const l = Ht(h, t, `${i}.${a}`, n);
     l !== void 0 && (s[a] = l);
   }
-  return s;
+  return n.delete(e), s;
 }
-function Ht(e, t = 0) {
+function Ft(e, t = 0) {
   if (!e) return { step: null, warnings: [] };
   const i = [], n = B(e);
   if (typeof e.highlight == "function")
     n.highlight = void 0, i.push(`第 ${t + 1} 步的 highlight 是函数，导出时已丢弃`);
   else if (k(e.highlight)) {
-    const s = qt(e.highlight);
+    const s = Gt(e.highlight);
     s ? n.highlight = { selector: s } : (n.highlight = void 0, i.push(`第 ${t + 1} 步的 highlight 是元素但没有 id，导出时已丢弃`));
-  } else if (e.highlight && tt(e.highlight) && k(e.highlight.element)) {
-    const s = qt(e.highlight.element);
+  } else if (e.highlight && et(e.highlight) && k(e.highlight.element)) {
+    const s = Gt(e.highlight.element);
     if (s) {
       const a = e.highlight;
       n.highlight = { ...a, selector: s, element: void 0 };
@@ -795,16 +803,16 @@ function Ht(e, t = 0) {
       n.highlight = void 0, i.push(`第 ${t + 1} 步的 highlight 是元素但没有 id，导出时已丢弃`);
   }
   if (typeof e.position == "function" && (n.position = void 0, i.push(`第 ${t + 1} 步的 position 是函数，导出时已丢弃`)), e.data) {
-    const s = kt(e.data, i, `第 ${t + 1} 步的 data`, /* @__PURE__ */ new WeakSet());
+    const s = Ht(e.data, i, `第 ${t + 1} 步的 data`, /* @__PURE__ */ new WeakSet());
     s === void 0 ? n.data = void 0 : n.data = s;
   }
   return { step: n, warnings: i };
 }
-function Ft(e) {
+function Et(e) {
   if (!e) return { chain: null, warnings: [] };
   const t = [], i = [];
   return e.steps.forEach((s, a) => {
-    const h = Ht(s, a);
+    const h = Ft(s, a);
     h.step && i.push(h.step), t.push(...h.warnings);
   }), { chain: {
     id: e.id,
@@ -815,7 +823,7 @@ function Ft(e) {
     escapable: e.escapable
   }, warnings: t };
 }
-class De {
+class je {
   #r = null;
   #n = [];
   #t = 0;
@@ -862,7 +870,7 @@ class De {
    * @param options.preview 预览模式：最后一步不 finish，只发 preview-end
    */
   start(t, i = {}) {
-    _e(t), this.#r = V(t), this.#n = this.#r.steps, this.#s = i.preview === !0;
+    De(t), this.#r = V(t), this.#n = this.#r.steps, this.#s = i.preview === !0;
     const n = Math.floor(i.startIndex ?? 0);
     return this.#t = Number.isFinite(n) ? Math.min(Math.max(0, n), this.#n.length - 1) : 0, this.#e = !0, this.#o = 0, this.#i.onStart?.(this.cloneChain(), this.#s), this.emitStep(), this;
   }
@@ -926,13 +934,13 @@ class De {
     if (!i) return null;
     const n = { ...i, ...t };
     t.style && (n.style = { ...i.style, ...t.style });
-    const s = ct(n, this.#t);
+    const s = dt(n, this.#t);
     if (s.length) throw new N(s);
     return this.#n[this.#t] = n, this.#i.onUpdate?.(n, this.#t, this.total), n;
   }
   /** 整体替换当前步骤 */
   replaceCurrent(t) {
-    const i = ct(t, this.#t);
+    const i = dt(t, this.#t);
     if (i.length) throw new N(i);
     const n = B(t);
     return this.#n[this.#t] = n, this.#i.onUpdate?.(n, this.#t, this.total), n;
@@ -942,14 +950,14 @@ class De {
     const n = Math.floor(t);
     if (!Number.isFinite(n) || n < 0 || n >= this.#n.length)
       throw new RangeError(`[WhichWayHelper] 步骤下标越界：${t}`);
-    const s = ct(i, n);
+    const s = dt(i, n);
     if (s.length) throw new N(s);
     const a = B(i);
     return this.#n[n] = a, n === this.#t && this.#i.onUpdate?.(a, n, this.total), a;
   }
   /** 替换全部步骤（编辑器重建链用） */
   setSteps(t) {
-    const i = Q({ ...this.#r ?? {}, steps: t });
+    const i = tt({ ...this.#r ?? {}, steps: t });
     if (i.length) throw new N(i);
     this.#n = t.map(B), this.#r && (this.#r.steps = this.#n), this.#t = Math.min(this.#t, this.#n.length - 1);
     const n = this.currentStep;
@@ -957,10 +965,10 @@ class De {
   }
   /** 导出当前链（序列化清洗后的副本） */
   export() {
-    return Ft(this.#r);
+    return Et(this.#r);
   }
 }
-function je() {
+function Ye() {
   const e = typeof window > "u" ? 1280 : window.innerWidth, t = typeof window > "u" ? 720 : window.innerHeight, i = {
     x: Math.max(24, e / 2 - 160),
     y: Math.max(24, t / 2 - 80),
@@ -1014,11 +1022,11 @@ function je() {
     ]
   };
 }
-const Ye = "dec:1.jpg", Wt = {
+const Xe = "dec:1.jpg", kt = {
   dialogTexture: "ui:guide/dialog_bg.png",
   portraitFrame: "ui:guide/frame_1px$0.png",
   portraitBacking: "ui:guide/emoji_bkg$0.png"
-}, Xe = {
+}, Be = {
   maskColor: "#050608",
   maskOpacity: 0.72,
   highlightColor: "#c94b4b",
@@ -1038,33 +1046,33 @@ const Ye = "dec:1.jpg", Wt = {
   showProgress: !0,
   showHint: !0,
   animation: !0
-}, Be = (e, t, i) => Math.min(i, Math.max(t, e));
-function ft(...e) {
-  const t = { ...Xe };
+}, Ve = (e, t, i) => Math.min(i, Math.max(t, e));
+function pt(...e) {
+  const t = { ...Be };
   for (const i of e)
     if (i)
       for (const n of Object.keys(t)) {
         const s = i[n];
         s != null && (t[n] = s);
       }
-  return t.maskOpacity = Be(t.maskOpacity, 0, 1), t.highlightWidth = Math.max(0, t.highlightWidth), t.highlightPadding = Math.max(0, t.highlightPadding), t.highlightRadius = Math.max(0, t.highlightRadius), t.portraitSize = Math.max(48, t.portraitSize), t.dialogMinWidth = Math.max(0, t.dialogMinWidth), t.dialogMaxWidth = Math.max(t.dialogMinWidth, t.dialogMaxWidth), t.dialogMinHeight = Math.max(0, t.dialogMinHeight), t.fontSize = t.fontSize && t.fontSize > 0 ? t.fontSize : null, t.lineHeight = Math.max(0.8, t.lineHeight), t.viewportPadding = Math.max(0, t.viewportPadding), t.zIndex = Math.round(t.zIndex), t;
+  return t.maskOpacity = Ve(t.maskOpacity, 0, 1), t.highlightWidth = Math.max(0, t.highlightWidth), t.highlightPadding = Math.max(0, t.highlightPadding), t.highlightRadius = Math.max(0, t.highlightRadius), t.portraitSize = Math.max(48, t.portraitSize), t.dialogMinWidth = Math.max(0, t.dialogMinWidth), t.dialogMaxWidth = Math.max(t.dialogMinWidth, t.dialogMaxWidth), t.dialogMinHeight = Math.max(0, t.dialogMinHeight), t.fontSize = t.fontSize && t.fontSize > 0 ? t.fontSize : null, t.lineHeight = Math.max(0.8, t.lineHeight), t.viewportPadding = Math.max(0, t.viewportPadding), t.zIndex = Math.round(t.zIndex), t;
 }
-const Ve = {
-  defaultPortrait: Z.compilePath(Ye),
-  dialogTexture: Z.compilePath(Wt.dialogTexture),
-  portraitFrame: Z.compilePath(Wt.portraitFrame),
-  portraitBacking: Z.compilePath(Wt.portraitBacking)
-}, c = ce({
+const Ue = {
+  defaultPortrait: Q.compilePath(Xe),
+  dialogTexture: Q.compilePath(kt.dialogTexture),
+  portraitFrame: Q.compilePath(kt.portraitFrame),
+  portraitBacking: Q.compilePath(kt.portraitBacking)
+}, c = fe({
   visible: !1,
   preview: !1,
   step: null,
   index: 0,
   total: 0,
-  style: ft(),
-  assets: Ve,
+  style: pt(),
+  assets: Ue,
   escapable: !0
 });
-class Ue {
+class qe {
   #r = null;
   #n = null;
   #t = null;
@@ -1093,7 +1101,7 @@ class Ue {
   /** 当前步骤（序列化清洗后的副本） */
   get currentStep() {
     const t = this.#t?.currentStep ?? c.step;
-    return Ht(t, this.#t?.index ?? c.index).step;
+    return Ft(t, this.#t?.index ?? c.index).step;
   }
   /**
    * 启动任务链。
@@ -1110,12 +1118,12 @@ class Ue {
       n = l;
     } else
       n = t;
-    const s = Ut(n), a = Q(s);
+    const s = qt(n), a = tt(s);
     if (a.length) throw new N(a);
     if (this.#o && i.replace === !1)
       throw new Error("[WhichWayHelper] 已有新手帮助正在运行；如需替换请传 replace: true");
-    this.#o && this.stop("replaced"), this.#y(), this.#w(), this.#s = s, this.#e = i, this.#o = !0, this.#i = !1, this.#l(), this.#h = null, this.#u = null, c.preview = i.preview === !0, c.visible = !0, c.step = null, c.index = 0, c.total = s.steps.length, c.style = ft(s.style, i.style), c.escapable = s.escapable ?? !0;
-    const h = new De({
+    this.#o && this.stop("replaced"), this.#y(), this.#w(), this.#s = s, this.#e = i, this.#o = !0, this.#i = !1, this.#l(), this.#h = null, this.#u = null, c.preview = i.preview === !0, c.visible = !0, c.step = null, c.index = 0, c.total = s.steps.length, c.style = pt(s.style, i.style), c.escapable = s.escapable ?? !0;
+    const h = new je({
       onStart: (l, f) => {
         this.#a("start", { chain: l, preview: f });
       },
@@ -1188,27 +1196,27 @@ class Ue {
   }
   /** 当前链（序列化清洗后的副本） */
   export() {
-    const { chain: t, warnings: i } = Ft(this.#s ?? this.#t?.chain ?? null);
+    const { chain: t, warnings: i } = Et(this.#s ?? this.#t?.chain ?? null);
     return i.length && console.warn(`[WhichWayHelper] 导出提示链时丢弃了以下内容：
 ` + i.join(`
 `)), t;
   }
   /** 导出并保留 warnings（编辑器需要提示用户哪些字段无法序列化） */
   serialize() {
-    return Ft(this.#s ?? this.#t?.chain ?? null);
+    return Et(this.#s ?? this.#t?.chain ?? null);
   }
   /**
    * 导入 / 规范化一条链（只校验与克隆，不会运行）。
    * 编辑器可以先用它校验用户导入的 JSON，再交给 run()。
    */
   importChain(t) {
-    const i = Ut(t), n = Q(i);
+    const i = qt(t), n = tt(i);
     if (n.length) throw new N(n);
     return V(i);
   }
   /** 注册一条可被 run(id) 引用的提示链（必须有唯一 id） */
   registerChain(t) {
-    const i = Q(t);
+    const i = tt(t);
     if (i.length) throw new N(i);
     if (!t.id) throw new Error("[WhichWayHelper] registerChain 需要链 id");
     return this.#c.set(t.id, V(t)), t.id;
@@ -1236,7 +1244,7 @@ class Ue {
       chainId: this.#s?.id,
       index: n,
       total: t ? c.total : 0,
-      step: Ht(i, n).step,
+      step: Ft(i, n).step,
       rect: t && this.#h ? { ...this.#h } : null,
       position: t && this.#u ? { ...this.#u } : null
     };
@@ -1255,7 +1263,7 @@ class Ue {
   }
   /** 运行内置演示链（开发者模式入口；正式环境也可手动调用） */
   runDemo() {
-    return this.run(je(), { replace: !0 });
+    return this.run(Ye(), { replace: !0 });
   }
   /** 卸载 Vue 应用、清空注册表（扩展卸载 / 测试用） */
   destroy() {
@@ -1271,13 +1279,13 @@ class Ue {
   #y() {
     if (this.#r) return;
     const t = document.createElement("div");
-    t.className = "wwh-host", t.style.cssText = "position:static;display:contents;", (document.documentElement || document.body).appendChild(t), this.#n = t, this.#r = ue(Ae, {
+    t.className = "wwh-host", t.style.cssText = "position:static;display:contents;", (document.documentElement || document.body).appendChild(t), this.#n = t, this.#r = ce(Oe, {
       state: c,
       advance: () => this.#v(),
       abort: (i) => this.stop(i),
       notifyReady: (i) => this.#b(i),
       notifyLayout: (i) => this.#S(i),
-      resolveImage: (i) => Z.compilePath(i)
+      resolveImage: (i) => Q.compilePath(i)
     }), this.#r.mount(t);
   }
   /** 点击 / 遮罩推进（带锁，防止一次点击跳两步） */
@@ -1290,7 +1298,7 @@ class Ue {
   /** 步骤切换 */
   #x(t, i, n) {
     const s = this.#e;
-    this.#h = null, this.#u = null, c.step = t, c.index = i, c.total = n, c.style = ft(this.#s?.style, this.#e?.style, t.style), c.escapable = this.#s?.escapable ?? !0, c.visible = !0, this.#w();
+    this.#h = null, this.#u = null, c.step = t, c.index = i, c.total = n, c.style = pt(this.#s?.style, this.#e?.style, t.style), c.escapable = this.#s?.escapable ?? !0, c.visible = !0, this.#w();
     const a = { step: t, index: i, total: n };
     this.#a("step", a), s?.onStep?.(t, i, n);
   }
@@ -1306,7 +1314,7 @@ class Ue {
   }
   /** 热更新 */
   #M(t, i, n) {
-    c.step = t, c.index = i, c.total = n, c.style = ft(this.#s?.style, this.#e?.style, t.style), this.#m(), this.#a("update", { step: t, index: i, total: n });
+    c.step = t, c.index = i, c.total = n, c.style = pt(this.#s?.style, this.#e?.style, t.style), this.#m(), this.#a("update", { step: t, index: i, total: n });
   }
   /** 结束 */
   #W(t) {
@@ -1352,16 +1360,16 @@ class Ue {
         }
   }
 }
-const Et = new Ue();
-window.whichWay.register("helper", Et);
-fe({
+const Pt = new qe();
+window.whichWay.register("helper", Pt);
+de({
   name: "whichWayHelper_dev",
   fn: () => {
-    window.whichWayHelper = Et, window.whichWayHelperDemo = () => Et.runDemo(), console.log("[WhichWayHelper] 新手帮助已就绪。控制台运行 window.whichWayHelperDemo() 可查看演示；API 说明见 src/helper/README.md");
+    window.whichWayHelper = Pt, window.whichWayHelperDemo = () => Pt.runDemo(), console.log("[WhichWayHelper] 新手帮助已就绪。控制台运行 window.whichWayHelperDemo() 可查看演示；API 说明见 src/helper/README.md");
   }
 });
 export {
-  Ue as WhichWayHelper,
-  Et as default,
-  Et as whichWayHelper
+  qe as WhichWayHelper,
+  Pt as default,
+  Pt as whichWayHelper
 };

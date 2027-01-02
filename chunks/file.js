@@ -1,8 +1,8 @@
-import { lib as g, game as c } from "noname";
-import { onSetDev as $ } from "./hooks.js";
+import { lib as g, game as l } from "noname";
+import { onSetDev as p } from "./hooks.js";
 import { whichWayToast as x } from "./toast.js";
 import { whichWayUtil as w } from "./utill.js";
-const p = "经典形象", F = ["png", "jpg", "jpeg", "webp", "gif", "bmp"];
+const y = "经典形象", $ = ["png", "jpg", "jpeg", "webp", "gif", "bmp"];
 class P {
   /**
    * 驶舰之向扩展根目录
@@ -83,10 +83,10 @@ class P {
   async initCharacterPortraitIndex() {
     const { files: e } = await this.getFileTree("illu:character/", 0), t = {};
     for (const i of e) {
-      const s = this.getFileExtension(i.name).toLowerCase();
-      if (s !== "png" && s !== "jpg" && s !== "jpeg") continue;
-      const o = this.removeExt(i.name);
-      t[o] !== "png" && (t[o] = s);
+      const n = this.getFileExtension(i.name).toLowerCase();
+      if (n !== "png" && n !== "jpg" && n !== "jpeg") continue;
+      const r = this.removeExt(i.name);
+      t[r] !== "png" && (t[r] = n);
     }
     return this.characterPortraitExt = t, t;
   }
@@ -130,24 +130,24 @@ class P {
    * @returns {Promise<Record<string, Record<string, string>>>}
    */
   async initSkinFileIndex(e) {
-    const { folders: t } = await this.getFileTree("skin:", 1), i = {}, s = (o) => o === "png" ? 0 : o === "jpg" ? 1 : o === "jpeg" ? 2 : 3;
-    for (const o of t) {
-      const r = o.name, a = {}, m = {}, l = o.files.concat(...(o.folders || []).map((n) => n.files));
-      for (const n of l) {
-        const f = this.getFileExtension(n.name).toLowerCase();
-        if (!F.includes(f)) continue;
-        const u = this.removeExt(n.name);
-        u in a && m[u] <= s(f) || (a[u] = n.name, m[u] = s(f));
+    const { folders: t } = await this.getFileTree("skin:", 1), i = {}, n = (r) => r === "png" ? 0 : r === "jpg" ? 1 : r === "jpeg" ? 2 : 3;
+    for (const r of t) {
+      const o = r.name, a = {}, m = {}, c = r.files.concat(...(r.folders || []).map((s) => s.files));
+      for (const s of c) {
+        const d = this.getFileExtension(s.name).toLowerCase();
+        if (!$.includes(d)) continue;
+        const u = this.removeExt(s.name);
+        u in a && m[u] <= n(d) || (a[u] = s.name, m[u] = n(d));
       }
-      if (i[r] = a, !e) continue;
-      const d = e[r]?.skins?.[p], h = {};
-      d && (h[p] = d);
-      for (const n in a)
-        h[n] = {
-          name: a[n],
-          path: this.compilePath(`skin:${r}/${a[n]}`)
+      if (i[o] = a, !e) continue;
+      const f = e[o]?.skins?.[y], h = {};
+      f && (h[y] = f);
+      for (const s in a)
+        h[s] = {
+          name: a[s],
+          path: this.compilePath(`skin:${o}/${a[s]}`)
         };
-      e[r] = { name: r, skins: h };
+      e[o] = { name: o, skins: h };
     }
     return this.skinFileIndex = i, i;
   }
@@ -179,9 +179,9 @@ class P {
    */
   async copyFile(e, t) {
     e = this.compilePath(e), t = this.compilePath(t);
-    const i = await c.promises.readFile(e);
-    let s, o;
-    t.endsWith("/") ? (s = t, o = e.slice(e.lastIndexOf("/") + 1)) : (s = t.slice(0, t.lastIndexOf("/") + 1), o = t.slice(t.lastIndexOf("/") + 1)), await c.promises.writeFile(i, s, o);
+    const i = await l.promises.readFile(e);
+    let n, r;
+    t.endsWith("/") ? (n = t, r = e.slice(e.lastIndexOf("/") + 1)) : (n = t.slice(0, t.lastIndexOf("/") + 1), r = t.slice(t.lastIndexOf("/") + 1)), await l.promises.writeFile(i, n, r);
   }
   /**
    * 下载文件
@@ -193,42 +193,78 @@ class P {
    *
    * @returns {Promise<boolean>}
    */
-  async download(e, t, i, s) {
-    if (typeof c.download != "function")
+  async download(e, t, i, n) {
+    if (typeof l.download != "function")
       return console.warn(`[WhichWayFile] Download function ( game.download ) not available in current environment (${this.detectPlatform()}) .`), !1;
     if (t = this.compilePath(t), !i) {
-      const l = e.lastIndexOf("/");
-      if (l === -1) throw new Error("Invalid URL");
-      i = e.slice(l + 1).split("?")[0];
+      const c = e.lastIndexOf("/");
+      if (c === -1) throw new Error("Invalid URL");
+      i = e.slice(c + 1).split("?")[0];
     }
-    const o = t + i, r = this.detectPlatform() === "cordova";
+    const r = t + i, o = this.detectPlatform() === "cordova";
     let a = null;
-    if (!r && s)
+    if (!o && n)
       try {
         a = await this.getFileSize(e);
-      } catch (l) {
-        console.warn("Failed to get file size:", l), a = null;
+      } catch (c) {
+        console.warn("Failed to get file size:", c), a = null;
       }
-    const m = s ? (l, d) => {
-      const h = r ? d : a, n = h ? Math.min(99, Math.floor(l / h * 100)) : null;
-      s({ loaded: l, total: h, percent: n });
+    const m = n ? (c, f) => {
+      const h = o ? f : a, s = h ? Math.min(99, Math.floor(c / h * 100)) : null;
+      n({ loaded: c, total: h, percent: s });
     } : void 0;
-    try {
-      return new Promise((l, d) => {
-        c.download(
+    return new Promise((c) => {
+      let f = !1;
+      const h = (s) => {
+        f || (f = !0, c(s));
+      };
+      try {
+        l.download(
           e,
-          o,
-          () => l(!0),
-          (h) => {
-            console.warn(`Failed to download "${e}": ${h.message}`), d(!1);
+          r,
+          () => h(!0),
+          (s) => {
+            console.warn(`Failed to download "${e}": ${s?.message ?? s ?? "unknown error"}`), h(!1);
           },
           void 0,
           // dev
           m
         );
-      });
-    } catch (l) {
-      return console.warn(`Failed to download "${e}": ${l.message}`), !1;
+      } catch (s) {
+        console.warn(`Failed to download "${e}": ${s?.message ?? s}`), h(!1);
+      }
+    });
+  }
+  /**
+   * 粗略校验下载下来的文件是否真的像音频。
+   *
+   * 引擎的 game.download 不检查 HTTP 状态码，404 的 HTML/空响应体也会被当成
+   * 下载成功写入 .mp3；直接把这种文件记入缓存会让该配音永久静默。这里检查
+   * 文件长度与常见音频头，发现 HTML/JSON/空文件时判为失败。
+   */
+  async isLikelyAudioFile(e) {
+    e = this.compilePath(e);
+    try {
+      const t = await l.promises.readFile(e);
+      if (typeof t == "string")
+        return t.startsWith("ID3");
+      let i;
+      if (t instanceof Uint8Array) i = t;
+      else if (t instanceof ArrayBuffer) i = new Uint8Array(t);
+      else if (ArrayBuffer.isView(t)) i = new Uint8Array(t.buffer, t.byteOffset, t.byteLength);
+      else return !1;
+      return i.length ? i.length >= 3 && i[0] === 73 && i[1] === 68 && i[2] === 51 || i.length >= 2 && i[0] === 255 && (i[1] & 224) === 224 || i.length >= 4 && i[0] === 82 && i[1] === 73 && i[2] === 70 && i[3] === 70 || i.length >= 4 && i[0] === 79 && i[1] === 103 && i[2] === 103 && i[3] === 83 || i.length >= 12 && i[4] === 102 && i[5] === 116 && i[6] === 121 && i[7] === 112 : !1;
+    } catch (t) {
+      return console.warn(`[WhichWayFile] 校验下载文件失败：${e}`, t), !1;
+    }
+  }
+  /** 删除单个文件（失败只告警，不打断调用方） */
+  async removeFile(e) {
+    e = this.compilePath(e);
+    try {
+      await l.promises.removeFile(e);
+    } catch (t) {
+      console.warn(`[WhichWayFile] 删除文件失败：${e}`, t);
     }
   }
   /**
@@ -238,8 +274,8 @@ class P {
    * @param {string} toastID 进度提示toast的ID
    */
   generateProgress(e, t, i) {
-    const { loaded: s, total: o, percent: r } = e;
-    r !== null ? (w.isDeveloperMode() && console.log(`正在下载文件${t}: ${r}%`), x.showToast(`正在下载文件${t}: ${r}%`, 3e3, "topRight", i)) : (w.isDeveloperMode() && console.log(`正在下载文件 ${t}: ${s} bytes`), x.showToast(`正在下载文件 ${t}: ${Math.floor(s / 1024)} KB`, 3e3, "topRight", i));
+    const { loaded: n, total: r, percent: o } = e;
+    o !== null ? (w.isDeveloperMode() && console.log(`正在下载文件${t}: ${o}%`), x.showToast(`正在下载文件${t}: ${o}%`, 3e3, "topRight", i)) : (w.isDeveloperMode() && console.log(`正在下载文件 ${t}: ${n} bytes`), x.showToast(`正在下载文件 ${t}: ${Math.floor(n / 1024)} KB`, 3e3, "topRight", i));
   }
   /**
    * 通过 HEAD 请求获取远程文件大小 (只有node环境才能用)
@@ -248,11 +284,12 @@ class P {
    */
   async getFileSize(e) {
     return this.detectPlatform() !== "node" ? (console.warn(`[WhichWayFile] getFileSize is not supported in ${this.detectPlatform()} environment`), null) : new Promise((t, i) => {
-      const o = (e.startsWith("https") ? require("https") : require("http")).request(e, { method: "HEAD", headers: { "User-Agent": "AppleWebkit" } }, (r) => {
-        const a = r.headers["content-length"];
+      const r = (e.startsWith("https") ? require("https") : require("http")).request(e, { method: "HEAD", headers: { "User-Agent": "AppleWebkit" } }, (o) => {
+        o.resume();
+        const a = o.headers["content-length"];
         t(a ? parseInt(a, 10) : null);
       });
-      o.on("error", i), o.end();
+      r.setTimeout?.(5e3, () => r.destroy(new Error("HEAD request timeout"))), r.on("error", i), r.end();
     });
   }
   /**
@@ -263,7 +300,7 @@ class P {
    * @returns {Promise<boolean>}
    */
   async exsitFile(e, t = "any") {
-    return e = this.compilePath(e), t === "file" ? await c.promises.checkFile(e) > 0 : t === "folder" ? await c.promises.checkDir(e) > 0 : await c.promises.checkFile(e) > 0 || await c.promises.checkDir(e) > 0;
+    return e = this.compilePath(e), t === "file" ? await l.promises.checkFile(e) > 0 : t === "folder" ? await l.promises.checkDir(e) > 0 : await l.promises.checkFile(e) > 0 || await l.promises.checkDir(e) > 0;
   }
   /**
    * 创建文件夹
@@ -272,7 +309,7 @@ class P {
    * @returns {Promise<void>}
    */
   async createFolder(e) {
-    return e = this.compilePath(e), await c.promises.createDir(e);
+    return e = this.compilePath(e), await l.promises.createDir(e);
   }
   /**
    * @typedef {Object} FileItem
@@ -313,29 +350,33 @@ class P {
    * @returns {Promise<{ files: FileItem[], folders: FolderItem[] }>}
    */
   async scanDir(e, t) {
-    const i = (n, f) => n.endsWith("/") ? n + f : n + "/" + f, [s, o] = await c.promises.getFileList(e), r = o.map((n) => ({
-      name: n,
-      path: i(e, n)
+    const i = (s, d) => s.endsWith("/") ? s + d : s + "/" + d, [n, r] = await l.promises.getFileList(e), o = r.map((s) => ({
+      name: s,
+      path: i(e, s)
     })), a = [];
-    if (s.length === 0 || t <= 0) return { files: r, folders: a };
+    if (n.length === 0 || t <= 0) return { files: o, folders: a };
     const m = 16;
-    let l = 0;
-    const d = new Array(s.length), h = Array.from({ length: Math.min(m, s.length) }, async () => {
+    let c = 0;
+    const f = new Array(n.length), h = Array.from({ length: Math.min(m, n.length) }, async () => {
       for (; ; ) {
-        const n = l++;
-        if (n >= s.length) return;
-        d[n] = await this.scanDir(i(e, s[n]), t - 1);
+        const s = c++;
+        if (s >= n.length) return;
+        try {
+          f[s] = await this.scanDir(i(e, n[s]), t - 1);
+        } catch (d) {
+          console.warn(`[WhichWayFile] Failed to scan subdirectory "${n[s]}": ${d?.message ?? d}`), f[s] = { files: [], folders: [] };
+        }
       }
     });
     await Promise.all(h);
-    for (let n = 0; n < s.length; n++)
+    for (let s = 0; s < n.length; s++)
       a.push({
-        name: s[n],
-        path: i(e, s[n]),
-        files: d[n].files,
-        folders: d[n].folders
+        name: n[s],
+        path: i(e, n[s]),
+        files: f[s].files,
+        folders: f[s].folders
       });
-    return { files: r, folders: a };
+    return { files: o, folders: a };
   }
   /**
    * 单层目录扫描：仅返回直接子目录名，不递归。
@@ -346,7 +387,7 @@ class P {
    */
   async listDirNames(e) {
     e = this.compilePath(e);
-    const [t] = await c.promises.getFileList(e);
+    const [t] = await l.promises.getFileList(e);
     return t;
   }
   /**
@@ -357,10 +398,10 @@ class P {
     e = this.compilePath(e);
     const t = this.getFileExtension(e);
     if (["json", "txt"].includes(t)) {
-      const i = await c.promises.readFileAsText(e);
+      const i = await l.promises.readFileAsText(e);
       return t == "json" ? JSON.parse(i) : i;
     }
-    return await c.promises.readFile(e);
+    return await l.promises.readFile(e);
   }
   /**
    * 获取要读取的文件的扩展名
@@ -381,10 +422,10 @@ class P {
   writeFileAsJson(e, t, i) {
     t = this.compilePath(t);
     try {
-      const s = JSON.stringify(e, null, 2);
-      return c.promises.writeFile(s, t, i);
-    } catch (s) {
-      return Promise.reject(new Error(`Failed to serialize object to JSON: ${s}`));
+      const n = JSON.stringify(e, null, 2);
+      return l.promises.writeFile(n, t, i);
+    } catch (n) {
+      return Promise.reject(new Error(`Failed to serialize object to JSON: ${n}`));
     }
   }
   /**
@@ -416,14 +457,14 @@ class P {
     }), w.isDeveloperMode() && console.log(`[WhichWayFile] Auto loaded CSS files: ${t.join(", ")}`);
   }
 }
-const y = new P();
-$({
+const F = new P();
+p({
   name: "WhichWayFile_dev",
   fn: () => {
-    window.whichWayFile = y;
+    window.whichWayFile = F;
   }
 });
-window.whichWay.register("file", y);
+window.whichWay.register("file", F);
 export {
-  y as whichWayFile
+  F as whichWayFile
 };

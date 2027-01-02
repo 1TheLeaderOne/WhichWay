@@ -1,492 +1,493 @@
-import { ui as Z, lib as X, game as se, get as Q } from "noname";
-import { ref as k, computed as I, onMounted as J, nextTick as F, onUnmounted as ue, watch as Y, openBlock as a, createElementBlock as l, createElementVNode as e, toDisplayString as f, unref as R, createCommentVNode as O, Fragment as V, renderList as N, reactive as xe, withDirectives as oe, vModelText as re, createTextVNode as j, normalizeClass as W, vShow as be, renderSlot as Te, createVNode as de, normalizeStyle as Le, createBlock as we, onBeforeUnmount as ke, withCtx as Ue, withModifiers as ve, resolveDynamicComponent as Ie, createApp as Se } from "vue";
-import { onArenaReady as Pe, onContent as Ae, onSetDev as Ee } from "./hooks.js";
-import { whichWayUtil as K } from "./utill.js";
-import { w as he } from "./arknight-arkidMigration-shared.js";
-import { w as ce, s as He, r as Be } from "./updateLog-shared.js";
-import { w as Me, M as We } from "./characterCard-CharacterCard-shared.js";
-import { _ as q } from "./_plugin-vue_export-helper.js";
-import { w as me, E as Ve } from "./config-data-shared.js";
-import * as ee from "pinyin-pro";
-import { whichWayFile as D } from "./file.js";
-import { whichWayAudio as ae } from "./audio.js";
-import { w as G, i as Oe, D as te, a as Ne, e as ge, m as je, b as De } from "./skin-PortraitLayers-shared.js";
-import { whichWayArknight as ne } from "./arknight.js";
-import { whichWayToast as z } from "./toast.js";
-import { whichWayCharacterModules as Fe } from "./modules.js";
-import fe from "./helper.js";
-const qe = { class: "UpdateCurrentTitle" }, Re = {
+import { ui as se, lib as ne, game as re, get as Z } from "noname";
+import { ref as P, computed as L, onMounted as ee, nextTick as X, onUnmounted as ge, watch as J, openBlock as a, createElementBlock as l, createElementVNode as e, toDisplayString as v, unref as D, createCommentVNode as j, Fragment as H, renderList as F, reactive as Be, withDirectives as oe, vModelText as de, createTextVNode as N, normalizeClass as M, vShow as Ee, renderSlot as Oe, createVNode as pe, normalizeStyle as Le, createBlock as ce, onBeforeUnmount as ye, withCtx as Ie, withModifiers as ve, resolveDynamicComponent as Me, createApp as Ve } from "vue";
+import { onArenaReady as je, onContent as He, onSetDev as We } from "./hooks.js";
+import { whichWayUtil as te } from "./utill.js";
+import { w as ke } from "./arknight-arkidMigration-shared.js";
+import { w as fe, s as Ne, r as Fe } from "./updateLog-shared.js";
+import { w as De, M as Re, l as qe, c as $e, g as Ge, C as ze, r as Ke, f as _e, s as Qe, a as Je, h as Xe, A as Ce } from "./achievement-AchievementCard-shared.js";
+import { _ as G } from "./_plugin-vue_export-helper.js";
+import { w as we, E as Ye } from "./config-data-shared.js";
+import * as ae from "pinyin-pro";
+import { whichWayFile as z } from "./file.js";
+import { whichWayAudio as ue } from "./audio.js";
+import { w as Y, i as Ze, D as q, a as et, e as xe, m as tt, b as nt } from "./skin-PortraitLayers-shared.js";
+import { whichWayArknight as le } from "./arknight.js";
+import { whichWayToast as K } from "./toast.js";
+import { whichWayCharacterModules as st } from "./modules.js";
+import { f as ot, t as at, h as it, c as lt, q as rt, F as ct } from "./achievement-data-shared.js";
+import be from "./helper.js";
+const dt = { class: "UpdateCurrentTitle" }, ut = {
   key: 0,
   class: "UpdateCurrentActions"
-}, Ge = ["disabled"], ze = { class: "UpdateCurrentOverVersion" }, Qe = ["innerHTML"], Ke = {
+}, vt = ["disabled"], pt = { class: "UpdateCurrentOverVersion" }, ht = ["innerHTML"], mt = {
   key: 1,
   class: "UpdateCurrentOther"
-}, Je = { class: "section-title" }, Xe = {
+}, _t = { class: "section-title" }, ft = {
   key: 2,
   class: "UpdateCurrentOther"
-}, Ye = { class: "section-title" }, Ze = {
+}, gt = { class: "section-title" }, yt = {
   __name: "updateCurrent",
-  setup(S) {
-    const $ = k(he.ext), m = k(he.noname.over), o = ce.currentLog, v = I(() => He(o?.md, o)), _ = (s) => {
-      const p = s.type === "player", n = s.group !== "adjust";
-      return p ? n ? "新增干员" : "调整干员" : n ? "新增卡牌" : "调整卡牌";
-    }, b = /* @__PURE__ */ new Map(), y = (s, p) => {
-      s ? b.set(p, s) : b.delete(p);
-    }, U = () => {
-      b.forEach((s, p) => {
-        const n = v.value[p];
-        if (!s || !n || n.type === "html") return;
-        s.innerHTML = "";
-        const r = n.type === "player", h = r ? Z?.create?.buttonPresets?.character : Z?.create?.buttonPresets?.vcard;
-        if (typeof h != "function") {
-          console.warn(`[UpdateCurrent] 按钮 API 不可用，跳过渲染：${n.type}`);
+  setup(B) {
+    const x = P(ke.ext), r = P(ke.noname.over), d = fe.currentLog, f = L(() => Ne(d?.md, d)), k = (c) => {
+      const _ = c.type === "player", i = c.group !== "adjust";
+      return _ ? i ? "新增干员" : "调整干员" : i ? "新增卡牌" : "调整卡牌";
+    }, I = /* @__PURE__ */ new Map(), w = (c, _) => {
+      c ? I.set(_, c) : I.delete(_);
+    }, b = () => {
+      I.forEach((c, _) => {
+        const i = f.value[_];
+        if (!c || !i || i.type === "html") return;
+        c.innerHTML = "";
+        const o = i.type === "player", p = o ? se?.create?.buttonPresets?.character : se?.create?.buttonPresets?.vcard;
+        if (typeof p != "function") {
+          console.warn(`[UpdateCurrent] 按钮 API 不可用，跳过渲染：${i.type}`);
           return;
         }
-        n.items.forEach((T) => {
+        i.items.forEach((C) => {
           try {
-            const P = h(T, r ? "player" : "card");
-            if (P?.nodeType !== 1) return;
-            r && P.addEventListener("dblclick", (A) => {
-              A.stopPropagation(), Me.create(T);
-            }), s.appendChild(P);
-          } catch (P) {
-            console.error(`创建${r ? "角色" : "卡片"} ${T} 失败:`, P);
+            const U = p(C, o ? "player" : "card");
+            if (U?.nodeType !== 1) return;
+            o && U.addEventListener("dblclick", (E) => {
+              E.stopPropagation(), De.create(C);
+            }), c.appendChild(U);
+          } catch (U) {
+            console.error(`创建${o ? "角色" : "卡片"} ${C} 失败:`, U);
           }
         });
       });
     };
-    J(() => {
-      F(U);
-    }), ue(() => {
-      b.forEach((s) => {
-        s.innerHTML = "";
-      }), b.clear();
-    }), Y(
-      () => v.value,
+    ee(() => {
+      X(b);
+    }), ge(() => {
+      I.forEach((c) => {
+        c.innerHTML = "";
+      }), I.clear();
+    }), J(
+      () => f.value,
       () => {
-        F(U);
+        X(b);
       },
       { deep: !0 }
     );
-    const C = k(null), x = k(!1), L = K.isDeveloperMode(), w = async () => {
-      const s = C.value;
-      if (!s || x.value) return;
-      x.value = !0;
-      const p = {
-        transition: s.style.transition,
-        position: s.style.position,
-        height: s.style.height,
-        maxHeight: s.style.maxHeight,
-        overflow: s.style.overflow
+    const g = P(null), $ = P(!1), S = te.isDeveloperMode(), T = async () => {
+      const c = g.value;
+      if (!c || $.value) return;
+      $.value = !0;
+      const _ = {
+        transition: c.style.transition,
+        position: c.style.position,
+        height: c.style.height,
+        maxHeight: c.style.maxHeight,
+        overflow: c.style.overflow
       };
-      s.style.transition = "none", s.style.position = "static", s.style.height = "auto", s.style.maxHeight = "none", s.style.overflow = "visible", s.offsetHeight;
-      const n = s.offsetWidth, r = s.offsetHeight;
+      c.style.transition = "none", c.style.position = "static", c.style.height = "auto", c.style.maxHeight = "none", c.style.overflow = "visible", c.offsetHeight;
+      const i = c.offsetWidth, o = c.offsetHeight;
       try {
-        const { domToJpeg: h } = await import("./index.js"), T = await h(s, {
-          width: n,
-          height: r,
+        const { domToJpeg: p } = await import("./index.js"), C = await p(c, {
+          width: i,
+          height: o,
           scale: 1.5,
           quality: 0.82,
           backgroundColor: "#1e2733",
           //排除操作栏（截图按钮自身）
-          filter: (A) => !(A instanceof HTMLElement && A.classList.contains("UpdateCurrentActions"))
-        }), P = document.createElement("a");
-        P.download = `驶舰之向-更新公告-v${$.value}.jpg`, P.href = T, P.click();
-      } catch (h) {
-        console.error("[UpdateCurrent] 截图失败:", h), alert("截图失败，详见控制台");
+          filter: (E) => !(E instanceof HTMLElement && E.classList.contains("UpdateCurrentActions"))
+        }), U = document.createElement("a");
+        U.download = `驶舰之向-更新公告-v${x.value}.jpg`, U.href = C, U.click();
+      } catch (p) {
+        console.error("[UpdateCurrent] 截图失败:", p), alert("截图失败，详见控制台");
       } finally {
-        s.style.transition = p.transition, s.style.position = p.position, s.style.height = p.height, s.style.maxHeight = p.maxHeight, s.style.overflow = p.overflow, x.value = !1;
+        c.style.transition = _.transition, c.style.position = _.position, c.style.height = _.height, c.style.maxHeight = _.maxHeight, c.style.overflow = _.overflow, $.value = !1;
       }
     };
-    return (s, p) => (a(), l("div", {
+    return (c, _) => (a(), l("div", {
       ref_key: "rootRef",
-      ref: C,
+      ref: g,
       class: "updateCurrent"
     }, [
-      e("div", qe, "驶舰之向 v" + f($.value) + "更新内容", 1),
-      R(L) ? (a(), l("div", Re, [
+      e("div", dt, "驶舰之向 v" + v(x.value) + "更新内容", 1),
+      D(S) ? (a(), l("div", ut, [
         e("button", {
           type: "button",
           class: "capture-btn",
-          disabled: x.value,
-          onClick: w
-        }, f(x.value ? "截图中…" : "截图本页"), 9, Ge)
-      ])) : O("", !0),
-      e("div", ze, "最低适配版本: " + f(m.value), 1),
-      (a(!0), l(V, null, N(v.value, (n, r) => (a(), l(V, { key: r }, [
-        n.type === "html" ? (a(), l("div", {
+          disabled: $.value,
+          onClick: T
+        }, v($.value ? "截图中…" : "截图本页"), 9, vt)
+      ])) : j("", !0),
+      e("div", pt, "最低适配版本: " + v(r.value), 1),
+      (a(!0), l(H, null, F(f.value, (i, o) => (a(), l(H, { key: o }, [
+        i.type === "html" ? (a(), l("div", {
           key: 0,
           class: "UpdateCurrentContent md-body",
-          innerHTML: n.html
-        }, null, 8, Qe)) : n.type === "player" ? (a(), l("div", Ke, [
-          e("div", Je, f(_(n)), 1),
+          innerHTML: i.html
+        }, null, 8, ht)) : i.type === "player" ? (a(), l("div", mt, [
+          e("div", _t, v(k(i)), 1),
           e("div", {
             ref_for: !0,
-            ref: (h) => y(h, r),
+            ref: (p) => w(p, o),
             class: "character-container"
           }, null, 512)
-        ])) : (a(), l("div", Xe, [
-          e("div", Ye, f(_(n)), 1),
+        ])) : (a(), l("div", ft, [
+          e("div", gt, v(k(i)), 1),
           e("div", {
             ref_for: !0,
-            ref: (h) => y(h, r),
+            ref: (p) => w(p, o),
             class: "card-container"
           }, null, 512)
         ]))
       ], 64))), 128))
     ], 512));
   }
-}, et = /* @__PURE__ */ q(Ze, [["__scopeId", "data-v-1106bf04"]]), tt = { class: "background-setting-wrapper" }, nt = { class: "search-box" }, st = { class: "image-box" }, ot = ["src"], it = { class: "bg-section" }, at = { class: "bg-title" }, lt = { class: "highlight" }, rt = ["onClick"], ct = { class: "img-box" }, ut = ["src", "alt"], dt = { class: "title" }, pt = {
+}, kt = /* @__PURE__ */ G(yt, [["__scopeId", "data-v-1106bf04"]]), $t = { class: "background-setting-wrapper" }, Ct = { class: "search-box" }, wt = { class: "image-box" }, xt = ["src"], bt = { class: "bg-section" }, Tt = { class: "bg-title" }, St = { class: "highlight" }, Pt = ["onClick"], Lt = { class: "img-box" }, It = ["src", "alt"], Ut = { class: "title" }, At = {
   key: 0,
   class: "current-tag"
-}, vt = { class: "bg-section" }, ht = { class: "bg-title" }, mt = { class: "highlight" }, gt = ["onClick"], ft = { class: "img-box" }, _t = ["src", "alt"], yt = { class: "title" }, $t = {
+}, Bt = { class: "bg-section" }, Et = { class: "bg-title" }, Ot = { class: "highlight" }, Mt = ["onClick"], Vt = { class: "img-box" }, jt = ["src", "alt"], Ht = { class: "title" }, Wt = {
   key: 0,
   class: "current-tag"
-}, wt = {
+}, Nt = {
   __name: "backgroundSet",
   emits: ["loaded"],
-  setup(S, { emit: $ }) {
-    const m = $, o = k(null), v = k(""), _ = k(""), b = k(!1), y = k(!1), U = xe({
+  setup(B, { emit: x }) {
+    const r = x, d = P(null), f = P(""), k = P(""), I = P(!1), w = P(!1), b = Be({
       original: {},
       ext: {}
-    }), C = k(""), x = k(`${X.assetURL}image/background/`), L = k(""), w = k("");
-    J(async () => {
+    }), g = P(""), $ = P(`${ne.assetURL}image/background/`), S = P(""), T = P("");
+    ee(async () => {
       try {
-        U.original = X.configMenu.appearence.config.image_background.item || {};
-        const u = me.getBackgroundData();
-        U.ext = u || {};
-        const i = me.getBackgroundData(null, !0);
-        C.value = i?.url || "";
-        const t = X.config.ChangeBgI_mrfz || X.config.image_background;
-        L.value = t, Object.keys(U.ext).includes(t) ? w.value = "ext" : Object.keys(U.original).includes(t) && (w.value = "original"), _.value = D.compilePath("ui:watch.png"), o.value && m("loaded");
-      } catch (u) {
-        console.error("[BackgroundSetting] 初始化失败:", u);
+        b.original = ne.configMenu.appearence.config.image_background.item || {};
+        const h = we.getBackgroundData();
+        b.ext = h || {};
+        const u = we.getBackgroundData(null, !0);
+        g.value = u?.url || "";
+        const s = ne.config.ChangeBgI_mrfz || ne.config.image_background;
+        S.value = s, Object.keys(b.ext).includes(s) ? T.value = "ext" : Object.keys(b.original).includes(s) && (T.value = "original"), k.value = z.compilePath("ui:watch.png"), d.value && r("loaded");
+      } catch (h) {
+        console.error("[BackgroundSetting] 初始化失败:", h);
       }
     });
-    const s = I(() => n(U.ext)), p = I(() => n(U.original));
-    function n(u) {
-      const i = v.value.trim().toLowerCase();
-      if (!i) return u;
-      const t = {};
-      for (const [d, B] of Object.entries(u)) {
-        if (B.toLowerCase().includes(i)) {
-          t[d] = B;
+    const c = L(() => i(b.ext)), _ = L(() => i(b.original));
+    function i(h) {
+      const u = f.value.trim().toLowerCase();
+      if (!u) return h;
+      const s = {};
+      for (const [y, V] of Object.entries(h)) {
+        if (V.toLowerCase().includes(u)) {
+          s[y] = V;
           continue;
         }
         try {
-          typeof ee < "u" && ee.pinyin(B, {
+          typeof ae < "u" && ae.pinyin(V, {
             type: "array",
             toneType: "none"
-          }).join(" ").toLowerCase().includes(i) && (t[d] = B);
-        } catch (c) {
-          return console.warn("拼音转换失败:", c), u;
+          }).join(" ").toLowerCase().includes(u) && (s[y] = V);
+        } catch (t) {
+          return console.warn("拼音转换失败:", t), h;
         }
       }
-      return t;
+      return s;
     }
-    function r(u) {
-      return `${C.value}${u}.jpg`;
+    function o(h) {
+      return `${g.value}${h}.jpg`;
     }
-    function h(u) {
-      return `${x.value}${u}.jpg`;
+    function p(h) {
+      return `${$.value}${h}.jpg`;
     }
-    function T(u, i) {
-      return L.value === u && w.value === i;
+    function C(h, u) {
+      return S.value === h && T.value === u;
     }
-    function P(u, i) {
-      T(u, i) || (L.value = u, w.value = i, i === "ext" ? (se.saveConfig("ChangeBgI_mrfz", u), K.setBgI()) : (se.saveConfig("ChangeBgI_mrfz", void 0), K.setBgI(), X.configMenu.appearence.config.image_background.onclick(u)));
+    function U(h, u) {
+      C(h, u) || (S.value = h, T.value = u, u === "ext" ? (re.saveConfig("ChangeBgI_mrfz", h), te.setBgI()) : (re.saveConfig("ChangeBgI_mrfz", void 0), te.setBgI(), ne.configMenu.appearence.config.image_background.onclick(h)));
     }
-    function A() {
-      b.value = !b.value;
+    function E() {
+      I.value = !I.value;
     }
-    function H() {
-      y.value = !y.value;
+    function O() {
+      w.value = !w.value;
     }
-    return ue(() => {
-    }), (u, i) => (a(), l("div", tt, [
-      e("div", nt, [
-        e("div", st, [
-          _.value ? (a(), l("img", {
+    return ge(() => {
+    }), (h, u) => (a(), l("div", $t, [
+      e("div", Ct, [
+        e("div", wt, [
+          k.value ? (a(), l("img", {
             key: 0,
-            src: _.value,
+            src: k.value,
             alt: "搜索图标"
-          }, null, 8, ot)) : O("", !0)
+          }, null, 8, xt)) : j("", !0)
         ]),
         oe(e("input", {
-          "onUpdate:modelValue": i[0] || (i[0] = (t) => v.value = t),
+          "onUpdate:modelValue": u[0] || (u[0] = (s) => f.value = s),
           type: "text",
           class: "search-input",
           placeholder: "支持中文和拼音搜索~"
         }, null, 512), [
-          [re, v.value]
+          [de, f.value]
         ])
       ]),
       e("div", {
         ref_key: "scrollContainer",
-        ref: o,
+        ref: d,
         class: "scroll-container"
       }, [
-        e("div", it, [
-          e("div", at, [
-            i[3] || (i[3] = j(" 驶舰之向扩展背景 ", -1)),
+        e("div", bt, [
+          e("div", Tt, [
+            u[3] || (u[3] = N(" 驶舰之向扩展背景 ", -1)),
             e("span", {
               class: "hidden-button",
-              onClick: A
+              onClick: E
             }, [
-              i[1] || (i[1] = j(" [", -1)),
-              e("span", lt, f(b.value ? "展示" : "隐藏"), 1),
-              i[2] || (i[2] = j("] ", -1))
+              u[1] || (u[1] = N(" [", -1)),
+              e("span", St, v(I.value ? "展示" : "隐藏"), 1),
+              u[2] || (u[2] = N("] ", -1))
             ])
           ]),
           e("div", {
-            class: W(["bg-container", { "hidden-sjzx": b.value }])
+            class: M(["bg-container", { "hidden-sjzx": I.value }])
           }, [
-            (a(!0), l(V, null, N(s.value, (t, d) => (a(), l("div", {
-              key: `ext-${d}`,
-              class: W(["bg-box", { "current-bg": T(d, "ext") }]),
-              onClick: (B) => P(d, "ext")
+            (a(!0), l(H, null, F(c.value, (s, y) => (a(), l("div", {
+              key: `ext-${y}`,
+              class: M(["bg-box", { "current-bg": C(y, "ext") }]),
+              onClick: (V) => U(y, "ext")
             }, [
-              e("div", ct, [
+              e("div", Lt, [
                 e("img", {
-                  src: r(d),
-                  alt: t
-                }, null, 8, ut)
+                  src: o(y),
+                  alt: s
+                }, null, 8, It)
               ]),
-              e("div", dt, [
-                j(f(t) + " ", 1),
-                T(d, "ext") ? (a(), l("span", pt, "(当前背景)")) : O("", !0)
+              e("div", Ut, [
+                N(v(s) + " ", 1),
+                C(y, "ext") ? (a(), l("span", At, "(当前背景)")) : j("", !0)
               ])
-            ], 10, rt))), 128))
+            ], 10, Pt))), 128))
           ], 2)
         ]),
-        e("div", vt, [
-          e("div", ht, [
-            i[6] || (i[6] = j(" 无名杀自带背景 ", -1)),
+        e("div", Bt, [
+          e("div", Et, [
+            u[6] || (u[6] = N(" 无名杀自带背景 ", -1)),
             e("span", {
               class: "hidden-button",
-              onClick: H
+              onClick: O
             }, [
-              i[4] || (i[4] = j(" [", -1)),
-              e("span", mt, f(y.value ? "展示" : "隐藏"), 1),
-              i[5] || (i[5] = j("] ", -1))
+              u[4] || (u[4] = N(" [", -1)),
+              e("span", Ot, v(w.value ? "展示" : "隐藏"), 1),
+              u[5] || (u[5] = N("] ", -1))
             ])
           ]),
           e("div", {
-            class: W(["bg-container", { "hidden-sjzx": y.value }])
+            class: M(["bg-container", { "hidden-sjzx": w.value }])
           }, [
-            (a(!0), l(V, null, N(p.value, (t, d) => (a(), l("div", {
-              key: `original-${d}`,
-              class: W(["bg-box", { "current-bg": T(d, "original") }]),
-              onClick: (B) => P(d, "original")
+            (a(!0), l(H, null, F(_.value, (s, y) => (a(), l("div", {
+              key: `original-${y}`,
+              class: M(["bg-box", { "current-bg": C(y, "original") }]),
+              onClick: (V) => U(y, "original")
             }, [
-              e("div", ft, [
+              e("div", Vt, [
                 e("img", {
-                  src: h(d),
-                  alt: t
-                }, null, 8, _t)
+                  src: p(y),
+                  alt: s
+                }, null, 8, jt)
               ]),
-              e("div", yt, [
-                j(f(t) + " ", 1),
-                T(d, "original") ? (a(), l("span", $t, "(当前背景)")) : O("", !0)
+              e("div", Ht, [
+                N(v(s) + " ", 1),
+                C(y, "original") ? (a(), l("span", Wt, "(当前背景)")) : j("", !0)
               ])
-            ], 10, gt))), 128))
+            ], 10, Mt))), 128))
           ], 2)
         ])
       ], 512)
     ]));
   }
-}, kt = /* @__PURE__ */ q(wt, [["__scopeId", "data-v-b56c40f0"]]), Ct = { class: "update-log-wrapper" }, xt = { class: "search-box" }, bt = { class: "image-box" }, Tt = ["src"], Lt = {
+}, Ft = /* @__PURE__ */ G(Nt, [["__scopeId", "data-v-b56c40f0"]]), Dt = { class: "update-log-wrapper" }, Rt = { class: "search-box" }, qt = { class: "image-box" }, Gt = ["src"], zt = {
   key: 0,
   class: "welcome-section"
-}, Ut = ["innerHTML"], It = { class: "version-list" }, St = ["onClick"], Pt = { class: "version-info" }, At = { class: "version-number" }, Et = { class: "version-date" }, Ht = { class: "version-toggle" }, Bt = { class: "toggle-icon" }, Mt = { class: "update-count" }, Wt = { class: "version-content" }, Vt = { class: "update-items" }, Ot = ["innerHTML"], Nt = {
+}, Kt = ["innerHTML"], Qt = { class: "version-list" }, Jt = ["onClick"], Xt = { class: "version-info" }, Yt = { class: "version-number" }, Zt = { class: "version-date" }, en = { class: "version-toggle" }, tn = { class: "toggle-icon" }, nn = { class: "update-count" }, sn = { class: "version-content" }, on = { class: "update-items" }, an = ["innerHTML"], ln = {
   key: 0,
   class: "no-results"
-}, jt = {
+}, rn = {
   __name: "updateLog",
   emits: ["loaded"],
-  setup(S, { emit: $ }) {
-    const m = $, o = k(null), v = k(""), _ = k(""), b = k(""), y = k([]), U = I(() => {
-      if (!v.value.trim())
-        return y.value;
-      const p = v.value.trim().toLowerCase();
-      return y.value.filter((n) => n.version.toLowerCase().includes(p) || n.date.toLowerCase().includes(p) ? !0 : n.items.some((r) => r.replace(/<[^>]*>/g, "").toLowerCase().includes(p)));
+  setup(B, { emit: x }) {
+    const r = x, d = P(null), f = P(""), k = P(""), I = P(""), w = P([]), b = L(() => {
+      if (!f.value.trim())
+        return w.value;
+      const _ = f.value.trim().toLowerCase();
+      return w.value.filter((i) => i.version.toLowerCase().includes(_) || i.date.toLowerCase().includes(_) ? !0 : i.items.some((o) => o.replace(/<[^>]*>/g, "").toLowerCase().includes(_)));
     });
-    function C(p) {
-      if (!p) {
+    function g(_) {
+      if (!_) {
         console.warn("[UpdateLog] 更新日志为空");
         return;
       }
       try {
-        const r = p.replace(/<pre[^>]*>/g, "").replace(/<\/pre>/g, "").trim().split(`
-`).map((H) => H.trim()), h = [];
-        let T = 0;
-        for (let H = 0; H < r.length; H++) {
-          if (/^\d{4}\.\d{1,2}\.\d{1,2}\s+v\d+\.\d+/.test(r[H])) {
-            T = H;
+        const o = _.replace(/<pre[^>]*>/g, "").replace(/<\/pre>/g, "").trim().split(`
+`).map((O) => O.trim()), p = [];
+        let C = 0;
+        for (let O = 0; O < o.length; O++) {
+          if (/^\d{4}\.\d{1,2}\.\d{1,2}\s+v\d+\.\d+/.test(o[O])) {
+            C = O;
             break;
           }
-          r[H] && h.push(r[H]);
+          o[O] && p.push(o[O]);
         }
-        h.length > 0 && (b.value = h.join("<br>"));
-        const P = [];
-        let A = null;
-        for (let H = T; H < r.length; H++) {
-          const u = r[H].trim(), i = u.match(/^(\d{4}\.\d{1,2}\.\d{1,2})\s+(v\d+\.\d+(?:\.\d+)?)/);
-          if (i) {
-            A && P.push(A), A = {
-              id: `v${P.length + 1}`,
-              date: i[1],
-              version: i[2],
+        p.length > 0 && (I.value = p.join("<br>"));
+        const U = [];
+        let E = null;
+        for (let O = C; O < o.length; O++) {
+          const h = o[O].trim(), u = h.match(/^(\d{4}\.\d{1,2}\.\d{1,2})\s+(v\d+\.\d+(?:\.\d+)?)/);
+          if (u) {
+            E && U.push(E), E = {
+              id: `v${U.length + 1}`,
+              date: u[1],
+              version: u[2],
               items: [],
-              collapsed: P.length > 2
+              collapsed: U.length > 2
               // 默认折叠较旧的版本
             };
             continue;
           }
-          if (A && u) {
-            let t = u.replace(/^"/, "").replace(/",?$/, "").trim();
-            t && A.items.push(t);
+          if (E && h) {
+            let s = h.replace(/^"/, "").replace(/",?$/, "").trim();
+            s && E.items.push(s);
           }
         }
-        A && P.push(A), y.value = P, console.log("[UpdateLog] 已解析", P.length, "个版本");
-      } catch (n) {
-        console.error("[UpdateLog] 解析更新日志失败:", n);
+        E && U.push(E), w.value = U, console.log("[UpdateLog] 已解析", U.length, "个版本");
+      } catch (i) {
+        console.error("[UpdateLog] 解析更新日志失败:", i);
       }
     }
-    const x = [
+    const $ = [
       { pattern: /新增(干员|皮肤|动态皮肤|背景|成就|模组|功能|模式)/g, className: "keyword-add" },
       { pattern: /调整(技能|武将)/g, className: "keyword-modify" },
       { pattern: /修复.*?的bug/g, className: "keyword-fix" },
       { pattern: /优化.*?/g, className: "keyword-optimize" },
       { pattern: /删除.*?/g, className: "keyword-remove" }
     ];
-    function L(p, n, r) {
-      return p.split(/(<[^>]+>)/).map((h) => h.startsWith("<") ? h : h.replace(n, (T) => `<span class="${r}">${T}</span>`)).join("");
+    function S(_, i, o) {
+      return _.split(/(<[^>]+>)/).map((p) => p.startsWith("<") ? p : p.replace(i, (C) => `<span class="${o}">${C}</span>`)).join("");
     }
-    function w(p) {
-      let n = p;
-      n = n.replace(/\\`/g, "`"), n = n.replace(/^[-*+]\s+/, ""), n = n.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-      let r = Be(n);
-      for (const { pattern: h, className: T } of x)
-        r = L(r, h, T);
-      return r;
+    function T(_) {
+      let i = _;
+      i = i.replace(/\\`/g, "`"), i = i.replace(/^[-*+]\s+/, ""), i = i.replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+      let o = Fe(i);
+      for (const { pattern: p, className: C } of $)
+        o = S(o, p, C);
+      return o;
     }
-    function s(p) {
-      p.collapsed = !p.collapsed;
+    function c(_) {
+      _.collapsed = !_.collapsed;
     }
-    return J(async () => {
+    return ee(async () => {
       try {
-        ce.updateLog ? C(ce.updateLog) : console.warn("[UpdateLog] 未找到更新日志数据"), _.value = D.compilePath("ui:watch.png"), o.value && m("loaded");
-      } catch (p) {
-        console.error("[UpdateLog] 初始化失败:", p);
+        fe.updateLog ? g(fe.updateLog) : console.warn("[UpdateLog] 未找到更新日志数据"), k.value = z.compilePath("ui:watch.png"), d.value && r("loaded");
+      } catch (_) {
+        console.error("[UpdateLog] 初始化失败:", _);
       }
-    }), ue(() => {
-    }), (p, n) => (a(), l("div", Ct, [
-      e("div", xt, [
-        e("div", bt, [
-          _.value ? (a(), l("img", {
+    }), ge(() => {
+    }), (_, i) => (a(), l("div", Dt, [
+      e("div", Rt, [
+        e("div", qt, [
+          k.value ? (a(), l("img", {
             key: 0,
-            src: _.value,
+            src: k.value,
             alt: "搜索图标"
-          }, null, 8, Tt)) : O("", !0)
+          }, null, 8, Gt)) : j("", !0)
         ]),
         oe(e("input", {
-          "onUpdate:modelValue": n[0] || (n[0] = (r) => v.value = r),
+          "onUpdate:modelValue": i[0] || (i[0] = (o) => f.value = o),
           type: "text",
           class: "search-input",
           placeholder: "搜索版本号、日期或更新内容..."
         }, null, 512), [
-          [re, v.value]
+          [de, f.value]
         ])
       ]),
       e("div", {
         ref_key: "scrollContainer",
-        ref: o,
+        ref: d,
         class: "scroll-container"
       }, [
-        b.value ? (a(), l("div", Lt, [
+        I.value ? (a(), l("div", zt, [
           e("div", {
             class: "welcome-content",
-            innerHTML: b.value
-          }, null, 8, Ut)
-        ])) : O("", !0),
-        e("div", It, [
-          (a(!0), l(V, null, N(U.value, (r) => (a(), l("div", {
-            key: r.id,
-            class: W(["version-card", { collapsed: r.collapsed }])
+            innerHTML: I.value
+          }, null, 8, Kt)
+        ])) : j("", !0),
+        e("div", Qt, [
+          (a(!0), l(H, null, F(b.value, (o) => (a(), l("div", {
+            key: o.id,
+            class: M(["version-card", { collapsed: o.collapsed }])
           }, [
             e("div", {
               class: "version-header",
-              onClick: (h) => s(r)
+              onClick: (p) => c(o)
             }, [
-              e("div", Pt, [
-                e("span", At, f(r.version), 1),
-                e("span", Et, f(r.date), 1)
+              e("div", Xt, [
+                e("span", Yt, v(o.version), 1),
+                e("span", Zt, v(o.date), 1)
               ]),
-              e("div", Ht, [
-                e("span", Bt, f(r.collapsed ? "▶" : "▼"), 1),
-                e("span", Mt, f(r.items.length) + " 项更新", 1)
+              e("div", en, [
+                e("span", tn, v(o.collapsed ? "▶" : "▼"), 1),
+                e("span", nn, v(o.items.length) + " 项更新", 1)
               ])
-            ], 8, St),
-            oe(e("div", Wt, [
-              e("ul", Vt, [
-                (a(!0), l(V, null, N(r.items, (h, T) => (a(), l("li", {
-                  key: T,
+            ], 8, Jt),
+            oe(e("div", sn, [
+              e("ul", on, [
+                (a(!0), l(H, null, F(o.items, (p, C) => (a(), l("li", {
+                  key: C,
                   class: "update-item",
-                  innerHTML: w(h)
-                }, null, 8, Ot))), 128))
+                  innerHTML: T(p)
+                }, null, 8, an))), 128))
               ])
             ], 512), [
-              [be, !r.collapsed]
+              [Ee, !o.collapsed]
             ])
           ], 2))), 128)),
-          U.value.length === 0 ? (a(), l("div", Nt, [...n[1] || (n[1] = [
+          b.value.length === 0 ? (a(), l("div", ln, [...i[1] || (i[1] = [
             e("div", { class: "no-results-icon" }, "🔍", -1),
             e("div", { class: "no-results-text" }, "没有找到匹配的更新记录", -1)
-          ])])) : O("", !0)
+          ])])) : j("", !0)
         ])
       ], 512)
     ]));
   }
-}, Dt = /* @__PURE__ */ q(jt, [["__scopeId", "data-v-236dc088"]]);
-function le(S) {
-  return String(Q.translation(S) || S).replace(/<[^>]+>/g, "");
+}, cn = /* @__PURE__ */ G(rn, [["__scopeId", "data-v-236dc088"]]);
+function ie(B) {
+  return String(Z.translation(B) || B).replace(/<[^>]+>/g, "");
 }
-function Ft(S) {
-  const $ = /* @__PURE__ */ new Map();
-  for (const m of S) {
-    const o = le(m), v = [o, m];
+function dn(B) {
+  const x = /* @__PURE__ */ new Map();
+  for (const r of B) {
+    const d = ie(r), f = [d, r];
     try {
-      if (typeof ee < "u") {
-        const _ = ee.pinyin(o, {
+      if (typeof ae < "u") {
+        const k = ae.pinyin(d, {
           type: "array",
           toneType: "none"
         }).join(" ").toLowerCase();
-        v.push(_, _.replace(/\s/g, ""));
+        f.push(k, k.replace(/\s/g, ""));
       }
-    } catch (_) {
-      console.warn("[charSearch] 拼音转换失败:", _);
+    } catch (k) {
+      console.warn("[charSearch] 拼音转换失败:", k);
     }
-    for (const _ of Q.character(m)?.skills || [])
-      v.push(_), v.push(String(Q.translation(_) || "").replace(/<[^>]+>/g, ""));
-    $.set(m, v.join(" ").toLowerCase());
+    for (const k of Z.character(r)?.skills || [])
+      f.push(k), f.push(String(Z.translation(k) || "").replace(/<[^>]+>/g, ""));
+    x.set(r, f.join(" ").toLowerCase());
   }
-  return $;
+  return x;
 }
-function qt(S, $, m) {
-  const o = $.trim().toLowerCase();
-  if (!o) return S;
-  const v = o.replace(/\s/g, ""), _ = [];
-  for (const b of S) {
-    const y = m.get(b) || "";
-    (y.includes(o) || y.replace(/\s/g, "").includes(v)) && _.push(b);
+function un(B, x, r) {
+  const d = x.trim().toLowerCase();
+  if (!d) return B;
+  const f = d.replace(/\s/g, ""), k = [];
+  for (const I of B) {
+    const w = r.get(I) || "";
+    (w.includes(d) || w.replace(/\s/g, "").includes(f)) && k.push(I);
   }
-  return _;
+  return k;
 }
-const Rt = { class: "char-picker" }, Gt = { class: "search-box" }, zt = { class: "image-box" }, Qt = ["src"], Kt = ["placeholder"], Jt = { class: "char-grid" }, Xt = ["onClick"], Yt = {
+const vn = { class: "char-picker" }, pn = { class: "search-box" }, hn = { class: "image-box" }, mn = ["src"], _n = ["placeholder"], fn = { class: "char-grid" }, gn = ["onClick"], yn = {
   key: 0,
   class: "empty-tip"
-}, Zt = {
+}, kn = {
   __name: "charPicker",
   props: {
     /** 候选干员 id 列表 */
@@ -497,561 +498,902 @@ const Rt = { class: "char-picker" }, Gt = { class: "search-box" }, zt = { class:
     emptyText: { type: String, default: "没有匹配的干员" }
   },
   emits: ["update:modelValue", "filtered"],
-  setup(S, { emit: $ }) {
-    const m = S, o = $, v = k(""), _ = D.compilePath("ui:watch.png"), b = (x) => le(x), y = I(() => Ft(m.names)), U = I(() => qt(m.names, v.value, y.value));
-    Y(
-      U,
-      (x) => o("filtered", x),
+  setup(B, { emit: x }) {
+    const r = B, d = x, f = P(""), k = z.compilePath("ui:watch.png"), I = ($) => ie($), w = L(() => dn(r.names)), b = L(() => un(r.names, f.value, w.value));
+    J(
+      b,
+      ($) => d("filtered", $),
       { immediate: !0 }
     );
-    function C(x) {
-      o("update:modelValue", x);
+    function g($) {
+      d("update:modelValue", $);
     }
-    return (x, L) => (a(), l("div", Rt, [
-      e("div", Gt, [
-        e("div", zt, [
-          R(_) ? (a(), l("img", {
+    return ($, S) => (a(), l("div", vn, [
+      e("div", pn, [
+        e("div", hn, [
+          D(k) ? (a(), l("img", {
             key: 0,
-            src: R(_),
+            src: D(k),
             alt: "搜索图标"
-          }, null, 8, Qt)) : O("", !0)
+          }, null, 8, mn)) : j("", !0)
         ]),
         oe(e("input", {
-          "onUpdate:modelValue": L[0] || (L[0] = (w) => v.value = w),
+          "onUpdate:modelValue": S[0] || (S[0] = (T) => f.value = T),
           type: "text",
           class: "search-input",
-          placeholder: S.placeholder
-        }, null, 8, Kt), [
-          [re, v.value]
+          placeholder: B.placeholder
+        }, null, 8, _n), [
+          [de, f.value]
         ])
       ]),
-      e("div", Jt, [
-        (a(!0), l(V, null, N(U.value, (w) => (a(), l(V, { key: w }, [
-          x.$slots.item ? Te(x.$slots, "item", {
+      e("div", fn, [
+        (a(!0), l(H, null, F(b.value, (T) => (a(), l(H, { key: T }, [
+          $.$slots.item ? Oe($.$slots, "item", {
             key: 0,
-            char: w,
-            active: w === S.modelValue,
-            pick: C
+            char: T,
+            active: T === B.modelValue,
+            pick: g
           }, void 0, !0) : (a(), l("div", {
             key: 1,
-            class: W(["char-item", { "char-item-active": w === S.modelValue }]),
-            onClick: (s) => C(w)
-          }, f(b(w)), 11, Xt))
+            class: M(["char-item", { "char-item-active": T === B.modelValue }]),
+            onClick: (c) => g(T)
+          }, v(I(T)), 11, gn))
         ], 64))), 128)),
-        U.value.length ? O("", !0) : (a(), l("div", Yt, f(S.emptyText), 1))
+        b.value.length ? j("", !0) : (a(), l("div", yn, v(B.emptyText), 1))
       ])
     ]));
   }
-}, pe = /* @__PURE__ */ q(Zt, [["__scopeId", "data-v-eb466f81"]]), en = { class: "audio-setting" }, tn = { class: "picker-col" }, nn = { class: "detail-col" }, sn = {
+}, he = /* @__PURE__ */ G(kn, [["__scopeId", "data-v-eb466f81"]]), $n = { class: "audio-setting" }, Cn = { class: "picker-col" }, wn = { class: "detail-col" }, xn = {
   key: 0,
   class: "hint"
-}, on = { class: "char-card" }, an = { class: "char-meta" }, ln = { class: "detail-title" }, rn = { class: "current-line" }, cn = { class: "current-value" }, un = {
+}, bn = { class: "char-card" }, Tn = { class: "char-meta" }, Sn = { class: "detail-title" }, Pn = { class: "current-line" }, Ln = { class: "current-value" }, In = {
   key: 0,
   class: "lang-list"
-}, dn = ["onClick"], pn = { class: "selectText" }, vn = {
+}, Un = ["onClick"], An = { class: "selectText" }, Bn = {
   key: 1,
   class: "hint"
-}, hn = {
+}, En = {
   key: 2,
   class: "play-list"
-}, mn = { class: "play-name" }, gn = ["onClick"], fn = {
+}, On = { class: "play-name" }, Mn = ["onClick"], Vn = {
   key: 3,
   class: "hint"
-}, _n = { class: "play-row" }, yn = { class: "play-name" }, $n = {
+}, jn = { class: "play-row" }, Hn = { class: "play-name" }, Wn = {
   __name: "audioSetting",
   emits: ["loaded"],
-  setup(S, { emit: $ }) {
-    const m = $, o = k(""), v = k(0), _ = I(() => window.whichWaySave?.allCharacters || []), b = I(() => {
-      const n = Q.translation(o.value) || o.value;
-      return String(n).replace(/<[^>]+>/g, "");
-    }), y = I(() => {
-      if (v.value, !o.value) return {};
-      const n = G.getCurrentSkinPath(o.value) || "";
-      return { backgroundImage: n.startsWith("url") ? n : `url("${n}")` };
-    }), U = I(() => o.value ? ae.getCharacterAvailableLang(o.value) || [] : []), C = I(() => (v.value, o.value ? ae.getCharacterLang(o.value) : "")), x = I(() => (v.value, o.value ? (Q.character(o.value)?.skills || []).map((n) => ({ id: n, label: Q.translation(n) })) : [])), L = (n) => ne.getVoiceLangTranslation(n) || n;
-    async function w(n) {
-      if (n !== C.value) {
-        if (!window.whichWaySave?.hasChar(o.value)) {
-          z.showToast("[驶舰之向] 请勿修改非驶舰之向的武将配音！");
+  setup(B, { emit: x }) {
+    const r = x, d = P(""), f = P(0), k = L(() => window.whichWaySave?.allCharacters || []), I = L(() => {
+      const i = Z.translation(d.value) || d.value;
+      return String(i).replace(/<[^>]+>/g, "");
+    }), w = L(() => {
+      if (f.value, !d.value) return {};
+      const i = Y.getCurrentSkinPath(d.value) || "";
+      return { backgroundImage: i.startsWith("url") ? i : `url("${i}")` };
+    }), b = L(() => d.value ? ue.getCharacterAvailableLang(d.value) || [] : []), g = L(() => (f.value, d.value ? ue.getCharacterLang(d.value) : "")), $ = L(() => (f.value, d.value ? (Z.character(d.value)?.skills || []).map((i) => ({ id: i, label: Z.translation(i) })) : [])), S = (i) => le.getVoiceLangTranslation(i) || i;
+    async function T(i) {
+      if (i !== g.value) {
+        if (!window.whichWaySave?.hasChar(d.value)) {
+          K.showToast("[驶舰之向] 请勿修改非驶舰之向的武将配音！");
           return;
         }
-        await ae.setCustomAudio(o.value, n), v.value++;
+        await ue.setCustomAudio(d.value, i), f.value++;
       }
     }
-    function s(n) {
-      ae.playSkillAudio(n, o.value);
+    function c(i) {
+      ue.playSkillAudio(i, d.value);
     }
-    function p() {
-      se.tryDieAudio(o.value);
+    function _() {
+      re.tryDieAudio(d.value);
     }
-    return J(() => m("loaded")), (n, r) => (a(), l("div", en, [
-      e("div", tn, [
-        de(pe, {
-          modelValue: o.value,
-          "onUpdate:modelValue": r[0] || (r[0] = (h) => o.value = h),
-          names: _.value
+    return ee(() => r("loaded")), (i, o) => (a(), l("div", $n, [
+      e("div", Cn, [
+        pe(he, {
+          modelValue: d.value,
+          "onUpdate:modelValue": o[0] || (o[0] = (p) => d.value = p),
+          names: k.value
         }, null, 8, ["modelValue", "names"])
       ]),
-      e("div", nn, [
-        o.value ? (a(), l(V, { key: 1 }, [
-          e("div", on, [
+      e("div", wn, [
+        d.value ? (a(), l(H, { key: 1 }, [
+          e("div", bn, [
             e("div", {
               class: "char-avatar",
-              style: Le(y.value)
+              style: Le(w.value)
             }, null, 4),
-            e("div", an, [
-              e("div", ln, f(b.value), 1),
-              e("div", rn, [
-                r[1] || (r[1] = j("当前配音：", -1)),
-                e("span", cn, f(L(C.value)), 1)
+            e("div", Tn, [
+              e("div", Sn, v(I.value), 1),
+              e("div", Pn, [
+                o[1] || (o[1] = N("当前配音：", -1)),
+                e("span", Ln, v(S(g.value)), 1)
               ])
             ])
           ]),
-          r[2] || (r[2] = e("div", { class: "section-title" }, "配音语言", -1)),
-          U.value.length ? (a(), l("div", un, [
-            (a(!0), l(V, null, N(U.value, (h) => (a(), l("div", {
-              key: h,
+          o[2] || (o[2] = e("div", { class: "section-title" }, "配音语言", -1)),
+          b.value.length ? (a(), l("div", In, [
+            (a(!0), l(H, null, F(b.value, (p) => (a(), l("div", {
+              key: p,
               class: "selectWrapper",
-              onClick: (T) => w(h)
+              onClick: (C) => T(p)
             }, [
               e("div", {
-                class: W(h === C.value ? "choice" : "nochoice")
+                class: M(p === g.value ? "choice" : "nochoice")
               }, null, 2),
               e("div", {
-                class: W(h === C.value ? "choice-content" : "nochoice-content")
+                class: M(p === g.value ? "choice-content" : "nochoice-content")
               }, [
-                e("div", pn, f(L(h)), 1)
+                e("div", An, v(S(p)), 1)
               ], 2)
-            ], 8, dn))), 128))
-          ])) : (a(), l("div", vn, "该干员暂无可切换的配音语言")),
-          r[3] || (r[3] = e("div", { class: "section-title" }, "技能配音", -1)),
-          x.value.length ? (a(), l("div", hn, [
-            (a(!0), l(V, null, N(x.value, (h) => (a(), l("div", {
-              key: h.id,
+            ], 8, Un))), 128))
+          ])) : (a(), l("div", Bn, "该干员暂无可切换的配音语言")),
+          o[3] || (o[3] = e("div", { class: "section-title" }, "技能配音", -1)),
+          $.value.length ? (a(), l("div", En, [
+            (a(!0), l(H, null, F($.value, (p) => (a(), l("div", {
+              key: p.id,
               class: "play-row"
             }, [
-              e("div", mn, f(h.label), 1),
+              e("div", On, v(p.label), 1),
               e("div", {
                 class: "play-btn",
-                onClick: (T) => s(h.id)
-              }, null, 8, gn)
+                onClick: (C) => c(p.id)
+              }, null, 8, Mn)
             ]))), 128))
-          ])) : (a(), l("div", fn, "该干员暂无技能")),
-          r[4] || (r[4] = e("div", { class: "section-title" }, "死亡配音", -1)),
-          e("div", _n, [
-            e("div", yn, f(b.value) + " 阵亡语音", 1),
+          ])) : (a(), l("div", Vn, "该干员暂无技能")),
+          o[4] || (o[4] = e("div", { class: "section-title" }, "死亡配音", -1)),
+          e("div", jn, [
+            e("div", Hn, v(I.value) + " 阵亡语音", 1),
             e("div", {
               class: "play-btn",
-              onClick: p
+              onClick: _
             })
           ])
-        ], 64)) : (a(), l("div", sn, "请先在左侧选择一名驶舰之向干员"))
+        ], 64)) : (a(), l("div", xn, "请先在左侧选择一名驶舰之向干员"))
       ])
     ]));
   }
-}, wn = /* @__PURE__ */ q($n, [["__scopeId", "data-v-3cb8014e"]]), kn = { class: "module-setting" }, Cn = { class: "picker-col" }, xn = { class: "detail-col" }, bn = {
+}, Nn = /* @__PURE__ */ G(Wn, [["__scopeId", "data-v-3cb8014e"]]), Fn = { class: "module-setting" }, Dn = { class: "picker-col" }, Rn = { class: "detail-col" }, qn = {
   key: 0,
   class: "hint"
-}, Tn = { class: "detail-title" }, Ln = {
+}, Gn = { class: "detail-title" }, zn = {
   __name: "moduleSetting",
   emits: ["loaded"],
-  setup(S, { emit: $ }) {
-    const m = $, o = k(""), v = I(() => Object.keys(Fe.modules || {})), _ = I(() => {
-      const b = Q.translation(o.value) || o.value;
-      return String(b).replace(/<[^>]+>/g, "");
+  setup(B, { emit: x }) {
+    const r = x, d = P(""), f = L(() => Object.keys(st.modules || {})), k = L(() => {
+      const I = Z.translation(d.value) || d.value;
+      return String(I).replace(/<[^>]+>/g, "");
     });
-    return J(() => m("loaded")), (b, y) => (a(), l("div", kn, [
-      e("div", Cn, [
-        de(pe, {
-          modelValue: o.value,
-          "onUpdate:modelValue": y[0] || (y[0] = (U) => o.value = U),
-          names: v.value,
+    return ee(() => r("loaded")), (I, w) => (a(), l("div", Fn, [
+      e("div", Dn, [
+        pe(he, {
+          modelValue: d.value,
+          "onUpdate:modelValue": w[0] || (w[0] = (b) => d.value = b),
+          names: f.value,
           "empty-text": "没有配置模组的干员"
         }, null, 8, ["modelValue", "names"])
       ]),
-      e("div", xn, [
-        o.value ? (a(), l(V, { key: 1 }, [
-          e("div", Tn, f(_.value) + " · 模组", 1),
-          (a(), we(We, {
-            key: o.value,
-            name: o.value
+      e("div", Rn, [
+        d.value ? (a(), l(H, { key: 1 }, [
+          e("div", Gn, v(k.value) + " · 模组", 1),
+          (a(), ce(Re, {
+            key: d.value,
+            name: d.value
           }, null, 8, ["name"]))
-        ], 64)) : (a(), l("div", bn, "请先在左侧选择一名干员"))
+        ], 64)) : (a(), l("div", qn, "请先在左侧选择一名干员"))
       ])
     ]));
   }
-}, Un = /* @__PURE__ */ q(Ln, [["__scopeId", "data-v-03a92dac"]]), In = { class: "solicit-forth" }, Sn = { class: "left-pane" }, Pn = { class: "search-box" }, An = { class: "image-box" }, En = ["src"], Hn = { class: "card-grid" }, Bn = { class: "image-box-card" }, Mn = ["src", "alt"], Wn = {
+}, Kn = /* @__PURE__ */ G(zn, [["__scopeId", "data-v-03a92dac"]]), Qn = { class: "solicit-forth" }, Jn = { class: "left-pane" }, Xn = { class: "search-box" }, Yn = { class: "image-box" }, Zn = ["src"], es = { class: "card-grid" }, ts = { class: "image-box-card" }, ns = ["src", "alt"], ss = {
   key: 1,
   class: "operator-image no-image"
-}, Vn = { class: "operator-name" }, On = { class: "operator-id" }, Nn = {
+}, os = { class: "operator-name" }, as = { class: "operator-id" }, is = {
   key: 0,
   class: "empty-tip"
-}, jn = { class: "right-pane" }, Dn = { class: "submut-total submut-total-extra" }, Fn = { class: "submit-channel" }, qn = ["src"], Rn = { class: "group-btns" }, Gn = { class: "submit-rules" }, zn = { class: "rules-list" }, Qn = {
+}, ls = { class: "right-pane" }, rs = { class: "submut-total submut-total-extra" }, cs = { class: "submit-channel" }, ds = ["src"], us = { class: "group-btns" }, vs = { class: "submit-rules" }, ps = { class: "rules-list" }, hs = {
   key: 1,
   class: "char-plain"
-}, _e = "104537053", ye = "ol_feiyi", Kn = "https://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=f5IbwM5In_2WKgo4e6-eGdRKpyszhmZV&authKey=cQ6aXKkQ4skbgLGtO6LP5IV66qaaU0sNn1BaDqK1dr02R2inCUGlHLpabzqc2JOS&noverify=0&group_code=104537053", Jn = {
+}, Te = "104537053", Se = "ol_feiyi", ms = "https://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=f5IbwM5In_2WKgo4e6-eGdRKpyszhmZV&authKey=cQ6aXKkQ4skbgLGtO6LP5IV66qaaU0sNn1BaDqK1dr02R2inCUGlHLpabzqc2JOS&noverify=0&group_code=104537053", _s = {
   __name: "solicitForth",
   emits: ["loaded"],
-  setup(S, { emit: $ }) {
-    const m = $, o = k(""), v = D.compilePath("ui:watch.png"), _ = D.compilePath("dec:qq1.jpg"), b = { backgroundImage: `url("${D.compilePath("ui:solicitForth/poster.png")}")` }, y = k([]);
-    function U(g) {
-      return D.characterPortraitExt[g] ? D.getCharacterPortraitPath(g) : "";
+  setup(B, { emit: x }) {
+    const r = x, d = P(""), f = z.compilePath("ui:watch.png"), k = z.compilePath("dec:qq1.jpg"), I = { backgroundImage: `url("${z.compilePath("ui:solicitForth/poster.png")}")` }, w = P([]);
+    function b(n) {
+      return z.characterPortraitExt[n] ? z.getCharacterPortraitPath(n) : "";
     }
-    function C(g, c) {
-      const E = [g, c];
+    function g(n, t) {
+      const m = [n, t];
       try {
-        if (typeof ee < "u") {
-          const M = ee.pinyin(c, {
+        if (typeof ae < "u") {
+          const A = ae.pinyin(t, {
             type: "array",
             toneType: "none"
           }).join(" ").toLowerCase();
-          E.push(M, M.replace(/\s/g, ""));
+          m.push(A, A.replace(/\s/g, ""));
         }
-      } catch (M) {
-        console.warn("[solicitForth] 拼音转换失败:", M);
+      } catch (A) {
+        console.warn("[solicitForth] 拼音转换失败:", A);
       }
-      return E.join(" ").toLowerCase();
+      return m.join(" ").toLowerCase();
     }
-    J(() => {
-      const g = ne.arknightData?.character_table ?? {}, c = new Set(ne.exsitArk), E = [];
-      for (const M of ne.vaildArkId) {
-        const ie = g[M]?.name ?? M;
-        E.push({
-          id: M,
-          name: ie,
-          image: U(M),
-          implemented: c.has(M),
+    ee(() => {
+      const n = le.arknightData?.character_table ?? {}, t = new Set(le.exsitArk), m = [];
+      for (const A of le.vaildArkId) {
+        const Q = n[A]?.name ?? A;
+        m.push({
+          id: A,
+          name: Q,
+          image: b(A),
+          implemented: t.has(A),
           //游戏内拿不得到的角色不进征稿名单，但搜索时仍要说明原因，否则玩家以为表里没这个人
-          obtainable: ne.isObtainable(M),
-          search: C(M, ie)
+          obtainable: le.isObtainable(A),
+          search: g(A, Q)
         });
       }
-      E.sort((M, ie) => M.name.localeCompare(ie.name, "zh-Hans-CN")), y.value = E, m("loaded");
+      m.sort((A, Q) => A.name.localeCompare(Q.name, "zh-Hans-CN")), w.value = m, r("loaded");
     });
-    const x = I(() => o.value.trim().toLowerCase());
-    function L(g, c) {
-      const E = g.search;
-      return E.includes(c) || E.replace(/\s/g, "").includes(c.replace(/\s/g, ""));
+    const $ = L(() => d.value.trim().toLowerCase());
+    function S(n, t) {
+      const m = n.search;
+      return m.includes(t) || m.replace(/\s/g, "").includes(t.replace(/\s/g, ""));
     }
-    const w = I(() => y.value.filter((g) => !g.implemented && g.obtainable)), s = I(() => {
-      const g = x.value;
-      return g ? w.value.filter((c) => L(c, g)) : w.value;
-    }), p = I(() => {
-      const g = x.value;
-      return g ? y.value.filter((c) => c.implemented && c.obtainable && L(c, g)) : [];
-    }), n = I(() => {
-      const g = x.value;
-      return g ? y.value.filter((c) => !c.implemented && !c.obtainable && L(c, g)) : [];
-    }), r = I(() => {
-      if (!x.value) {
-        const g = y.value.filter((c) => c.obtainable).length;
-        return `未实装 ${w.value.length} / 共 ${g} 名可获取干员`;
+    const T = L(() => w.value.filter((n) => !n.implemented && n.obtainable)), c = L(() => {
+      const n = $.value;
+      return n ? T.value.filter((t) => S(t, n)) : T.value;
+    }), _ = L(() => {
+      const n = $.value;
+      return n ? w.value.filter((t) => t.implemented && t.obtainable && S(t, n)) : [];
+    }), i = L(() => {
+      const n = $.value;
+      return n ? w.value.filter((t) => !t.implemented && !t.obtainable && S(t, n)) : [];
+    }), o = L(() => {
+      if (!$.value) {
+        const n = w.value.filter((t) => t.obtainable).length;
+        return `未实装 ${T.value.length} / 共 ${n} 名可获取干员`;
       }
-      return `命中 ${s.value.length} 名`;
-    }), h = I(() => x.value !== "" && (s.value.length > 0 || p.value.length > 0)), T = I(() => {
-      if (!x.value) return "";
-      if (p.value.length > 0) {
-        const c = p.value.slice(0, 5).map((M) => M.name), E = p.value.length > c.length ? ` 等${p.value.length}名` : "";
-        return `「${c.join("、")}${E}」明日方舟里有，驶舰之向也已实装`;
+      return `命中 ${c.value.length} 名`;
+    }), p = L(() => $.value !== "" && (c.value.length > 0 || _.value.length > 0)), C = L(() => {
+      if (!$.value) return "";
+      if (_.value.length > 0) {
+        const t = _.value.slice(0, 5).map((A) => A.name), m = _.value.length > t.length ? ` 等${_.value.length}名` : "";
+        return `「${t.join("、")}${m}」明日方舟里有，驶舰之向也已实装`;
       }
-      if (s.value.length > 0) return "";
-      if (n.value.length > 0) {
-        const c = n.value.slice(0, 5).map((M) => M.name), E = n.value.length > c.length ? ` 等${n.value.length}名` : "";
-        return `「${c.join("、")}${E}」明日方舟里有，但游戏内无法获取（预备干员／活动 NPC 一类），不列入征稿名单`;
+      if (c.value.length > 0) return "";
+      if (i.value.length > 0) {
+        const t = i.value.slice(0, 5).map((A) => A.name), m = i.value.length > t.length ? ` 等${i.value.length}名` : "";
+        return `「${t.join("、")}${m}」明日方舟里有，但游戏内无法获取（预备干员／活动 NPC 一类），不列入征稿名单`;
       }
       return "明日方舟的干员表里没有找到这个id／名字／拼音";
-    }), P = I(() => x.value ? "没有匹配的未实装干员（试试干员id、中文名或拼音）" : "所有明日方舟干员都已实装"), A = k("复制群号");
-    let H = null;
-    ke(() => clearTimeout(H));
-    function u() {
-      window.open(Kn);
+    }), U = L(() => $.value ? "没有匹配的未实装干员（试试干员id、中文名或拼音）" : "所有明日方舟干员都已实装"), E = P("复制群号");
+    let O = null;
+    ye(() => clearTimeout(O));
+    function h() {
+      window.open(ms);
     }
-    async function i(g) {
+    async function u(n) {
       try {
         if (navigator.clipboard?.writeText)
-          return await navigator.clipboard.writeText(g), !0;
-      } catch (c) {
-        console.warn("[solicitForth] Clipboard API 不可用，改用 execCommand:", c);
+          return await navigator.clipboard.writeText(n), !0;
+      } catch (t) {
+        console.warn("[solicitForth] Clipboard API 不可用，改用 execCommand:", t);
       }
       try {
-        const c = document.createElement("textarea");
-        c.value = g, c.style.cssText = "position:fixed;left:-9999px;top:-9999px;", document.body.appendChild(c), c.select();
-        const E = document.execCommand("copy");
-        return c.remove(), E;
-      } catch (c) {
-        return console.error("[solicitForth] 复制失败:", c), !1;
+        const t = document.createElement("textarea");
+        t.value = n, t.style.cssText = "position:fixed;left:-9999px;top:-9999px;", document.body.appendChild(t), t.select();
+        const m = document.execCommand("copy");
+        return t.remove(), m;
+      } catch (t) {
+        return console.error("[solicitForth] 复制失败:", t), !1;
       }
     }
-    async function t() {
-      const g = await i(_e);
-      A.value = g ? "已复制" : "复制失败", clearTimeout(H), H = setTimeout(() => A.value = "复制群号", 1500);
+    async function s() {
+      const n = await u(Te);
+      E.value = n ? "已复制" : "复制失败", clearTimeout(O), O = setTimeout(() => E.value = "复制群号", 1500);
     }
-    const d = !!X.character[ye];
-    function B() {
-      Z.click.charactercard(ye, null, !0);
-      const g = Z.window?.lastElementChild;
-      g?.classList.contains("popup-container") && g.querySelector(".menubg.charactercard") && (g.style.zIndex = "20");
+    const y = !!ne.character[Se];
+    function V() {
+      se.click.charactercard(Se, null, !0);
+      const n = se.window?.lastElementChild;
+      n?.classList.contains("popup-container") && n.querySelector(".menubg.charactercard") && (n.style.zIndex = "20");
     }
-    return (g, c) => (a(), l("div", In, [
-      e("div", Sn, [
+    return (n, t) => (a(), l("div", Qn, [
+      e("div", Jn, [
         e("div", { class: "submit-poster" }, [
           e("div", {
             class: "poster",
-            style: b
+            style: I
           })
         ]),
-        e("div", Pn, [
-          e("div", An, [
+        e("div", Xn, [
+          e("div", Yn, [
             e("img", {
-              src: R(v),
+              src: D(f),
               alt: "搜索图标"
-            }, null, 8, En)
+            }, null, 8, Zn)
           ]),
           oe(e("input", {
-            "onUpdate:modelValue": c[0] || (c[0] = (E) => o.value = E),
+            "onUpdate:modelValue": t[0] || (t[0] = (m) => d.value = m),
             type: "text",
             class: "search-input",
             placeholder: "输入干员id、中文名或拼音搜索未实装的干员~"
           }, null, 512), [
-            [re, o.value]
+            [de, d.value]
           ])
         ]),
-        T.value ? (a(), l("div", {
+        C.value ? (a(), l("div", {
           key: 0,
-          class: W(["search-status", { "is-hit": h.value }])
-        }, f(T.value), 3)) : O("", !0),
-        e("div", Hn, [
-          (a(!0), l(V, null, N(s.value, (E) => (a(), l("div", {
-            key: E.id,
+          class: M(["search-status", { "is-hit": p.value }])
+        }, v(C.value), 3)) : j("", !0),
+        e("div", es, [
+          (a(!0), l(H, null, F(c.value, (m) => (a(), l("div", {
+            key: m.id,
             class: "operator-card"
           }, [
-            e("div", Bn, [
-              E.image ? (a(), l("img", {
+            e("div", ts, [
+              m.image ? (a(), l("img", {
                 key: 0,
-                src: E.image,
+                src: m.image,
                 class: "operator-image",
                 loading: "lazy",
                 decoding: "async",
                 fetchpriority: "low",
-                alt: E.name
-              }, null, 8, Mn)) : (a(), l("div", Wn, "暂无立绘"))
+                alt: m.name
+              }, null, 8, ns)) : (a(), l("div", ss, "暂无立绘"))
             ]),
-            e("div", Vn, f(E.name), 1),
-            e("div", On, f(E.id), 1),
-            c[1] || (c[1] = e("div", { class: "operator-tag" }, "未实装", -1))
+            e("div", os, v(m.name), 1),
+            e("div", as, v(m.id), 1),
+            t[1] || (t[1] = e("div", { class: "operator-tag" }, "未实装", -1))
           ]))), 128)),
-          s.value.length ? O("", !0) : (a(), l("div", Nn, f(P.value), 1))
+          c.value.length ? j("", !0) : (a(), l("div", is, v(U.value), 1))
         ])
       ]),
-      e("div", jn, [
-        e("div", Dn, f(r.value), 1),
-        e("div", Fn, [
-          c[2] || (c[2] = e("div", { class: "pane-title" }, "投稿渠道", -1)),
+      e("div", ls, [
+        e("div", rs, v(o.value), 1),
+        e("div", cs, [
+          t[2] || (t[2] = e("div", { class: "pane-title" }, "投稿渠道", -1)),
           e("img", {
             class: "qr-img",
-            src: R(_),
+            src: D(k),
             alt: "驶舰之向投稿群二维码"
-          }, null, 8, qn),
-          e("div", { class: "group-no-line" }, "群号：" + f(_e)),
-          e("div", Rn, [
+          }, null, 8, ds),
+          e("div", { class: "group-no-line" }, "群号：" + v(Te)),
+          e("div", us, [
             e("div", {
               class: "pane-btn",
-              onClick: u
+              onClick: h
             }, "加入群聊"),
             e("div", {
               class: "pane-btn",
-              onClick: t
-            }, f(A.value), 1)
+              onClick: s
+            }, v(E.value), 1)
           ])
         ]),
-        e("div", Gn, [
-          c[8] || (c[8] = e("div", { class: "pane-title" }, "投稿规则", -1)),
-          e("ol", zn, [
+        e("div", vs, [
+          t[8] || (t[8] = e("div", { class: "pane-title" }, "投稿规则", -1)),
+          e("ol", ps, [
             e("li", null, [
-              c[3] || (c[3] = j(" 强度保持在 ", -1)),
-              d ? (a(), l("span", {
+              t[3] || (t[3] = N(" 强度保持在 ", -1)),
+              y ? (a(), l("span", {
                 key: 0,
                 class: "char-link",
-                onClick: B
-              }, "ol费祎")) : (a(), l("span", Qn, "ol费祎")),
-              c[4] || (c[4] = j(" 上下 ", -1))
+                onClick: V
+              }, "ol费祎")) : (a(), l("span", hs, "ol费祎")),
+              t[4] || (t[4] = N(" 上下 ", -1))
             ]),
-            c[5] || (c[5] = e("li", null, "技能组设计须符合剧情", -1)),
-            c[6] || (c[6] = e("li", null, "尽量投稿本扩展中没有的武将，如投稿已有武将，实装将会较慢", -1)),
-            c[7] || (c[7] = e("li", null, "本人可能会对稿件进行修改再实装，如介意请在投稿时说明", -1))
+            t[5] || (t[5] = e("li", null, "技能组设计须符合剧情", -1)),
+            t[6] || (t[6] = e("li", null, "尽量投稿本扩展中没有的武将，如投稿已有武将，实装将会较慢", -1)),
+            t[7] || (t[7] = e("li", null, "本人可能会对稿件进行修改再实装，如介意请在投稿时说明", -1))
           ])
         ])
       ])
     ]));
   }
-}, Xn = /* @__PURE__ */ q(Jn, [["__scopeId", "data-v-d0c5e8df"]]), Yn = { class: "pos-setting" }, Zn = { class: "picker-col" }, es = ["onClick"], ts = { class: "listHead" }, ns = { class: "listName" }, ss = { class: "listId" }, os = { class: "listSkins" }, is = ["onClick"], as = { class: "listSkinName" }, ls = {
+}, fs = /* @__PURE__ */ G(_s, [["__scopeId", "data-v-d0c5e8df"]]), gs = { class: "pos-setting" }, ys = { class: "picker-col" }, ks = ["onClick"], $s = { class: "listHead" }, Cs = { class: "listName" }, ws = { class: "listId" }, xs = { class: "listSkins" }, bs = ["onClick"], Ts = { class: "listSkinName" }, Ss = {
   key: 0,
   class: "listSkinEmpty"
-}, rs = { class: "stage-col" }, cs = { class: "toolRow" }, us = { class: "toolHint" }, ds = { class: "skinRow" }, ps = ["onClick"], vs = { class: "stageSide" }, hs = { class: "sideLine" }, ms = { class: "sideLine" }, gs = { class: "sideLine" }, fs = { class: "sideLine" }, _s = { class: "sideLine" }, ys = { class: "sideLine" }, $s = {
+}, Ps = { class: "stage-col" }, Ls = { class: "toolRow" }, Is = { class: "toolHint" }, Us = { class: "skinRow" }, As = ["onClick"], Bs = { class: "stageSide" }, Es = { class: "sideLine" }, Os = { class: "sideLine" }, Ms = { class: "sideLine" }, Vs = { class: "sideLine" }, js = { class: "sideLine" }, Hs = { class: "sideLine" }, Ws = {
   __name: "portraitPosSetting",
-  setup(S) {
-    const $ = I(() => window.whichWaySave?.allCharacters?.filter(Oe) ?? []), m = k($.value[0] || ""), o = k([]), v = I(() => m.value ? le(m.value) : "（未选择干员）"), _ = k(0);
-    function b(u, i) {
-      const t = G.posData[u];
-      return t != null && Object.prototype.hasOwnProperty.call(t, i);
+  setup(B) {
+    const x = L(() => window.whichWaySave?.allCharacters?.filter(Ze) ?? []), r = P(x.value[0] || ""), d = P([]), f = L(() => r.value ? ie(r.value) : "（未选择干员）"), k = P(0);
+    function I(h, u) {
+      const s = Y.posData[h];
+      return s != null && Object.prototype.hasOwnProperty.call(s, u);
     }
-    function y(u) {
-      if (_.value, !u) return [];
-      const i = G.getCharacterSkin(u) || {}, t = [];
-      i[te] || t.push({ name: te, path: D.getCharacterPortraitPath(u), modified: b(u, te) });
-      for (const d in i) t.push({ name: d, path: i[d], modified: b(u, d) });
-      return t;
+    function w(h) {
+      if (k.value, !h) return [];
+      const u = Y.getCharacterSkin(h) || {}, s = [];
+      u[q] || s.push({ name: q, path: z.getCharacterPortraitPath(h), modified: I(h, q) });
+      for (const y in u) s.push({ name: y, path: u[y], modified: I(h, y) });
+      return s;
     }
-    const U = I(() => y(m.value)), C = k(te);
-    function x(u, i) {
-      C.value = i, m.value !== u && (m.value = u);
+    const b = L(() => w(r.value)), g = P(q);
+    function $(h, u) {
+      g.value = u, r.value !== h && (r.value = h);
     }
-    Y(m, () => {
-      U.value.some((u) => u.name === C.value) || (C.value = te);
-    }), Y(m, async () => {
-      await F(), document.querySelector(".listCardActive")?.scrollIntoView({ block: "nearest" });
+    J(r, () => {
+      b.value.some((h) => h.name === g.value) || (g.value = q);
+    }), J(r, async () => {
+      await X(), document.querySelector(".listCardActive")?.scrollIntoView({ block: "nearest" });
     });
-    const L = k(null);
-    let w;
-    const s = k(!1), p = I(() => (_.value, m.value ? G.getPortraitPos(m.value, C.value) : { x: 0, y: 0, scale: Ne }));
-    async function n() {
-      await F();
-      const u = L.value;
-      if (!u || !m.value) return;
-      const i = U.value.find((t) => t.name === C.value);
-      if (w?.(), w = void 0, !i?.path) {
-        z.showToast(`[驶舰之向] 预览绘制失败：找不到 ${m.value} 的 ${C.value} 图片`, 3e3);
-        return;
-      }
-      if (!je(u, i.path)) {
-        z.showToast(`[驶舰之向] 预览绘制失败：找不到 ${m.value} 的 ${C.value} 图片`, 3e3);
-        return;
-      }
-      s.value && (w = ge(u));
-    }
-    Y([m, C], n), Y(s, async () => {
-      w?.(), w = void 0, s.value && (await F(), L.value && (w = ge(L.value), w || (z.showToast("[驶舰之向] 当前预览不是驶舰之向的干员立绘，无法拖拽", 3e3), s.value = !1)));
-    });
-    function r() {
-      s.value = !s.value;
-    }
-    function h() {
-      const u = o.value.length ? o.value : $.value;
-      if (!u.length) return;
-      const i = u.indexOf(m.value);
-      m.value = u[i + 1 >= u.length ? 0 : i + 1];
-    }
+    const S = P(null);
     let T;
-    function P(u) {
-      s.value || u.button !== 0 || (T = setTimeout(h, 2e3));
+    const c = P(!1), _ = L(() => (k.value, r.value ? Y.getPortraitPos(r.value, g.value) : { x: 0, y: 0, scale: et }));
+    async function i() {
+      await X();
+      const h = S.value;
+      if (!h || !r.value) return;
+      const u = b.value.find((s) => s.name === g.value);
+      if (T?.(), T = void 0, !u?.path) {
+        K.showToast(`[驶舰之向] 预览绘制失败：找不到 ${r.value} 的 ${g.value} 图片`, 3e3);
+        return;
+      }
+      if (!tt(h, u.path)) {
+        K.showToast(`[驶舰之向] 预览绘制失败：找不到 ${r.value} 的 ${g.value} 图片`, 3e3);
+        return;
+      }
+      c.value && (T = xe(h));
     }
-    function A() {
-      clearTimeout(T), T = void 0;
+    J([r, g], i), J(c, async () => {
+      T?.(), T = void 0, c.value && (await X(), S.value && (T = xe(S.value), T || (K.showToast("[驶舰之向] 当前预览不是驶舰之向的干员立绘，无法拖拽", 3e3), c.value = !1)));
+    });
+    function o() {
+      c.value = !c.value;
     }
-    async function H() {
-      G.flushPortraitPos();
-      const u = De();
+    function p() {
+      const h = d.value.length ? d.value : x.value;
+      if (!h.length) return;
+      const u = h.indexOf(r.value);
+      r.value = h[u + 1 >= h.length ? 0 : u + 1];
+    }
+    let C;
+    function U(h) {
+      c.value || h.button !== 0 || (C = setTimeout(p, 2e3));
+    }
+    function E() {
+      clearTimeout(C), C = void 0;
+    }
+    async function O() {
+      Y.flushPortraitPos();
+      const h = nt();
       try {
-        await navigator.clipboard.writeText(u);
+        await navigator.clipboard.writeText(h);
       } catch {
-        const t = document.createElement("textarea");
-        t.value = u, t.style.position = "fixed", t.style.opacity = "0", document.body.appendChild(t), t.select();
-        const d = document.execCommand("copy");
-        if (t.remove(), !d) {
+        const s = document.createElement("textarea");
+        s.value = h, s.style.position = "fixed", s.style.opacity = "0", document.body.appendChild(s), s.select();
+        const y = document.execCommand("copy");
+        if (s.remove(), !y) {
           console.log(`[whichWayPosEditor] 复制失败，内容如下：
-`, u), z.showToast("[驶舰之向] 复制失败，已打印到控制台", 3e3);
+`, h), K.showToast("[驶舰之向] 复制失败，已打印到控制台", 3e3);
           return;
         }
       }
-      z.showToast(`[驶舰之向] 已复制 pos.json（${Object.keys(G.posData).length} 名干员）`, 2500);
+      K.showToast(`[驶舰之向] 已复制 pos.json（${Object.keys(Y.posData).length} 名干员）`, 2500);
     }
-    return ke(() => {
-      clearTimeout(T), w?.(), G.flushPortraitPos();
-    }), n(), (u, i) => (a(), l("div", Yn, [
-      e("div", Zn, [
-        de(pe, {
-          modelValue: m.value,
-          "onUpdate:modelValue": i[0] || (i[0] = (t) => m.value = t),
-          names: $.value,
-          onFiltered: i[1] || (i[1] = (t) => o.value = t)
+    return ye(() => {
+      clearTimeout(C), T?.(), Y.flushPortraitPos();
+    }), i(), (h, u) => (a(), l("div", gs, [
+      e("div", ys, [
+        pe(he, {
+          modelValue: r.value,
+          "onUpdate:modelValue": u[0] || (u[0] = (s) => r.value = s),
+          names: x.value,
+          onFiltered: u[1] || (u[1] = (s) => d.value = s)
         }, {
-          item: Ue(({ char: t, active: d, pick: B }) => [
+          item: Ie(({ char: s, active: y, pick: V }) => [
             e("div", {
-              class: W(["listCard", { listCardActive: d }]),
-              onClick: (g) => B(t)
+              class: M(["listCard", { listCardActive: y }]),
+              onClick: (n) => V(s)
             }, [
-              e("div", ts, [
-                e("div", ns, f(R(le)(t)), 1),
-                e("div", ss, f(t), 1)
+              e("div", $s, [
+                e("div", Cs, v(D(ie)(s)), 1),
+                e("div", ws, v(s), 1)
               ]),
-              e("div", os, [
-                (a(!0), l(V, null, N(y(t), (g) => (a(), l("div", {
-                  key: g.name,
-                  class: W(["listSkin", { listSkinActive: d && g.name === C.value }]),
-                  onClick: ve((c) => x(t, g.name), ["stop"])
+              e("div", xs, [
+                (a(!0), l(H, null, F(w(s), (n) => (a(), l("div", {
+                  key: n.name,
+                  class: M(["listSkin", { listSkinActive: y && n.name === g.value }]),
+                  onClick: ve((t) => $(s, n.name), ["stop"])
                 }, [
-                  e("div", as, f(g.name), 1),
+                  e("div", Ts, v(n.name), 1),
                   e("div", {
-                    class: W(["skinFlag", { skinFlagOn: g.modified }])
-                  }, f(g.modified ? "已调整" : "未调整"), 3)
-                ], 10, is))), 128)),
-                y(t).length ? O("", !0) : (a(), l("div", ls, "无皮肤数据"))
+                    class: M(["skinFlag", { skinFlagOn: n.modified }])
+                  }, v(n.modified ? "已调整" : "未调整"), 3)
+                ], 10, bs))), 128)),
+                w(s).length ? j("", !0) : (a(), l("div", Ss, "无皮肤数据"))
               ])
-            ], 10, es)
+            ], 10, ks)
           ]),
           _: 1
         }, 8, ["modelValue", "names"])
       ]),
-      e("div", rs, [
-        e("div", cs, [
+      e("div", Ps, [
+        e("div", Ls, [
           e("div", {
-            class: W(["toolBtn", { toolBtnActive: s.value }]),
-            onClick: r
-          }, f(s.value ? "关闭拖拽调整" : "开启拖拽调整"), 3),
+            class: M(["toolBtn", { toolBtnActive: c.value }]),
+            onClick: o
+          }, v(c.value ? "关闭拖拽调整" : "开启拖拽调整"), 3),
           e("div", {
             class: "toolBtn",
-            onClick: H
+            onClick: O
           }, "复制 pos.json"),
-          e("div", us, "右键" + f(s.value ? "" : " / 长按两秒") + "切到下一个干员", 1)
+          e("div", Is, "右键" + v(c.value ? "" : " / 长按两秒") + "切到下一个干员", 1)
         ]),
-        e("div", ds, [
-          (a(!0), l(V, null, N(U.value, (t) => (a(), l("div", {
-            key: t.name,
-            class: W(["skinBtn", { skinBtnActive: t.name === C.value }]),
-            onClick: (d) => C.value = t.name
-          }, f(t.name), 11, ps))), 128))
+        e("div", Us, [
+          (a(!0), l(H, null, F(b.value, (s) => (a(), l("div", {
+            key: s.name,
+            class: M(["skinBtn", { skinBtnActive: s.name === g.value }]),
+            onClick: (y) => g.value = s.name
+          }, v(s.name), 11, As))), 128))
         ]),
         e("div", {
-          class: W(["stage", { stageDragging: s.value }]),
-          onContextmenu: ve(h, ["prevent"]),
-          onPointerdown: P,
-          onPointerup: A,
-          onPointerleave: A,
-          onPointercancel: A
+          class: M(["stage", { stageDragging: c.value }]),
+          onContextmenu: ve(p, ["prevent"]),
+          onPointerdown: U,
+          onPointerup: E,
+          onPointerleave: E,
+          onPointercancel: E
         }, [
           e("div", {
             ref_key: "cardEl",
-            ref: L,
+            ref: S,
             class: "previewCard",
-            onPointerup: i[2] || (i[2] = (t) => _.value++),
-            onWheelPassive: i[3] || (i[3] = (t) => _.value++)
+            onPointerup: u[2] || (u[2] = (s) => k.value++),
+            onWheelPassive: u[3] || (u[3] = (s) => k.value++)
           }, null, 544),
-          e("div", vs, [
-            e("div", hs, f(v.value), 1),
-            e("div", ms, f(m.value), 1),
-            e("div", gs, f(C.value), 1),
-            e("div", fs, "x " + f(p.value.x.toFixed(3)), 1),
-            e("div", _s, "y " + f(p.value.y.toFixed(3)), 1),
-            e("div", ys, "scale " + f(p.value.scale.toFixed(2)), 1),
-            i[4] || (i[4] = e("div", { class: "sideTip" }, "位置设定按「干员 + 皮肤」存进 json/pos.json，改动即时落盘（松手后约 300ms）。", -1)),
-            i[5] || (i[5] = e("div", { class: "sideTip" }, "预览与场上同一套画法：内层是完整原图的画布，框只裁出其中一块，拖出框外的部分游戏里同样看不到。", -1)),
-            i[6] || (i[6] = e("div", { class: "sideTip" }, "可拖范围 = 原图比框多出来的那一截（横图在 `x` 上余量最大）。拖到原图边缘就停住，读数跟着停 ≠ 拖拽失灵。", -1))
+          e("div", Bs, [
+            e("div", Es, v(f.value), 1),
+            e("div", Os, v(r.value), 1),
+            e("div", Ms, v(g.value), 1),
+            e("div", Vs, "x " + v(_.value.x.toFixed(3)), 1),
+            e("div", js, "y " + v(_.value.y.toFixed(3)), 1),
+            e("div", Hs, "scale " + v(_.value.scale.toFixed(2)), 1),
+            u[4] || (u[4] = e("div", { class: "sideTip" }, "位置设定按「干员 + 皮肤」存进 json/pos.json，改动即时落盘（松手后约 300ms）。", -1)),
+            u[5] || (u[5] = e("div", { class: "sideTip" }, "预览与场上同一套画法：内层是完整原图的画布，框只裁出其中一块，拖出框外的部分游戏里同样看不到。", -1)),
+            u[6] || (u[6] = e("div", { class: "sideTip" }, "可拖范围 = 原图比框多出来的那一截（横图在 `x` 上余量最大）。拖到原图边缘就停住，读数跟着停 ≠ 拖拽失灵。", -1))
           ])
         ], 34)
       ])
     ]));
   }
-}, ws = /* @__PURE__ */ q($s, [["__scopeId", "data-v-943bea5f"]]), $e = "configUIhelperSeen", ks = [
+}, Ns = /* @__PURE__ */ G(Ws, [["__scopeId", "data-v-853583fb"]]), Fs = { class: "char-card-pos-setting" }, Ds = { class: "picker-col" }, Rs = ["onClick"], qs = { class: "listHead" }, Gs = { class: "listName" }, zs = { class: "listId" }, Ks = { class: "listSkins" }, Qs = ["onClick"], Js = { class: "listSkinName" }, Xs = { class: "skinFlags" }, Ys = {
+  key: 0,
+  class: "listSkinEmpty"
+}, Zs = { class: "stage-col" }, eo = { class: "toolRow" }, to = { class: "toolHint" }, no = { class: "skinRow" }, so = ["onClick"], oo = {
+  key: 0,
+  class: "skinBtnDyn"
+}, ao = {
+  key: 0,
+  class: "modeRow"
+}, io = { class: "modeLabel" }, lo = {
+  key: 0,
+  class: "modeBtns"
+}, ro = {
+  key: 1,
+  class: "modeOnly"
+}, co = { class: "previewCardHost" }, uo = {
+  key: 1,
+  class: "previewEmpty"
+}, vo = { class: "stageSide" }, po = { class: "sideTop" }, ho = { class: "sideName" }, mo = { class: "sideId" }, _o = { class: "sideSkin" }, fo = { class: "sideMode" }, go = { class: "readRow" }, yo = { class: "readItem" }, ko = { class: "readVal" }, $o = { class: "readItem" }, Co = { class: "readVal" }, wo = { class: "readItem" }, xo = { class: "readVal" }, bo = {
+  __name: "charCardPosSetting",
+  setup(B) {
+    const x = L(() => [...window.whichWaySave?.allCharacters ?? []]), r = P(x.value[0] || ""), d = P([]), f = L(() => r.value ? ie(r.value) : "（未选择干员）");
+    qe();
+    function k(n, t, m) {
+      return Xe(n, t, m);
+    }
+    function I(n) {
+      return n === "both" ? "静/动" : n === "dynamic" ? "动皮" : "静皮";
+    }
+    function w(n) {
+      if ($e.value, !n) return [];
+      const t = Y.getCharacterSkin(n) || {}, m = window.whichWaySave?.dycSave?.assets?.[n] || {}, A = [], Q = Object.prototype.hasOwnProperty.call(t, q), W = (R, Ae, me) => ({
+        name: R,
+        path: Ae,
+        kind: me,
+        // 静皮与动皮分别查各自的参数：可双形态的皮肤两枚标记彼此独立
+        modifiedStatic: me !== "dynamic" && k(n, R, "static"),
+        modifiedDynamic: me !== "static" && k(n, R, "dynamic")
+      });
+      Q || A.push(W(q, z.getCharacterPortraitPath(n), m[q] ? "both" : "static"));
+      for (const R in t)
+        A.push(W(R, t[R], m[R] ? "both" : "static"));
+      for (const R in m)
+        Object.prototype.hasOwnProperty.call(t, R) || !Q && R === q || A.push(W(R, "", "dynamic"));
+      return A;
+    }
+    const b = L(() => w(r.value)), g = P(q), $ = P("static"), S = L(() => b.value.find((n) => n.name === g.value) || null), T = L(() => {
+      const n = S.value?.kind;
+      return $.value === "dynamic" && (n === "dynamic" || n === "both") ? "动皮预览" : n === "dynamic" ? "动皮" : "静态立绘";
+    }), c = L(() => {
+      const n = S.value?.kind;
+      return $.value === "dynamic" && (n === "dynamic" || n === "both");
+    }), _ = L(() => {
+      const n = S.value?.kind;
+      return n === "dynamic" || n === "both" && $.value === "dynamic" ? "dynamic" : "static";
+    });
+    function i(n, t) {
+      t && (g.value = t, r.value !== n && (r.value = n));
+    }
+    J(
+      r,
+      () => {
+        b.value.some((n) => n.name === g.value) || (g.value = b.value[0]?.name || q);
+      },
+      { immediate: !0 }
+    ), J(
+      [r, g],
+      () => {
+        const n = S.value;
+        if (!n) {
+          $.value = "static";
+          return;
+        }
+        $.value = n.kind === "static" ? "static" : "dynamic";
+      },
+      { immediate: !0 }
+    ), J(r, async () => {
+      await X(), document.querySelector(".listCardActive")?.scrollIntoView({ block: "nearest" });
+    });
+    const o = P(!1);
+    function p() {
+      r.value && (o.value = !o.value);
+    }
+    const C = L(() => ($e.value, r.value ? Ge(r.value, g.value, _.value) : { x: 0, y: 0, scale: 1 }));
+    function U() {
+      if (!r.value) return;
+      const n = _.value, t = n === "dynamic" ? "动皮" : "静皮", m = Ke(r.value, g.value, n);
+      _e(), K.showToast(
+        m ? `[驶舰之向] 已重置 ${r.value} · ${g.value} 的${t}立绘调整` : `[驶舰之向] 当前${t}立绘已是默认位置 / 大小`,
+        2200
+      );
+    }
+    function E() {
+      const n = d.value.length ? d.value : x.value;
+      if (!n.length) return;
+      const t = n.indexOf(r.value);
+      r.value = n[t + 1 >= n.length ? 0 : t + 1];
+    }
+    function O() {
+      const n = b.value, t = n.findIndex((m) => m.name === g.value);
+      if (t >= 0 && t + 1 < n.length) {
+        g.value = n[t + 1].name;
+        return;
+      }
+      E();
+    }
+    function h() {
+      O();
+    }
+    let u;
+    function s(n) {
+      o.value || n.button !== 0 || (u = setTimeout(O, 2e3));
+    }
+    function y() {
+      clearTimeout(u), u = void 0;
+    }
+    async function V() {
+      _e();
+      const n = Qe();
+      try {
+        await navigator.clipboard.writeText(n);
+      } catch {
+        const m = document.createElement("textarea");
+        m.value = n, m.style.position = "fixed", m.style.opacity = "0", document.body.appendChild(m), m.select();
+        const A = document.execCommand("copy");
+        if (m.remove(), !A) {
+          console.log(`[whichWayCharCardPosEditor] 复制失败，内容如下：
+`, n), K.showToast("[驶舰之向] 复制失败，已打印到控制台", 3e3);
+          return;
+        }
+      }
+      K.showToast(`[驶舰之向] 已复制 charCardPos.json（${Object.keys(Je()).length} 名干员）`, 2500);
+    }
+    return ye(() => {
+      clearTimeout(u), _e();
+    }), (n, t) => (a(), l("div", Fs, [
+      e("div", Ds, [
+        pe(he, {
+          modelValue: r.value,
+          "onUpdate:modelValue": t[0] || (t[0] = (m) => r.value = m),
+          names: x.value,
+          onFiltered: t[1] || (t[1] = (m) => d.value = m)
+        }, {
+          item: Ie(({ char: m, active: A, pick: Q }) => [
+            e("div", {
+              class: M(["listCard", { listCardActive: A }]),
+              onClick: (W) => Q(m)
+            }, [
+              e("div", qs, [
+                e("div", Gs, v(D(ie)(m)), 1),
+                e("div", zs, v(m), 1)
+              ]),
+              e("div", Ks, [
+                (a(!0), l(H, null, F(w(m), (W) => (a(), l("div", {
+                  key: W.name,
+                  class: M(["listSkin", { listSkinActive: A && W.name === g.value }]),
+                  onClick: ve((R) => i(m, W.name), ["stop"])
+                }, [
+                  e("div", Js, v(W.name), 1),
+                  e("div", {
+                    class: M(["skinKind", `skinKind-${W.kind}`])
+                  }, v(I(W.kind)), 3),
+                  e("div", Xs, [
+                    W.kind !== "dynamic" ? (a(), l("div", {
+                      key: 0,
+                      class: M(["skinFlag", { skinFlagOn: W.modifiedStatic }]),
+                      title: "静态立绘参数"
+                    }, "静" + v(W.modifiedStatic ? "已调" : "未调"), 3)) : j("", !0),
+                    W.kind !== "static" ? (a(), l("div", {
+                      key: 1,
+                      class: M(["skinFlag", { skinFlagOn: W.modifiedDynamic }]),
+                      title: "动态立绘参数"
+                    }, "动" + v(W.modifiedDynamic ? "已调" : "未调"), 3)) : j("", !0)
+                  ])
+                ], 10, Qs))), 128)),
+                w(m).length ? j("", !0) : (a(), l("div", Ys, "无皮肤数据"))
+              ])
+            ], 10, Rs)
+          ]),
+          _: 1
+        }, 8, ["modelValue", "names"])
+      ]),
+      e("div", Zs, [
+        e("div", eo, [
+          e("div", {
+            class: M(["toolBtn", { toolBtnActive: o.value }]),
+            onClick: p
+          }, v(o.value ? "关闭拖拽调整" : "开启拖拽调整"), 3),
+          e("div", {
+            class: "toolBtn",
+            title: "只重置当前预览的静皮或动皮参数",
+            onClick: U
+          }, "重置当前"),
+          e("div", {
+            class: "toolBtn",
+            onClick: V
+          }, "复制 charCardPos.json"),
+          e("div", to, "右键" + v(o.value ? "" : " / 长按两秒") + "切到下一个皮肤，没有则切到下一个干员", 1)
+        ]),
+        e("div", no, [
+          (a(!0), l(H, null, F(b.value, (m) => (a(), l("div", {
+            key: m.name,
+            class: M(["skinBtn", { skinBtnActive: m.name === g.value }]),
+            onClick: (A) => g.value = m.name
+          }, [
+            N(v(m.name) + " ", 1),
+            m.kind !== "static" ? (a(), l("span", oo, "动")) : j("", !0)
+          ], 10, so))), 128))
+        ]),
+        S.value ? (a(), l("div", ao, [
+          e("div", io, "当前预览：" + v(r.value) + " · " + v(g.value) + " · " + v(T.value), 1),
+          S.value.kind === "both" ? (a(), l("div", lo, [
+            e("div", {
+              class: M(["modeBtn", { modeBtnActive: $.value === "dynamic" }]),
+              onClick: t[2] || (t[2] = (m) => $.value = "dynamic")
+            }, "动皮预览", 2),
+            e("div", {
+              class: M(["modeBtn", { modeBtnActive: $.value === "static" }]),
+              onClick: t[3] || (t[3] = (m) => $.value = "static")
+            }, "静皮预览", 2)
+          ])) : (a(), l("div", ro, v(S.value.kind === "dynamic" ? "这张皮肤只有动皮数据" : "这张皮肤只有静态立绘"), 1))
+        ])) : j("", !0),
+        e("div", {
+          class: M(["stage", { stageDragging: o.value }]),
+          onContextmenu: ve(h, ["prevent"]),
+          onPointerdown: s,
+          onPointerup: y,
+          onPointerleave: y,
+          onPointercancel: y
+        }, [
+          e("div", co, [
+            r.value ? (a(), ce(ze, {
+              key: 0,
+              name: r.value,
+              preview: !0,
+              "preview-skin": g.value,
+              "preview-dynamic": c.value,
+              "preview-adjust": o.value
+            }, null, 8, ["name", "preview-skin", "preview-dynamic", "preview-adjust"])) : (a(), l("div", uo, "未选择干员"))
+          ]),
+          e("div", vo, [
+            e("div", po, [
+              e("div", ho, [
+                N(v(f.value) + " ", 1),
+                e("span", mo, v(r.value), 1)
+              ]),
+              e("div", _o, [
+                N(v(g.value) + " ", 1),
+                e("span", fo, v(T.value), 1)
+              ])
+            ]),
+            e("div", go, [
+              e("div", yo, [
+                t[4] || (t[4] = e("span", { class: "readLabel" }, "X 偏移", -1)),
+                e("span", ko, v(C.value.x.toFixed(3)), 1)
+              ]),
+              e("div", $o, [
+                t[5] || (t[5] = e("span", { class: "readLabel" }, "Y 偏移", -1)),
+                e("span", Co, v(C.value.y.toFixed(3)), 1)
+              ]),
+              e("div", wo, [
+                t[6] || (t[6] = e("span", { class: "readLabel" }, "缩放倍率", -1)),
+                e("span", xo, v(C.value.scale.toFixed(2)) + "×", 1)
+              ])
+            ]),
+            t[7] || (t[7] = e("div", { class: "sideTip" }, " 设定按「干员 + 静/动皮 + 皮肤名」分别存进 json/charCardPos.json：同名静皮与动皮各用一套参数，互不影响。拖动 / 松手即落盘。 ", -1)),
+            t[8] || (t[8] = e("div", { class: "sideTip" }, " X / Y 是相对立绘框宽高的比例；缩放范围 0.20× ~ 5.00×。开启拖拽后在预览上拖动改位置、滚轮缩放；「重置当前」只重置当前预览的静/动皮这一套。 ", -1))
+          ])
+        ], 34)
+      ])
+    ]));
+  }
+}, To = /* @__PURE__ */ G(bo, [["__scopeId", "data-v-bdd0e5b5"]]), So = { class: "achievement-panel" }, Po = { class: "achHead" }, Lo = { class: "achTitleBox" }, Io = { class: "achSubText" }, Uo = { class: "achSearchBox" }, Ao = { class: "achProgress" }, Bo = {
+  key: 0,
+  class: "achDisabled"
+}, Eo = { class: "achSectionTitle" }, Oo = { class: "achGrid" }, Mo = {
+  key: 0,
+  class: "achEmpty"
+}, Vo = { class: "achSectionTitle" }, jo = { class: "achGrid" }, Ho = {
+  key: 0,
+  class: "achEmpty"
+}, Wo = {
+  __name: "AchievementPanel",
+  emits: ["loaded"],
+  setup(B, { emit: x }) {
+    const r = x, d = ot(), f = at(), k = it(), I = lt(), w = f ? Math.round(I / f * 100) : 0, b = P(""), g = (o) => String(o ?? "").replace(/<[^>]+>/g, ""), $ = (o) => k[o.id] === !0, S = (o) => {
+      if (!o.relation || o.char === !1) return "";
+      const p = g(Z.translation(o.relation));
+      return p && p !== o.relation ? p : "";
+    }, T = (o) => {
+      const p = b.value.trim().toLowerCase();
+      return p ? !$(o) && o.hidden ? "『???』 这是一个隐藏成就".includes(p) : [g(o.name), o.id, o.condition, S(o), ...ct(o)].map((U) => g(U).toLowerCase()).join(" ").includes(p) : !0;
+    }, c = rt().filter(Boolean), _ = L(() => c.filter((o) => k[o.id] && T(o))), i = L(() => c.filter((o) => !k[o.id] && T(o)));
+    return ee(() => r("loaded")), (o, p) => (a(), l("div", So, [
+      e("div", Po, [
+        e("div", Lo, [
+          p[2] || (p[2] = e("div", { class: "achTitleText" }, "光荣之路", -1)),
+          e("div", Io, [
+            p[1] || (p[1] = N("已获得蚀刻章 ", -1)),
+            e("b", null, v(D(I)), 1),
+            N(" / " + v(D(f)), 1)
+          ])
+        ]),
+        e("div", Uo, [
+          oe(e("input", {
+            "onUpdate:modelValue": p[0] || (p[0] = (C) => b.value = C),
+            class: "achSearch",
+            type: "text",
+            placeholder: "搜索成就名称 / 编号"
+          }, null, 512), [
+            [de, b.value]
+          ])
+        ])
+      ]),
+      e("div", Ao, [
+        e("div", {
+          class: "achProgressBar",
+          style: Le({ width: D(w) + "%" })
+        }, null, 4)
+      ]),
+      D(d) ? j("", !0) : (a(), l("div", Bo, "成就模式已关闭（选项 → 扩展 → 驶舰之向 → 成就模式），本局不会记录新成就。")),
+      e("div", Eo, "已获得蚀刻章（" + v(_.value.length) + "）", 1),
+      e("div", Oo, [
+        (a(!0), l(H, null, F(_.value, (C) => (a(), ce(Ce, {
+          key: C.id,
+          item: C,
+          unlocked: !0
+        }, null, 8, ["item"]))), 128)),
+        _.value.length ? j("", !0) : (a(), l("div", Mo, v(b.value ? "没有匹配的已解锁成就" : "还没有获得任何蚀刻章"), 1))
+      ]),
+      e("div", Vo, "未获得蚀刻章（" + v(i.value.length) + "）", 1),
+      e("div", jo, [
+        (a(!0), l(H, null, F(i.value, (C) => (a(), ce(Ce, {
+          key: C.id,
+          item: C,
+          unlocked: !1
+        }, null, 8, ["item"]))), 128)),
+        i.value.length ? j("", !0) : (a(), l("div", Ho, v(b.value ? "没有匹配的未解锁成就" : "全部蚀刻章已收集完毕"), 1))
+      ])
+    ]));
+  }
+}, No = /* @__PURE__ */ G(Wo, [["__scopeId", "data-v-a9bda267"]]), Pe = "configUIhelperSeen", Fo = [
   {
     panel: "更新公告",
     title: "更新公告",
@@ -1153,8 +1495,8 @@ const Rt = { class: "char-picker" }, Gt = { class: "search-box" }, zt = { class:
 提示：仅开发者模式显示；普通玩家无需调整。`
   }
 ];
-function Cs(S) {
-  const $ = Array.isArray(S) ? S : [], m = ks.filter((v) => $.includes(v.panel)), o = [
+function Do(B) {
+  const x = Array.isArray(B) ? B : [], r = Fo.filter((f) => x.includes(f.panel)), d = [
     {
       id: "configUIhelper-tour-welcome",
       title: "设置页导览",
@@ -1166,13 +1508,13 @@ function Cs(S) {
       advanceOn: "any"
     }
   ];
-  return m.forEach((v, _) => {
-    o.push({
-      id: "configUIhelper-tour-" + v.panel,
-      title: "功能 " + (_ + 1) + " / " + m.length + " · " + v.title,
-      text: v.guideText,
+  return r.forEach((f, k) => {
+    d.push({
+      id: "configUIhelper-tour-" + f.panel,
+      title: "功能 " + (k + 1) + " / " + r.length + " · " + f.title,
+      text: f.guideText,
       highlight: {
-        selector: '[data-config-panel="' + v.panel + '"]',
+        selector: '[data-config-panel="' + f.panel + '"]',
         padding: 6,
         radius: 4,
         follow: !0
@@ -1181,7 +1523,7 @@ function Cs(S) {
       waitFor: 800,
       position: { placement: "auto", align: "center", gap: 24 }
     });
-  }), o.push({
+  }), d.push({
     id: "configUIhelper-tour-end",
     title: "导览结束",
     text: `导览结束。所有选项都需要在对应页面手动点击才会保存；本导览没有修改任何设置。
@@ -1202,144 +1544,152 @@ function Cs(S) {
       showProgress: !0,
       showHint: !0
     },
-    steps: o
+    steps: d
   };
 }
-const xs = {
+const Ro = {
   key: 0,
   class: "backgroundConfigUI"
-}, bs = { class: "container" }, Ts = { class: "functionBox" }, Ls = { class: "titleBox" }, Us = { class: "imageBox" }, Is = ["src"], Ss = ["data-config-panel", "onClick"], Ps = { class: "displayArea" }, As = {
+}, qo = { class: "container" }, Go = { class: "functionBox" }, zo = { class: "titleBox" }, Ko = { class: "imageBox" }, Qo = ["src"], Jo = ["data-config-panel", "onClick"], Xo = {
   __name: "main",
-  setup(S, { expose: $ }) {
-    let m = "./extension/WhichWay/image/ui/painter.png";
-    const o = [
-      { name: "更新公告", component: et, autoLoad: !1 },
+  setup(B, { expose: x }) {
+    let r = "./extension/WhichWay/image/ui/painter.png";
+    const d = [
+      { name: "更新公告", component: kt, autoLoad: !1 },
       //默认界面,祈求能有更多稿件
-      { name: "征稿在前", component: Xn, autoLoad: !0 },
-      { name: "更新日志", component: Dt },
-      { name: "扩展介绍", component: Ve },
-      { name: "背景设置", component: kt },
-      { name: "配音设置", component: wn },
-      { name: "模组切换", component: Un },
-      //皮肤位置调整是开发者工具：普通玩家没有调 pos.json 的需求，误拖还会改坏别人的构图设定
-      ...K.isDeveloperMode() ? [{ name: "皮肤位置调整", component: ws }] : []
-    ], v = k(""), _ = I(() => {
-      const t = o.find((d) => d.name === v.value);
-      return t ? t.component : null;
-    }), b = I(() => o.map((t) => t.name)), y = k(null), U = async (t) => {
-      y.value && (y.value.scrollTop = 0, y.value.style.overflow = ""), v.value = t.name, t.autoLoad && t.onLoad && (await F(), t.onLoad());
-    }, C = (t) => {
-      const d = o.find((B) => B.name === t);
-      d && U(d);
-    }, x = () => {
-      y.value && (y.value.style.overflow = "auto");
+      { name: "征稿在前", component: fs, autoLoad: !0 },
+      { name: "更新日志", component: cn },
+      { name: "扩展介绍", component: Ye },
+      { name: "背景设置", component: Ft },
+      { name: "配音设置", component: Nn },
+      { name: "模组切换", component: Kn },
+      //光荣之路（成就）：旧版设置界面里的「光荣之路」页
+      { name: "成就", component: No },
+      //皮肤位置调整 / 武将卡立绘调整都是开发者工具：普通玩家没有调 json 的需求，误拖还会改坏构图设定
+      ...te.isDeveloperMode() ? [
+        { name: "皮肤位置调整", component: Ns },
+        { name: "武将卡立绘调整", component: To }
+      ] : []
+    ], f = P(""), k = L(() => {
+      const s = d.find((y) => y.name === f.value);
+      return s ? s.component : null;
+    }), I = L(() => d.map((s) => s.name)), w = P(null), b = async (s) => {
+      w.value && (w.value.scrollTop = 0, w.value.style.overflow = ""), f.value = s.name, s.autoLoad && s.onLoad && (await X(), s.onLoad());
+    }, g = (s) => {
+      const y = d.find((V) => V.name === s);
+      y && b(y);
+    }, $ = () => {
+      w.value && (w.value.style.overflow = "auto");
     };
-    J(async () => {
-      const t = o.find((d) => d.autoLoad) || o[0];
-      t && (v.value = t.name, t.onLoad && (await F(), t.onLoad()));
+    ee(async () => {
+      const s = d.find((y) => y.autoLoad) || d[0];
+      s && (f.value = s.name, s.onLoad && (await X(), s.onLoad()));
     });
-    let L = k(!1);
-    const w = () => document.querySelector(".whichWayConfigUIApp");
-    let s = !1, p = "", n = null;
-    const r = () => {
-      n !== null && window.clearTimeout(n), n = null;
-    }, h = () => {
-      s && (s = !1, p = "", fe.stop("configUI"));
-    }, T = (t) => {
-      const d = "configUIhelper-tour-";
-      if (!t || typeof t.id != "string" || !t.id.startsWith(d)) return;
-      const B = t.id.slice(d.length);
-      B && B !== "welcome" && B !== "end" && C(B);
-    }, P = (t) => {
-      if (!t || !Array.isArray(t.steps) || !t.steps.length) return !1;
+    let S = P(!1);
+    const T = () => document.querySelector(".whichWayConfigUIApp");
+    let c = !1, _ = "", i = null;
+    const o = () => {
+      i !== null && window.clearTimeout(i), i = null;
+    }, p = () => {
+      c && (c = !1, _ = "", be.stop("configUI"));
+    }, C = (s) => {
+      const y = "configUIhelper-tour-";
+      if (!s || typeof s.id != "string" || !s.id.startsWith(y)) return;
+      const V = s.id.slice(y.length);
+      V && V !== "welcome" && V !== "end" && g(V);
+    }, U = (s) => {
+      if (!s || !Array.isArray(s.steps) || !s.steps.length) return !1;
       try {
-        return p = v.value, s = !0, fe.run(t, {
+        return _ = f.value, c = !0, be.run(s, {
           replace: !0,
-          onStep: T,
+          onStep: C,
           onFinish: () => {
-            const d = p;
-            s = !1, p = "", d && C(d);
+            const y = _;
+            c = !1, _ = "", y && g(y);
           },
           onAbort: () => {
-            s = !1, p = "";
+            c = !1, _ = "";
           }
         }), !0;
-      } catch (d) {
-        return s = !1, p = "", console.error("[configUIhelper] 启动导览失败", d), z.showToast("[驶舰之向] 新手指引启动失败，请查看控制台", 3e3, "topLeft", "configUIhelperTourError"), !1;
+      } catch (y) {
+        return c = !1, _ = "", console.error("[configUIhelper] 启动导览失败", y), K.showToast("[驶舰之向] 新手指引启动失败，请查看控制台", 3e3, "topLeft", "configUIhelperTourError"), !1;
       }
-    }, A = () => {
-      if (r(), K.config($e) === !0) return;
-      const t = Cs(b.value);
-      !t || !Array.isArray(t.steps) || t.steps.length <= 2 || (n = window.setTimeout(() => {
-        if (n = null, !L.value) return;
-        P(t) && K.saveConfig($e, !0);
+    }, E = () => {
+      if (o(), te.config(Pe) === !0) return;
+      const s = Do(I.value);
+      !s || !Array.isArray(s.steps) || s.steps.length <= 2 || (i = window.setTimeout(() => {
+        if (i = null, !S.value) return;
+        U(s) && te.saveConfig(Pe, !0);
       }, 350));
-    }, H = async () => {
-      const t = L.value;
-      L.value = !0;
-      const d = w();
-      if (d && (d.style.display = ""), se.pause2(), !t) {
-        if (r(), await F(), !L.value) return;
-        A();
+    }, O = async () => {
+      const s = S.value;
+      S.value = !0;
+      const y = T();
+      if (y && (y.style.display = ""), re.pause2(), !s) {
+        if (o(), await X(), !S.value) return;
+        E();
       }
-    }, u = () => {
-      r(), h(), L.value = !1;
-      const t = w();
-      t && (t.style.display = "none"), se.resume2();
+    }, h = () => {
+      o(), p(), S.value = !1;
+      const s = T();
+      s && (s.style.display = "none"), re.resume2();
     };
-    return $({
-      show: H,
-      hide: u,
+    return x({
+      show: O,
+      hide: h,
       toggle: () => {
-        const t = w(), d = !!t && t.style.display !== "none";
-        d && (r(), h()), t && (t.style.display = t.style.display === "none" ? "" : "none"), L.value = !L.value, d || F().then(A);
+        S.value ? h() : O();
       }
-    }), (t, d) => R(L) ? (a(), l("div", xs, [
-      e("div", bs, [
+    }), (s, y) => D(S) ? (a(), l("div", Ro, [
+      e("div", qo, [
         e("div", { class: "titleBox" }, [
           e("div", {
             class: "ControlCPClose",
-            onClick: u
+            onClick: h
           }),
-          d[0] || (d[0] = e("div", { class: "titleText" }, "文明的存续", -1))
+          y[0] || (y[0] = e("div", { class: "titleText" }, "文明的存续", -1))
         ]),
-        e("div", Ts, [
-          e("div", Ls, [
-            e("div", Us, [
-              e("img", { src: R(m) }, null, 8, Is)
+        e("div", Go, [
+          e("div", zo, [
+            e("div", Ko, [
+              e("img", { src: D(r) }, null, 8, Qo)
             ]),
-            d[1] || (d[1] = e("div", { class: "title" }, "功能设置", -1))
+            y[1] || (y[1] = e("div", { class: "title" }, "功能设置", -1))
           ]),
-          (a(), l(V, null, N(o, (B, g) => e("div", {
-            key: g,
-            class: W(["funcButton", { selectedButton_ConfigUI_SJZX: v.value === B.name }]),
-            "data-config-panel": B.name,
-            onClick: (c) => U(B)
-          }, f(B.name), 11, Ss)), 64))
+          (a(), l(H, null, F(d, (V, n) => e("div", {
+            key: n,
+            class: M(["funcButton", { selectedButton_ConfigUI_SJZX: f.value === V.name }]),
+            "data-config-panel": V.name,
+            onClick: (t) => b(V)
+          }, v(V.name), 11, Jo)), 64))
         ]),
-        e("div", Ps, [
-          v.value ? (a(), we(Ie(_.value), {
+        e("div", {
+          ref_key: "displayAreaRef",
+          ref: w,
+          class: "displayArea"
+        }, [
+          f.value ? (a(), ce(Me(k.value), {
             key: 0,
-            onLoaded: x
-          }, null, 32)) : O("", !0)
-        ])
+            onLoaded: $
+          }, null, 32)) : j("", !0)
+        ], 512)
       ])
-    ])) : O("", !0);
+    ])) : j("", !0);
   }
-}, Es = /* @__PURE__ */ q(As, [["__scopeId", "data-v-2f1c9794"]]);
-class Hs {
+}, Yo = /* @__PURE__ */ G(Xo, [["__scopeId", "data-v-89dd9bd9"]]);
+class Zo {
   constructor() {
-    this.app = this.createApp(), this.vueInstance = null, this.mainComponent = null, Pe({
+    this.app = this.createApp(), this.vueInstance = null, this.mainComponent = null, je({
       name: "configUI_system",
       fn: () => {
-        Z.create.system("驶舰之向", () => {
+        se.create.system("驶舰之向", () => {
           this.show();
         });
       }
-    }), Ae({
+    }), He({
       name: "configUI_initBackground",
       fn: () => {
-        K.setBgI();
+        te.setBgI();
       }
     });
   }
@@ -1351,14 +1701,14 @@ class Hs {
    * @returns {HTMLElement}
    */
   createApp() {
-    const $ = Z.create.div(".whichWayConfigUIApp", document.body);
-    return $.style.width = "100%", $.style.height = "100%", $.style.position = "absolute", $.style.top = "0px", $.style.left = "0px", $.style.zIndex = "19", $.style.display = "none", $;
+    const x = se.create.div(".whichWayConfigUIApp", document.body);
+    return x.style.width = "100%", x.style.height = "100%", x.style.position = "absolute", x.style.top = "0px", x.style.left = "0px", x.style.zIndex = "19", x.style.display = "none", x;
   }
   /**
    * 打开快速配置界面
    */
   show() {
-    this.vueInstance || (this.vueInstance = Se(Es), this.mainComponent = this.vueInstance.mount(this.app)), this.mainComponent?.show && this.mainComponent.show();
+    this.vueInstance || (this.vueInstance = Ve(Yo), this.mainComponent = this.vueInstance.mount(this.app)), this.mainComponent?.show && this.mainComponent.show();
   }
   toggle() {
     this.mainComponent?.toggle && this.mainComponent.toggle();
@@ -1367,14 +1717,14 @@ class Hs {
     this.mainComponent?.hide && this.mainComponent.hide();
   }
 }
-const Ce = new Hs();
-Ee({
+const Ue = new Zo();
+We({
   name: "whichWayConfigUI_setDev",
   fn: () => {
-    window.whichwayConfigUI = Ce;
+    window.whichwayConfigUI = Ue;
   }
 });
-window.whichWay.register("configUI", Ce);
+window.whichWay.register("configUI", Ue);
 export {
-  Ce as whichWayConfigUI
+  Ue as whichWayConfigUI
 };
